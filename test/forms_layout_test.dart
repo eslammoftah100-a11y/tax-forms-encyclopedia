@@ -3,13 +3,15 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/audit_notices.dart';
+import 'package:tax_forms_encyclopedia/forms/eta/collection_notices.dart';
+import 'package:tax_forms_encyclopedia/forms/eta/registration_notices.dart';
 import 'package:tax_forms_encyclopedia/forms/forms.dart';
 import 'package:tax_forms_encyclopedia/forms/form_paint.dart' show FMap, formTextWidth, formFieldSpan, formValueStyle, formWordFit, wordsWarp;
 
 import 'helper.dart';
 
 /// النماذج الـ24 المضافة بعد الإصدار الأول.
-final newForms = [...auditNotices];
+final newForms = [...auditNotices, ...registrationNotices, ...collectionNotices, ...accountsNotices];
 
 /// نص أو خانة على الصفحة: (وصف، يسار، يمين، مركز السطر، حجم الخط) ببكسل الأصل.
 typedef _Box = (String, double, double, double, double);
@@ -74,7 +76,7 @@ void main() {
       for (final w in d.amountWords) {
         expect(d.inputs.map((i) => i.key), contains(w.amountKey), reason: d.id);
         expect(d.inputs.map((i) => i.key), isNot(contains(w.key)), reason: d.id);
-        expect(fv(formPrepared(d, {w.amountKey: '1200.50'}), w.key), 'ألف ومائتا جنيه وخمسون قرشاً');
+        expect(fv(formPrepared(d, {w.amountKey: '1200.50'}), w.key), w.bare ? 'ألف ومائتان و50/100' : 'ألف ومائتا جنيه وخمسون قرشاً');
         expect(fv(formPrepared(d, const {}), w.key), '');
       }
     }

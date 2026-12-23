@@ -17,7 +17,7 @@ import 'form_dsl.dart';
 import 'form_paint.dart';
 
 const _emu = 12700; // لكل نقطة
-const _pageL = 18.0, _pageR = kA4W - 18.0, _pageT = 6.0;
+const _pageL = 18.0, _pageT = 6.0;
 
 String _x(String s) => s
     .replaceAll('&', '&amp;')
@@ -66,6 +66,9 @@ class _W {
   final String mfont; // خط القياس (خط الرسم)
   late FMap m;
   int _id = 1;
+  double get pageW => def.landscape ? kA4H : kA4W;
+  double get pageH => def.landscape ? kA4W : kA4H;
+  double get _pageR => pageW - 18.0;
   /// نماذج الموسوعة المضافة (بعد الـ19): قواعد جداولها الكثيفة لا تمس نماذج السايح.
   bool get tableDef => def.dense;
   var shades = <(double, double, double, double, int)>[]; // تظليل الصفحة: يسار، يمين، أعلى، أسفل، الدرجة
@@ -248,6 +251,23 @@ class _W {
         '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$e" cy="$e"/></a:xfrm>'
         '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
         '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+  }
+
+  /// صورة بمقاس الصفحة خلف الكلام (الإطار المزخرف).
+  String backdrop() {
+    final id = _id++;
+    final w = (pageW * _emu).round(), h = (pageH * _emu).round();
+    return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="12" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr><w:r><w:drawing>'
+        '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" behindDoc="1" locked="1" layoutInCell="0" allowOverlap="1">'
+        '<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH>'
+        '<wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV>'
+        '<wp:extent cx="$w" cy="$h"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>'
+        '<wp:docPr id="$id" name="frame$id"/><wp:cNvGraphicFramePr/>'
+        '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
+        '<pic:pic><pic:nvPicPr><pic:cNvPr id="$id" name="frame.png"/><pic:cNvPicPr/></pic:nvPicPr>'
+        '<pic:blipFill><a:blip r:embed="rIdFrame"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+        '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$w" cy="$h"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
+        '</pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>';
   }
 
   // ---------------- العناصر ----------------
@@ -988,6 +1008,22 @@ class _W {
       return false;
     }
 
+    // الموسوعة: كل خط في الجدول الكثيف بسُمكه هو (خطوط داخلية رفيعة وإطار أسمك)، لا بسُمك الإطار كله
+    final vIn = vs.where((ln) => (ln.$1 - bx.l).abs() > 3 && (ln.$1 - bx.r).abs() > 3).map((ln) => ln.$6).toList()..sort();
+    String cellBd(double y0, double y1) {
+      if (!tableDef || e.width <= 0 || e.style != FLine.solid) return bd;
+      double hw(double y) {
+        if ((y - bx.t).abs() < 1 || (y - bx.b).abs() < 1) return w;
+        final l = hLines.where((ln) => (ln.$2 - y).abs() <= 1.5).map((ln) => ln.$6);
+        return l.isEmpty ? w : math.max(0.6, m.d(l.reduce(math.max)) * 0.8);
+      }
+
+      final vw = vIn.isEmpty ? w : math.max(0.6, m.d(vIn[vIn.length ~/ 2]) * 0.8);
+      return [border('top', val, hw(y0)), border('left', val, vw), border('bottom', val, hw(y1)), border('right', val, vw)].join();
+    }
+
+    // إطار خارجي سميك (1 حصر): جانباه خليتان سوداوان بسُمكه
+    final ew = tableDef && e.width >= 3 && math.min(gapL, gapR) > w ? w : 0.0;
     final rows = <List<_Cell>>[];
     final heights = <double>[];
     var total = 0.0;
@@ -1004,13 +1040,13 @@ class _W {
         if (xs.last - x > 3 && x - bl > 3) xs.add(x);
       }
       xs.add(bl);
-      final cells = <_Cell>[if (gapR > 0.3) (gapR, '', '', 'top')];
+      final cells = <_Cell>[if (gapR - ew > 0.3) (gapR - ew, '', '', 'top'), if (ew > 0) (ew, '', 'SHD:000000', 'top')];
       var rh = y1 - y0;
       for (var j = 0; j < xs.length - 1; j++) {
         final x0 = xs[j], x1 = xs[j + 1];
         // خلية تكمل خلية فوقها (لا خط بينهما)
         if (!covered(y0, x1, x0)) {
-          cells.add((x0 - x1, '', 'VM:continue|${shadeAt((x0 + x1) / 2, ym)}$bd', 'center'));
+          cells.add((x0 - x1, '', 'VM:continue|${shadeAt((x0 + x1) / 2, ym)}${cellBd(y0, y1)}', 'center'));
           continue;
         }
         // امتداد الخلية لأسفل حتى أول خط يمر تحتها
@@ -1030,7 +1066,8 @@ class _W {
           n.r = math.min(n.r, x0 - 1);
         }
         final sh = shadeAt((x0 + x1) / 2, (y0 + yEnd) / 2);
-        final bdx = merged ? 'VM:restart|$sh$bd' : '$sh$bd';
+        final cb = cellBd(y0, merged ? y1 : yEnd);
+        final bdx = merged ? 'VM:restart|$sh$cb' : '$sh$cb';
         final single = inCell.length == 1 && !inCell.first.isBox && inCell.first.k != _K.labeled;
         if (single) {
           final c = cellOf(inCell.first, width: x0 - x1 - 2)!;
@@ -1042,7 +1079,8 @@ class _W {
           if (!merged) rh = math.max(rh, h + 1 + (x.endsWith('</w:tbl>') ? 0.6 : 0));
         }
       }
-      if (gapL > 0.3) cells.add((gapL, '', '', 'top'));
+      if (ew > 0) cells.add((ew, '', 'SHD:000000', 'top'));
+      if (gapL - ew > 0.3) cells.add((gapL - ew, '', '', 'top'));
       rows.add(cells);
       heights.add(y1 - y0);
       total += rh;
@@ -1133,6 +1171,7 @@ class _W {
         final fy = m.y(flows.first.y);
         top.removeWhere((n) => n.t > fy + 2);
       }
+      if (els.any((e) => e is FOrnament)) body.write(backdrop());
       body.write(flowOf(top, _pageL, _pageR, _pageT, pageBreak: i > 0).$1);
       for (final f in flows) {
         body.write(flow(f, _pageL, _pageR));
@@ -1145,8 +1184,8 @@ class _W {
         'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
         'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
         '<w:body>$body$_tail'
-        '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/>'
-        '<w:pgMar w:top="${_tw(_pageT)}" w:right="${_tw(kA4W - _pageR)}" w:bottom="${_tw(2)}" '
+        '<w:sectPr>${def.landscape ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>'}'
+        '<w:pgMar w:top="${_tw(_pageT)}" w:right="${_tw(pageW - _pageR)}" w:bottom="${_tw(2)}" '
         'w:left="${_tw(_pageL)}" w:header="0" w:footer="0" w:gutter="0"/>'
         '<w:bidi/></w:sectPr></w:body></w:document>';
   }
@@ -1166,6 +1205,56 @@ Uint8List _obfuscate(Uint8List font, String guid) {
 const _kFontName = 'IBM Plex Sans Arabic';
 const _kKeyR = '{6A3C2B1E-4D5F-4A7B-9C8D-1E2F3A4B5C6D}';
 const _kKeyB = '{7B4D3C2F-5E6A-4B8C-AD9E-2F3A4B5C6D7E}';
+
+/// الإطار المزخرف ([FOrnament]) صورة PNG بمقاس الصفحة (150 نقطة/بوصة)، بنفس رسم PDF.
+Uint8List ornamentPng(FormDef def, int page, FOrnament e) {
+  const k = 150 / 72;
+  final m = FMap(def, page);
+  final w = (m.pageW * k).round(), h = (m.pageH * k).round();
+  final px = Uint8List(w * h)..fillRange(0, w * h, 255);
+  final l = m.x(e.x) * k, t = m.y(e.y) * k, r = m.x(e.x + e.w) * k, b = m.y(e.y + e.h) * k, bw = m.d(e.band) * k;
+  for (var y = math.max(0, t.round()); y < math.min(h, b.round()); y++) {
+    for (var x = math.max(0, l.round()); x < math.min(w, r.round()); x++) {
+      if (x < l + bw || x >= r - bw || y < t + bw || y >= b - bw) px[y * w + x] = 17;
+    }
+  }
+  for (final (cx, cy) in ornamentCenters(e.w, e.h, e.band)) {
+    final ox = m.x(e.x + cx) * k, oy = m.y(e.y + cy) * k;
+    for (var y = (oy - bw / 2).floor(); y <= oy + bw / 2; y++) {
+      for (var x = (ox - bw / 2).floor(); x <= ox + bw / 2; x++) {
+        if (x < 0 || y < 0 || x >= w || y >= h) continue;
+        final dx = x + 0.5 - ox, dy = y + 0.5 - oy, q = math.sqrt(dx * dx + dy * dy);
+        final a = (math.atan2(dy, dx) + 2 * math.pi) % (2 * math.pi);
+        var best = 1e9;
+        for (var n = 0; n < ornamentTurns; n++) {
+          final f = (a / (2 * math.pi) + n) / ornamentTurns;
+          if (f <= 1) best = math.min(best, (q - bw * (0.06 + 0.36 * f)).abs());
+        }
+        final cover = (bw * 0.0425 + 0.5 - best).clamp(0.0, 1.0);
+        if (cover > 0) px[y * w + x] = math.max(px[y * w + x], (17 + 238 * cover).round());
+      }
+    }
+  }
+  final raw = BytesBuilder();
+  for (var y = 0; y < h; y++) {
+    raw
+      ..addByte(0)
+      ..add(Uint8List.sublistView(px, y * w, (y + 1) * w));
+  }
+  final out = BytesBuilder()..add(const [137, 80, 78, 71, 13, 10, 26, 10]);
+  void chunk(String type, List<int> data) {
+    final body = [...ascii.encode(type), ...data];
+    out
+      ..add((ByteData(4)..setUint32(0, data.length)).buffer.asUint8List())
+      ..add(body)
+      ..add((ByteData(4)..setUint32(0, getCrc32(body))).buffer.asUint8List());
+  }
+
+  chunk('IHDR', [...(ByteData(8)..setUint32(0, w)..setUint32(4, h)).buffer.asUint8List(), 8, 0, 0, 0, 0]);
+  chunk('IDAT', const ZLibEncoder().encode(raw.toBytes()));
+  chunk('IEND', const []);
+  return out.toBytes();
+}
 
 /// ملف Word للنموذج. [emblemPng] صورة الشعار.
 /// مع [fontRegular] و[fontBold] يُضمَّن خط النموذج نفسه في الملف، فيظهر Word بنفس مقاسات PDF.
@@ -1198,13 +1287,15 @@ Uint8List formDocx(
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
       '</Relationships>';
-  const docRels =
+  final frame = def.pages.expand((p) => p).whereType<FOrnament>().firstOrNull;
+  final docRels =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
       '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
       '<Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>'
       '<Relationship Id="rIdFonts" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>'
       '<Relationship Id="rIdEmblem" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/emblem.png"/>'
+      '${frame == null ? '' : '<Relationship Id="rIdFrame" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/frame.png"/>'}'
       '</Relationships>';
   final fontRels =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -1251,5 +1342,6 @@ Uint8List formDocx(
   if (embed) add('word/fonts/font1.odttf', _obfuscate(fontRegular, _kKeyR));
   if (fontBold != null) add('word/fonts/font2.odttf', _obfuscate(fontBold, _kKeyB));
   add('word/media/emblem.png', emblemPng);
+  if (frame != null) add('word/media/frame.png', ornamentPng(def, def.pages.indexWhere((p) => p.contains(frame)), frame));
   return Uint8List.fromList(ZipEncoder().encode(a)!);
 }

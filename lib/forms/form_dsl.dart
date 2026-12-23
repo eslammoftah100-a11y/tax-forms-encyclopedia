@@ -285,6 +285,12 @@ class FSlots extends FE {
   final List<double>? sepAt; // مواضع الفواصل (نسبة من العرض من اليمين)
 }
 
+/// إطار مزخرف حول الصفحة (شهادة براءة الذمة): شريط أسود عرضه [band] فيه حلزونات بيضاء.
+class FOrnament extends FE {
+  const FOrnament(this.x, this.y, this.w, this.h, {this.band = 12});
+  final double x, y, w, h, band;
+}
+
 /// شعار مصلحة الضرائب الجديد (الدائرة فقط).
 class FEmblem extends FE {
   const FEmblem(this.x, this.y, this.d);
@@ -369,7 +375,10 @@ class FInput {
     this.hint = '',
     this.words = false,
     this.when = '',
+    this.limit,
   });
+  /// حد الحروف لخانة لا تُرسم بمفتاحها (مبلغ يُطبع مقسوماً «قرش/جنيه»).
+  final int? limit;
   final String key;
   final String label;
   final FKind kind;
@@ -389,7 +398,9 @@ class FYears {
 
 /// «المبلغ بالحروف» حيث هو في الأصل (الموسوعة، قراره 2026-12-23 19:44): خانة مطبوعة [key] تُحسب من خانة الرقم [amountKey].
 class FWordsOf {
-  const FWordsOf(this.key, this.amountKey);
+  const FWordsOf(this.key, this.amountKey, {this.bare = false});
+  /// كلمة «جنيه» مطبوعة بعد الخانة في الأصل: العدد وحده بلا «جنيه» (والقروش «و٥٠/١٠٠»).
+  final bool bare;
   final String key, amountKey;
 }
 
@@ -410,7 +421,13 @@ class FormDef {
     this.years = const [],
     this.amountWords = const [],
     this.dense = false,
+    this.derive,
+    this.landscape = false,
   });
+  /// قيم مطبوعة تُحسب من الخانات (الموسوعة): أجزاء المبلغ «قرش/جنيه»، ومسلسل صفوف الجدول المكتوبة.
+  final Map<String, String> Function(FValues v)? derive;
+  /// صفحة A4 بالعرض (1 حصر).
+  final bool landscape;
   /// نموذج من دفعات الموسوعة: قواعد الجداول الكثيفة في Word والرسم (انظر ENGINE.md). نماذج السايح بدونها كما هي.
   final bool dense;
   /// خانات «المبلغ بالحروف» المحسوبة من أرقامها. تُرسم بـ[FField] مفتاحه [FWordsOf.key] و`input: false`.
@@ -569,9 +586,10 @@ FValues formPrepared(FormDef def, FValues values) {
     v[y.key] = a.isEmpty ? b : (b.isEmpty || b == a ? a : '$a / $b');
   }
   for (final w in def.amountWords) {
-    final t = amountText(fv(v, w.amountKey));
+    final t = amountText(fv(v, w.amountKey), bare: w.bare);
     t.isEmpty ? v.remove(w.key) : v[w.key] = t;
   }
+  def.derive?.call(v).forEach((k, t) => t.isEmpty ? v.remove(k) : v[k] = t);
   for (final i in def.inputs) {
     // طلب قديم بلا اختيار (قبل 1.25) يبقى كما حُفظ
     final ck = i.when.split('=').first;
