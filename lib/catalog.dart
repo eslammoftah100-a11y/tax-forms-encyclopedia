@@ -50,7 +50,7 @@ const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, 
 /// الأرقام الفرعية مكتوبة بترتيبها المطبوع في الأصل.
 final List<CatalogItem> catalog = [
   // أولاً: الحصر والتسجيل
-  CatalogItem(_r, '1 حصر', 'نموذج البيانات والمعلومات الواردة من الجهات', '37', def: formSourceData),
+  CatalogItem(_r, '1 حصر', 'نموذج للبيانات والمعلومات الواردة من المصادر الخارجية', '37', def: formSourceData),
   CatalogItem(_r, '1 تسجيل', 'طلب تسجيل الأشخاص الطبيعيين', '41–42', pages: 2, def: formNaturalPersons),
   CatalogItem(_r, '2 تسجيل', 'طلب تسجيل الأشخاص الاعتبارية', '43–44', pages: 2, def: formLegalEntities),
   CatalogItem(_r, '4 تسجيل', 'طلب استخراج بدل فاقد / تالف من البطاقة الضريبية', '49', def: formReplacement),

@@ -130,8 +130,9 @@ String amountText(String v, {bool bare = false}) {
   if (pounds < 0 || pounds >= 1000000000000 || (pounds == 0 && piasters == 0)) return '';
   if (bare) {
     // «... جنيه مصري لا غير» مطبوعة بعد الخانة
-    final n = pounds == 0 ? 'صفر' : (pounds < 3 ? const ['واحد', 'اثنان'][pounds - 1] : _counted(pounds, '', '', '', '', '').trim());
-    return piasters == 0 ? n : '${pounds == 0 ? n : numberInWords(pounds)} و$piasters/100';
+    // مع القروش لا يلي العدد «جنيه» مباشرة، فيبقى تنوين التمييز ونون المثنى («خمسة وعشرون ألفاً و50/100»)
+    final n = pounds == 0 ? 'صفر' : (pounds < 3 ? const ['واحد', 'اثنان'][pounds - 1] : _counted(pounds, '', '', '', '', '', joined: piasters == 0).trim());
+    return piasters == 0 ? n : '$n و$piasters/100';
   }
   return [
     if (pounds > 0) _counted(pounds, 'جنيه واحد', 'جنيهان', 'جنيهات', 'جنيهاً', 'جنيه'),
@@ -140,7 +141,7 @@ String amountText(String v, {bool bare = false}) {
 }
 
 /// العدد مع معدوده: [one] للواحد، [two] للاثنين، [few] من 3 إلى 10، [acc] من 11 إلى 99، [gen] للمئات والألوف.
-String _counted(int n, String one, String two, String few, String acc, String gen) {
+String _counted(int n, String one, String two, String few, String acc, String gen, {bool joined = true}) {
   if (n == 1) return one;
   if (n == 2) return two;
   final parts = <String>[];
@@ -154,7 +155,7 @@ String _counted(int n, String one, String two, String few, String acc, String ge
     final (k, s1, s2, s2i, sf, sa) = g;
     if (k == 0) continue;
     // آخر جزء مضاف إلى المعدود مباشرة: تسقط نون المثنى وتنوين التمييز («ألفا جنيه»، «عشرون ألف جنيه»)
-    final idafa = r == 0 && identical(g, last);
+    final idafa = joined && r == 0 && identical(g, last);
     final u = k % 100;
     parts.add(switch (k) {
       1 => s1,
@@ -165,7 +166,7 @@ String _counted(int n, String one, String two, String few, String acc, String ge
       _ => '${_under1000(k)} $sa',
     });
   }
-  if (r > 0) parts.add(r == 200 ? 'مائتا' : _under1000(r));
+  if (r > 0) parts.add(joined && r == 200 ? 'مائتا' : _under1000(r));
   final u = r % 100;
   final noun = r == 0 || u == 0 || u == 1 || u == 2 ? gen : (u <= 10 ? few : acc);
   return '${parts.join(' و')} $noun';

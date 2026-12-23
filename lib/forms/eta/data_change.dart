@@ -49,7 +49,7 @@ final formDataChange = FormDef(
   ],
   pages: [
     [
-      ...letterhead(939, 452, gap: 28.5, size: 12, bold: false, xs: [939, 925, 939]),
+      ...letterhead(939, 452, gap: 28.5, size: 12, xs: [939, 925, 939]),
       ...emblemAndNo(399, 439, 64, 'نموذج رقم ( ٦ ) تسجيل', 512, size: 12),
       const FRect(327, 535, 143, 57, width: 1.2),
       const FLabeled(466, 540, 'طلب رقم :', '', 340, size: 11.5, input: false),

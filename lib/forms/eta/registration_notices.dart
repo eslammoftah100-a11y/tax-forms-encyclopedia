@@ -14,7 +14,7 @@ const _srcTop = 517.0, _srcRow = 23.8;
 
 final formSourceData = FormDef(
   id: 'eta-1-source-data',
-  title: 'نموذج البيانات والمعلومات الواردة من المصادر الخارجية',
+  title: 'نموذج للبيانات والمعلومات الواردة من المصادر الخارجية',
   formNo: 'نموذج رقم (1) حصر',
   category: 'الحصر والتسجيل',
   dense: true,

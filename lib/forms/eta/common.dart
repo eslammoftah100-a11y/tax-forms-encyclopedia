@@ -209,6 +209,7 @@ List<FE> gridTable({
   double headSize = 10,
   bool headBold = false,
   Map<int, double> headSizes = const {},
+  Set<int> headBolds = const {},
   Map<int, String> empties = const {},
   double valSize = 9.5,
   double frame = 1.1,
@@ -228,7 +229,7 @@ List<FE> gridTable({
     final cx = (xs[j] + xs[j + 1]) / 2;
     for (var k = 0; k < lines.length; k++) {
       final c = mid + (k - (lines.length - 1) / 2) * hs * 1.2;
-      out.add(tc(cx, c, lines[k], size: hs, bold: headBold, align: FAlign.center));
+      out.add(tc(cx, c, lines[k], size: hs, bold: headBold || headBolds.contains(j), align: FAlign.center));
     }
   }
   var r = 0;
