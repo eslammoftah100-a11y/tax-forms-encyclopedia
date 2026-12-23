@@ -14,9 +14,6 @@ List<CatalogItem> itemsOf(FormGroup g) => [
     if (c.group == g) c,
 ];
 
-/// «2 طعن» ← «نموذج 2 طعن». ما لا رقم له يُكتب كما هو.
-String noLabel(CatalogItem c) => RegExp(r'^\d').hasMatch(c.no) ? 'نموذج ${c.no}' : c.no;
-
 class HomeTab extends StatefulWidget {
   const HomeTab({super.key, required this.openSaved, required this.query});
   final TextEditingController query; // عند الشاشة الأم: الرجوع يمسح البحث أولاً
