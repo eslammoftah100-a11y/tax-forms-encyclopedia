@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -7,18 +8,22 @@ import 'package:tax_forms_encyclopedia/catalog.dart';
 import 'package:tax_forms_encyclopedia/data/models.dart';
 import 'package:tax_forms_encyclopedia/data/store.dart';
 import 'package:tax_forms_encyclopedia/forms/forms.dart';
+import 'package:tax_forms_encyclopedia/logic/saved_query.dart';
 import 'package:tax_forms_encyclopedia/logic/search.dart';
 import 'package:tax_forms_encyclopedia/logic/session.dart';
 import 'package:tax_forms_encyclopedia/logic/trial.dart';
 import 'package:tax_forms_encyclopedia/main.dart';
 import 'package:tax_forms_encyclopedia/screens/backup.dart';
+import 'package:tax_forms_encyclopedia/screens/bodies.dart';
 import 'package:tax_forms_encyclopedia/screens/fill.dart';
 import 'package:tax_forms_encyclopedia/screens/form_page.dart';
+import 'package:tax_forms_encyclopedia/screens/more.dart';
 import 'package:tax_forms_encyclopedia/screens/preview.dart';
 import 'package:tax_forms_encyclopedia/screens/saved.dart';
 import 'package:tax_forms_encyclopedia/screens/shell.dart';
 import 'package:tax_forms_encyclopedia/screens/splash.dart';
 import 'package:tax_forms_encyclopedia/screens/trash.dart';
+import 'package:tax_forms_encyclopedia/services/output.dart';
 import 'package:tax_forms_encyclopedia/ui/look.dart';
 import 'package:tax_forms_encyclopedia/ui/widgets.dart';
 
@@ -443,16 +448,34 @@ void main() {
     final now = DateTime(2026, 12, 23);
     await t.runAsync(() => store.saveForm(SavedForm(id: 'a', formId: 'eta-2-appeal-session', title: 'إخطار', values: {'taxpayer': 'شركة أ'}, createdAt: now, updatedAt: now)));
     await t.runAsync(() => store.saveBody(Body(id: 'b', kind: BodyKind.office, data: {'name': 'مأمورية'})));
-    await start(t, const SavedScreen('a'));
-    await t.tap(find.byTooltip('خيارات'));
+    await start(t, const Shell(tab: 1));
+    await t.tap(find.text('إخطار'));
+    await settle(t, 3);
+    final del = find.descendant(of: find.byType(SavedScreen), matching: find.byTooltip('حذف النموذج'));
+    await t.tap(del);
     await settle(t, 2);
-    await t.tap(find.text('حذف من المحفوظات'));
+    expect(find.textContaining('سيُنقل «إخطار» الخاص بـ«شركة أ»'), findsOneWidget);
+    await t.tap(find.text('إلغاء'));
+    await settle(t, 2);
+    expect(store.forms.length, 1);
+    await t.tap(del);
     await settle(t, 2);
     await t.tap(find.text('حذف'));
-    await settle(t, 3);
+    await settle(t, 6);
     expect(store.forms, isEmpty);
-    await t.runAsync(() => store.deleteBody('b'));
-    expect(store.bodies, isEmpty);
+    expect(find.byType(SavedScreen), findsNothing);
+    expect(find.text('تم نقل النموذج إلى سلة المهملات'), findsOneWidget);
+    // الجهة من قائمة «جهاتي»: إلغاء ثم تأكيد
+    await t.pumpWidget(const SizedBox());
+    await start(t, const Shell(tab: 2));
+    for (final (press, left) in [('إلغاء', 1), ('حذف', 0)]) {
+      await t.tap(find.byTooltip('حذف الجهة'));
+      await settle(t, 2);
+      expect(find.textContaining('ستُنقل «مأمورية»'), findsOneWidget);
+      await t.tap(find.text(press));
+      await settle(t, 6);
+      expect(store.bodies.length, left);
+    }
     await t.pumpWidget(const SizedBox());
     final again = AppStore(dir);
     await t.runAsync(again.load);
@@ -473,6 +496,275 @@ void main() {
     expect(store.trash, isEmpty);
     expect(find.text('السلة فارغة'), findsOneWidget);
     await t.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('الحذف من قائمة المحفوظات مع فلتر: تأكيد بالاسم، والعدد يتحدث، والاسترجاع بتاريخه، والتفريغ بتأكيد', (t) async {
+    const id = 'eta-2-appeal-session';
+    SavedForm f(String i, String who, DateTime d, [String form = id]) => SavedForm(id: i, formId: form, title: savedTitle(def(form), const {}), values: {'taxpayer': who}, createdAt: d, updatedAt: d);
+    await t.runAsync(
+      () => store.saveForms([
+        f('a', 'شركة أ', DateTime(2026, 12, 3)),
+        f('b', 'شركة ب', DateTime(2026, 12, 9)),
+        f('c', 'شركة ج', DateTime(2026, 11, 2)),
+        f('d', 'شركة د', DateTime(2026, 12, 4), 'eta-1-appeal-petition'),
+      ]),
+    );
+    final filter = SavedFilter(clock: () => DateTime(2026, 12, 24));
+    await start(t, Shell(tab: 1, filter: filter));
+    filter.set(() {
+      filter.kind = catalog.firstWhere((c) => c.def?.id == id);
+      filter.period = const SavedPeriod(PeriodKind.thisMonth);
+    });
+    await settle(t, 2);
+    List<String> rows() => [for (final w in t.widgetList<SavedRow>(find.byType(SavedRow))) w.f.id];
+    Future<void> del(String i, String press) async {
+      await t.tap(find.descendant(of: find.byKey(ValueKey(i)), matching: find.byTooltip('حذف النموذج')));
+      await settle(t, 2);
+      expect(find.textContaining('الخاص بـ«${store.forms.firstWhere((x) => x.id == i).taxpayer}»'), findsOneWidget);
+      await t.tap(find.text(press));
+      await settle(t, 6);
+    }
+
+    expect(rows(), ['b', 'a']);
+    expect(find.text('نموذجان'), findsOneWidget);
+    await del('b', 'إلغاء');
+    expect(rows(), ['b', 'a']);
+    // الرجوع من رسالة التأكيد إلغاء أيضاً
+    await t.tap(find.byTooltip('حذف النموذج').first);
+    await settle(t, 2);
+    await t.binding.handlePopRoute();
+    await settle(t, 2);
+    expect(store.forms.length, 4);
+    await del('b', 'حذف');
+    expect(find.text('تم نقل النموذج إلى سلة المهملات'), findsOneWidget);
+    expect(rows(), ['a']);
+    expect(find.text('نموذج واحد'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await del('a', 'حذف');
+    expect(rows(), isEmpty);
+    expect(find.text('لا توجد نماذج محفوظة بهذا الاختيار'), findsOneWidget);
+    expect({for (final x in store.forms) x.id}, {'c', 'd'});
+    // الاسترجاع يعيد النموذج بتاريخه، فيرجع إلى مكانه في الفلتر
+    unawaited(store.restoreTrash(store.trash.firstWhere((x) => x.id == 'b')));
+    await settle(t, 6);
+    expect(rows(), ['b']);
+    expect(store.forms.firstWhere((x) => x.id == 'b').updatedAt, DateTime(2026, 12, 9));
+    // إفراغ السلة: إلغاء ثم تأكيد
+    await t.pumpWidget(const SizedBox());
+    await start(t, const TrashScreen());
+    for (final (press, left) in [('إلغاء', 1), ('تأكيد', 0)]) {
+      await t.tap(find.text('إفراغ سلة المهملات'));
+      await settle(t, 2);
+      expect(find.textContaining('ولا يمكن استرجاعه'), findsOneWidget);
+      await t.tap(find.text(press));
+      await settle(t, 6);
+      expect(store.trash.length, left);
+    }
+    expect(find.text('تم إفراغ سلة المهملات'), findsOneWidget);
+    expect(store.forms.length, 3);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('لو تعذرت الكتابة على الجهاز: السبب بدل «تم»، ولا يتغير شيء', (t) async {
+    final d = DateTime(2026, 12, 9);
+    await t.runAsync(() async {
+      await store.saveForm(SavedForm(id: 'a', formId: 'eta-2-appeal-session', title: 'إخطار', values: {'taxpayer': 'شركة أ'}, createdAt: d, updatedAt: d));
+      await store.saveBody(Body(id: 'b', kind: BodyKind.office, data: {'name': 'مأمورية'}));
+      await store.saveForm(SavedForm(id: 'x', formId: 'eta-2-appeal-session', title: 'محذوف', values: const {}, createdAt: d, updatedAt: d));
+      await store.deleteForm('x');
+    });
+    dir.deleteSync(recursive: true);
+    addTearDown(() => dir.createSync(recursive: true));
+    Future<void> fails(Widget home, String msg, Future<void> Function() go) async {
+      await t.pumpWidget(const SizedBox());
+      await start(t, home);
+      await go();
+      await settle(t, 6);
+      expect(find.textContaining(msg), findsOneWidget, reason: msg);
+      expect(find.textContaining('تأكد من وجود مساحة'), findsOneWidget);
+      expect(find.textContaining(RegExp('^تم ')), findsNothing, reason: msg);
+      expect(([for (final x in store.forms) x.id], [for (final x in store.bodies) x.id], store.trash.length, store.lawNo, store.fontStep).toString(), '([a], [b], 1, 152, 0)', reason: msg);
+      await t.pump(const Duration(seconds: 5));
+    }
+
+    Future<void> tap(Finder f) async {
+      await t.tap(f);
+      await settle(t, 2);
+    }
+
+    await fails(const Shell(tab: 1), 'لم يُحذف النموذج', () async {
+      await tap(find.byTooltip('حذف النموذج'));
+      await tap(find.text('حذف'));
+    });
+    await fails(const Shell(tab: 2), 'لم تُحذف الجهة', () async {
+      await tap(find.byTooltip('حذف الجهة'));
+      await tap(find.text('حذف'));
+    });
+    await fails(BodyEdit(kind: BodyKind.office, edit: store.bodies.single), 'لم تُحفظ الجهة', () => tap(find.text('حفظ')));
+    await fails(const TrashScreen(), 'لم يتم الإفراغ', () async {
+      await tap(find.text('إفراغ سلة المهملات'));
+      await tap(find.text('تأكيد'));
+    });
+    await fails(const TrashScreen(), 'لم يُسترجع النموذج', () async {
+      await tap(find.text('محذوف'));
+      await tap(find.text('استرجاع'));
+    });
+    await fails(const FontScreen(), 'لم يتغير حجم الخط', () => tap(find.text('كبير')));
+    await fails(const LawScreen(), 'لم يُحفظ رقم القانون', () async {
+      await t.enterText(find.byType(TextField).first, '200');
+      await tap(find.text('حفظ'));
+    });
+  });
+
+  testWidgets('الجهة والقانون: الخروج بلا حفظ يسأل أولاً، والحفظ مباشر برسالته', (t) async {
+    await t.runAsync(() => store.saveBody(Body(id: 'b', kind: BodyKind.office, data: {'name': 'مأمورية'})));
+    await start(t, const Shell(tab: 2));
+    Future<void> open() async {
+      await t.tap(find.text('مأمورية').first);
+      await settle(t, 3);
+    }
+
+    Future<void> back() async {
+      await t.binding.handlePopRoute();
+      await settle(t, 3);
+    }
+
+    // بلا تغيير: يخرج مباشرة
+    await open();
+    await back();
+    expect(find.byType(BodyEdit), findsNothing);
+    // بتغيير: سؤال، والرجوع منه يبقيه في الشاشة، ثم خروج بلا حفظ، ثم حفظ وخروج
+    await open();
+    await t.enterText(find.byType(TextField).first, 'مأمورية جديدة');
+    await back();
+    expect(find.text('تحفظ الجهة قبل الخروج؟'), findsOneWidget);
+    await back();
+    expect(find.byType(BodyEdit), findsOneWidget);
+    await back();
+    await t.tap(find.text('خروج بلا حفظ'));
+    await settle(t, 3);
+    expect(find.byType(BodyEdit), findsNothing);
+    expect(store.bodies.single.name, 'مأمورية');
+    await open();
+    await t.enterText(find.byType(TextField).first, 'مأمورية جديدة');
+    await back();
+    await t.tap(find.text('حفظ وخروج'));
+    await settle(t, 6);
+    expect(find.byType(BodyEdit), findsNothing);
+    expect(find.text('تم حفظ التعديل'), findsOneWidget);
+    expect(store.bodies.single.name, 'مأمورية جديدة');
+    await t.pump(const Duration(seconds: 5));
+
+    await t.pumpWidget(const SizedBox());
+    await start(t, const Shell(tab: 3));
+    await t.tap(find.text('قانون إنهاء المنازعات'));
+    await settle(t, 3);
+    await t.enterText(find.byType(TextField).first, '200');
+    await back();
+    expect(find.text('تحفظ التعديل قبل الخروج؟'), findsOneWidget);
+    await t.tap(find.text('حفظ وخروج'));
+    await settle(t, 6);
+    expect(store.lawNo, '200');
+    expect(find.text('تم حفظ رقم القانون وسنته'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('قائمة نماذج الربط والمظهر والخط: «تم» بعد كل تغيير، والحذف بتأكيد', (t) async {
+    await start(t, const FormTypesScreen());
+    Future<void> add() async {
+      await t.tap(find.text('إضافة نموذج'));
+      await settle(t, 2);
+      await t.enterText(find.byType(TextField), 'نموذج 99');
+      await t.tap(find.text('حفظ'));
+      await settle(t, 6);
+    }
+
+    await add();
+    expect(find.text('تم إضافة النموذج إلى القائمة'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await add();
+    expect(find.text('«نموذج 99» موجود في القائمة'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await t.scrollUntilVisible(find.byTooltip('حذف من القائمة'), 200);
+    for (final (press, left) in [('إلغاء', 1), ('حذف', 0)]) {
+      await t.tap(find.byTooltip('حذف من القائمة'));
+      await settle(t, 2);
+      await t.tap(find.text(press));
+      await settle(t, 6);
+      expect(store.extraFormTypes.length, left);
+    }
+    expect(find.text('تم الحذف من القائمة'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    await t.pumpWidget(const SizedBox());
+    await start(t, const Shell(tab: 3));
+    await t.tap(find.text('الأزرق'));
+    await settle(t, 6);
+    expect(find.text('تم اختيار الشكل الأزرق'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('المشاركة وWord والطباعة: «تم» حين يُسلَّم الملف فقط', (t) async {
+    addTearDown(() => debugDeliver = null);
+    var ok = true;
+    String? got;
+    debugDeliver = (n) async {
+      got = n;
+      return ok;
+    };
+    final d = def('eta-2-appeal-session');
+    late FormPages pages;
+    await t.runAsync(() async => pages = await renderFormChecked(d, const {'taxpayer': 'شركة أ'}, await formStyle()));
+    await start(t, PreviewScreen(def: d, values: const {'taxpayer': 'شركة أ'}, pages: pages, name: 'ملف'));
+    for (final (press, ext, msg) in [('مشاركة PDF', '.pdf', 'تم تسليم ملف PDF للتطبيق الذي اخترته'), ('طباعة', '', 'تم إرسال النموذج للطباعة')]) {
+      for (final done in [false, true]) {
+        ok = done;
+        await t.tap(find.text(press));
+        await settle(t, 8);
+        expect(got, 'ملف$ext');
+        expect(find.text(msg), done ? findsOneWidget : findsNothing);
+        await t.pump(const Duration(seconds: 5));
+      }
+    }
+    ok = true;
+    for (final (press, msg) in [('مشاركة', 'تم تسليم ملف Word للتطبيق الذي اخترته'), ('فتح للتعديل', 'تم فتح ملف Word')]) {
+      await t.tap(find.text('Word'));
+      await settle(t, 2);
+      await t.tap(find.text(press));
+      await settle(t, 10);
+      expect(got, 'ملف.docx');
+      expect(find.text(msg), findsOneWidget);
+      await t.pump(const Duration(seconds: 5));
+    }
+  });
+
+  testWidgets('بيانات الجهة لا تستبدل ما كُتب قبل سؤال، و«حفظ وخروج» يقول تم', (t) async {
+    await t.runAsync(() => store.saveBody(Body(id: 'b', kind: BodyKind.innerCommittee, data: {'name': 'اللجنة الأولى', 'seat': 'المقر'}, auto: false)));
+    final d = def('eta-2-appeal-session'), now = DateTime(2026, 12, 9);
+    final f = SavedForm(id: 'a', formId: d.id, title: 'إخطار', values: const {'inner_name': 'لجنة كتبتها'}, createdAt: now, updatedAt: now);
+    await t.runAsync(() => store.saveForm(f));
+    await start(t, const SavedScreen('a'));
+    await t.tap(find.text('تعديل'));
+    await settle(t, 3);
+    await t.tap(find.text(tabName(kBodySection)).first);
+    await settle(t, 3);
+    await t.tap(find.textContaining('املأ من جهاتي').hitTestable());
+    await settle(t, 2);
+    expect(find.text('استبدال المكتوب؟'), findsOneWidget);
+    await t.tap(find.text('إلغاء'));
+    await settle(t, 2);
+    expect(find.text('لجنة كتبتها'), findsOneWidget);
+    await t.tap(find.textContaining('املأ من جهاتي').hitTestable());
+    await settle(t, 2);
+    await t.tap(find.text('استبدال'));
+    await settle(t, 3);
+    expect(find.text('لجنة كتبتها'), findsNothing);
+    await t.pump(const Duration(seconds: 5));
+    await t.binding.handlePopRoute();
+    await settle(t, 2);
+    await t.tap(find.text('حفظ وخروج'));
+    await settle(t, 6);
+    expect(find.text('تم حفظ التعديل'), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
   });
 
   testWidgets('النسخة الاحتياطية: تُحفظ وتُسترجع على جهاز آخر، ولا تمسح الأحدث', (t) async {

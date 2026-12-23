@@ -32,7 +32,7 @@ class BackupScreen extends StatelessWidget {
     try {
       final ok = await (debugSave ?? _saveFile)('موسوعة-النماذج-${now.year}-${now.month}-${now.day}.json', utf8.encode(s.backupText(now)));
       if (!ok) return;
-      await s.setSetting('lastBackup', now.toIso8601String());
+      await s.setSetting('lastBackup', now.toIso8601String()).catchError((_) {}); // الملف حُفظ، وهذا تاريخه فقط
       if (context.mounted) toast(context, 'تم حفظ النسخة الاحتياطية');
     } catch (_) {
       if (context.mounted) toast(context, 'لم تُحفظ النسخة. اختر مكاناً آخر وحاول مرة أخرى.');
@@ -49,12 +49,11 @@ class BackupScreen extends StatelessWidget {
       final ok = await confirm(
         context,
         'استرجاع النسخة؟',
-        'فيها ${countOf(b.forms.length)}، و${b.bodies.isEmpty ? 'لا جهات' : 'جهات: ${b.bodies.length}'}$when. تُضاف إلى الموجود على جهازك ولا يُحذف شيء، ولو النموذج موجود في الاثنين يبقى الأحدث.',
+        'فيها ${countOf(b.forms.length)}، و${b.bodies.isEmpty ? 'لا جهات' : 'جهات: ${b.bodies.length}'}$when. تُضاف إلى الموجود على جهازك ولا يُحذف شيء، ولو النموذج موجود في الاثنين يبقى الأحدث.${b.settings.isEmpty ? '' : ' أما الشكل وحجم الخط ورقم القانون فتصبح كما في النسخة.'}',
         'استرجاع',
       );
-      if (!ok) return;
-      await s.restoreBackup(b);
-      if (context.mounted) toast(context, 'تم استرجاع النسخة الاحتياطية');
+      if (!ok || !context.mounted) return;
+      await act(context, () => s.restoreBackup(b), done: 'تم استرجاع النسخة الاحتياطية', failed: 'لم تُسترجع النسخة');
     } catch (_) {
       if (context.mounted) toast(context, 'تعذر فتح الملف');
     }

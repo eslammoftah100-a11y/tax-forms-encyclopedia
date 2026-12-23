@@ -13,9 +13,21 @@ import 'form_page.dart';
 import 'preview.dart';
 
 /// سطر نموذج محفوظ: اسمه، وتحته ما يميزه عن غيره: الممول والفترة وتاريخ آخر حفظ.
+/// حذف نموذج محفوظ: رسالة تأكيد باسمه أولاً (طلبه 2026-12-24 00:38)، ثم إلى سلة المهملات. [then] قبل الحذف نفسه.
+Future<void> deleteSaved(BuildContext context, SavedForm f, {VoidCallback? then}) async {
+  final who = f.taxpayer.isEmpty ? '' : ' الخاص بـ«${f.taxpayer}»';
+  if (!await confirm(context, 'حذف النموذج؟', 'سيُنقل «${f.title}»$who، المحفوظ في ${dmy(f.updatedAt)}، إلى سلة المهملات، ويمكنك استرجاعه خلال $kTrashDays يوماً.', 'حذف', danger: true)) return;
+  if (!context.mounted) return;
+  final s = context.read<AppStore>();
+  final done = act(context, () => s.deleteForm(f.id), done: 'تم نقل النموذج إلى سلة المهملات', failed: 'لم يُحذف النموذج');
+  then?.call();
+  await done;
+}
+
 class SavedRow extends StatelessWidget {
-  const SavedRow(this.f, {super.key, this.hit = ''});
+  const SavedRow(this.f, {super.key, this.hit = '', this.canDelete = false});
   final SavedForm f;
+  final bool canDelete;
   final String hit;
   @override
   Widget build(BuildContext context) => RowTile(
@@ -24,6 +36,7 @@ class SavedRow extends StatelessWidget {
     title: f.title,
     name: f.taxpayer,
     sub: [if (hit.trim().isNotEmpty && f.regNo.isNotEmpty) f.regNo, if (savedPeriod(f.values) case final p when p.isNotEmpty) 'الفترة $p', dmy(f.updatedAt)].join('، '),
+    trailing: canDelete ? DeleteBtn('حذف النموذج', onTap: () => deleteSaved(context, f)) : null,
     onTap: () => push(context, SavedScreen(f.id)),
   );
 }
@@ -547,7 +560,7 @@ class _SavedList extends StatelessWidget {
           ListView.builder(
             padding: const EdgeInsets.only(bottom: 20),
             itemCount: l.length,
-            itemBuilder: (_, i) => SavedRow(l[i], hit: hit),
+            itemBuilder: (_, i) => SavedRow(l[i], key: ValueKey(l[i].id), hit: hit, canDelete: true),
           ),
         );
 }
@@ -565,15 +578,6 @@ class SavedScreen extends StatelessWidget {
       return const Scaffold(body: Column(children: [PageHead('المحفوظات'), EmptyNote(Icons.description_outlined, 'هذا النموذج لم يعد محفوظاً', 'ارجع إلى المحفوظات لاختيار غيره.')]));
     }
     final def = defOf(s, item.def!);
-    Future<void> delete() async {
-      if (!await confirm(context, 'حذف النموذج؟', 'سيُنقل «${f.title}»${f.taxpayer.isEmpty ? '' : ' الخاص بـ«${f.taxpayer}»'} إلى سلة المهملات، ويمكنك استرجاعه خلال 30 يوماً.', 'حذف', danger: true))
-        return;
-      if (!context.mounted) return;
-      final nav = Navigator.of(context);
-      toast(context, 'تم نقل النموذج إلى سلة المهملات');
-      nav.pop();
-      await s.deleteForm(f.id);
-    }
 
     return Scaffold(
       bottomNavigationBar: BottomBar([
@@ -597,7 +601,11 @@ class SavedScreen extends StatelessWidget {
             f.title,
             sub: f.taxpayer,
             actions: [
-              OptionsBtn([(Icons.delete_outline_rounded, 'حذف من المحفوظات', true, delete)]),
+              DeleteBtn(
+                'حذف النموذج',
+                color: Look.of(context).headInk,
+                onTap: () => deleteSaved(context, f, then: Navigator.of(context).pop),
+              ),
             ],
           ),
           Expanded(

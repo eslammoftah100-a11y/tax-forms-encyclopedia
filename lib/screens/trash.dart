@@ -27,11 +27,9 @@ class TrashScreen extends StatelessWidget {
     );
     if (r == null || !context.mounted) return;
     if (r == 'back') {
-      await s.restoreTrash(x);
-      if (context.mounted) toast(context, x.isForm ? 'تم استرجاع النموذج إلى المحفوظات' : 'تم استرجاع الجهة');
-    } else if (await confirm(context, 'حذف نهائي؟', 'سيُحذف «${x.title}» نهائياً، ولا يمكن استرجاعه بعد ذلك.', 'حذف نهائي', danger: true)) {
-      await s.purgeTrash(x);
-      if (context.mounted) toast(context, 'تم الحذف نهائياً');
+      await act(context, () => s.restoreTrash(x), done: x.isForm ? 'تم استرجاع النموذج إلى المحفوظات' : 'تم استرجاع الجهة إلى جهاتي', failed: x.isForm ? 'لم يُسترجع النموذج' : 'لم تُسترجع الجهة');
+    } else if (await confirm(context, 'حذف نهائي؟', 'سيُحذف «${x.title}»${x.sub.isEmpty ? '' : ' (${x.sub})'} نهائياً، ولا يمكن استرجاعه بعد ذلك.', 'حذف نهائي', danger: true)) {
+      if (context.mounted) await act(context, () => s.purgeTrash(x), done: 'تم الحذف نهائياً', failed: 'لم يتم الحذف');
     }
   }
 
@@ -44,13 +42,13 @@ class TrashScreen extends StatelessWidget {
           : BottomBar([
               Expanded(
                 child: MainBtn(
-                  'تفريغ السلة',
+                  'إفراغ سلة المهملات',
+                  icon: Icons.delete_forever_outlined,
                   outline: true,
                   color: kRed,
                   onTap: () async {
-                    if (!await confirm(context, 'تفريغ سلة المهملات؟', 'سيُحذف نهائياً كل ما في السلة (${l.length})، ولا يمكن التراجع بعد ذلك.', 'تفريغ', danger: true)) return;
-                    await s.purgeTrash();
-                    if (context.mounted) toast(context, 'تم تفريغ سلة المهملات');
+                    if (!await confirm(context, 'إفراغ سلة المهملات؟', 'سيُحذف نهائياً كل ما في السلة (${l.length})، ولا يمكن استرجاعه بعد ذلك.', 'تأكيد', danger: true)) return;
+                    if (context.mounted) await act(context, s.purgeTrash, done: 'تم إفراغ سلة المهملات', failed: 'لم يتم الإفراغ');
                   },
                 ),
               ),

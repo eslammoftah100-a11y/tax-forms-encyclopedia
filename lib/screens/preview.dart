@@ -35,13 +35,13 @@ class _PreviewScreenState extends State<PreviewScreen> {
   Future<Uint8List> _pdfBytes() => _pdf ??= formPdfFromPages(widget.pages, widget.name);
 
   /// يبني الملف مع مؤشر انتظار، ثم يسلّمه ([then]) بعد اختفاء المؤشر.
-  Future<void> _do(String msg, Future<Uint8List> Function() build, Future<void> Function(Uint8List) then) async {
+  Future<void> _do(String msg, Future<Uint8List> Function() build, Future<bool> Function(Uint8List) then, String done) async {
     try {
       final b = await busy(context, msg, build);
-      if (b != null) await then(b);
+      if (b != null && await then(b) && mounted) toast(context, done);
     } catch (_) {
       _pdf = null;
-      if (mounted) toast(context, 'لم يكتمل. حاول مرة أخرى.');
+      if (mounted) toast(context, 'لم يكتمل تجهيز الملف أو تسليمه. تأكد من وجود مساحة على الجهاز وحاول مرة أخرى.');
     }
   }
 
@@ -61,7 +61,8 @@ class _PreviewScreenState extends State<PreviewScreen> {
             _do('جارٍ تجهيز Word…', _docx, (b) async {
               final ok = await openBytes('${widget.name}.docx', b);
               if (!ok && mounted) toast(context, 'لا يوجد على الجهاز تطبيق يفتح ملفات Word. شاركه بدلاً من ذلك.');
-            });
+              return ok;
+            }, 'تم فتح ملف Word');
           },
         ),
         RowTile(
@@ -70,7 +71,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
           sub: 'واتساب أو البريد أو حفظ في الملفات',
           onTap: () {
             Navigator.pop(c);
-            _do('جارٍ تجهيز Word…', _docx, (b) => shareBytes('${widget.name}.docx', b));
+            _do('جارٍ تجهيز Word…', _docx, (b) => shareBytes('${widget.name}.docx', b), 'تم تسليم ملف Word للتطبيق الذي اخترته');
           },
         ),
       ],
@@ -91,12 +92,16 @@ class _PreviewScreenState extends State<PreviewScreen> {
       bottomNavigationBar: BottomBar([
         Expanded(
           flex: 3,
-          child: MainBtn('مشاركة PDF', icon: Icons.ios_share_rounded, onTap: () => _do('جارٍ تجهيز PDF…', _pdfBytes, (b) => shareBytes('${widget.name}.pdf', b))),
+          child: MainBtn(
+            'مشاركة PDF',
+            icon: Icons.ios_share_rounded,
+            onTap: () => _do('جارٍ تجهيز PDF…', _pdfBytes, (b) => shareBytes('${widget.name}.pdf', b), 'تم تسليم ملف PDF للتطبيق الذي اخترته'),
+          ),
         ),
         const SizedBox(width: 10),
         Expanded(flex: 2, child: MainBtn('Word', outline: true, onTap: _word)),
         const SizedBox(width: 10),
-        Expanded(flex: 2, child: MainBtn('طباعة', outline: true, onTap: () => _do('جارٍ تجهيز الطباعة…', _pdfBytes, (b) => printPdf(widget.name, b)))),
+        Expanded(flex: 2, child: MainBtn('طباعة', outline: true, onTap: () => _do('جارٍ تجهيز الطباعة…', _pdfBytes, (b) => printPdf(widget.name, b), 'تم إرسال النموذج للطباعة'))),
       ]),
       body: Column(
         children: [

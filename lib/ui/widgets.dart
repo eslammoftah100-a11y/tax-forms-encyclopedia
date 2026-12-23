@@ -14,8 +14,24 @@ import 'look.dart';
 Future<T?> push<T>(BuildContext c, Widget w) => Navigator.of(c).push<T>(MaterialPageRoute(builder: (_) => w));
 
 /// رسالة قصيرة. ما يبدأ بـ«تم» تسبقه علامة ✓.
-void toast(BuildContext c, String t) {
+void toast(BuildContext c, String t) => _toast(ScaffoldMessenger.of(c), t);
+
+/// قاعدته 2026-12-24 00:39: كل إجراء بعده «تم…»، ولو تعذر فالسبب، ولا تُقال «تم» قبل اكتماله.
+/// الرسالة تظهر ولو أُغلقت الشاشة قبل اكتمال الإجراء.
+Future<bool> act(BuildContext c, Future<void> Function() job, {required String done, required String failed}) async {
   final m = ScaffoldMessenger.of(c);
+  try {
+    await job();
+  } catch (_) {
+    _toast(m, '$failed. تأكد من وجود مساحة على الجهاز وحاول مرة أخرى.');
+    return false;
+  }
+  _toast(m, done);
+  return true;
+}
+
+void _toast(ScaffoldMessengerState m, String t) {
+  if (!m.mounted) return;
   m
     ..hideCurrentSnackBar()
     ..showSnackBar(
@@ -634,6 +650,42 @@ Future<bool> confirm(BuildContext c, String title, String text, String yes, {boo
     ) ??
     false;
 
+/// الخروج من شاشة فيها ما لم يُحفظ: 'save' أو 'drop'، أو null للبقاء فيها.
+Future<String?> askLeave(BuildContext context, String title) => sheet<String>(
+  context,
+  title,
+  (c) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text('ما كتبته لم يُحفظ بعد.', style: tx(14)),
+      const SizedBox(height: 16),
+      MainBtn('حفظ وخروج', onTap: () => Navigator.pop(c, 'save')),
+      const SizedBox(height: 10),
+      MainBtn('خروج بلا حفظ', outline: true, color: kRed, onTap: () => Navigator.pop(c, 'drop')),
+    ],
+  ),
+);
+
+/// شاشة فيها ما يُكتب ثم يُحفظ: الرجوع منها يسأل أولاً لو تغيّر شيء.
+class LeaveGuard extends StatelessWidget {
+  const LeaveGuard({super.key, required this.dirty, required this.title, required this.save, required this.child});
+  final bool Function() dirty;
+  final String title;
+  final Future<void> Function() save; // يحفظ ويغلق الشاشة
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: false,
+    onPopInvokedWithResult: (did, _) async {
+      if (did) return;
+      final r = dirty() ? await askLeave(context, title) : 'drop';
+      if (r == null || !context.mounted) return;
+      r == 'save' ? await save() : Navigator.of(context).pop();
+    },
+    child: child,
+  );
+}
+
 /// ينفذ مهمة مع مؤشر انتظار.
 Future<T?> busy<T>(BuildContext context, String msg, Future<T> Function() job) async {
   final nav = Navigator.of(context, rootNavigator: true);
@@ -791,24 +843,17 @@ class HitText extends StatelessWidget {
   }
 }
 
-/// زر «خيارات» (⋮) في الرأس للإجراءات الثانوية.
-class OptionsBtn extends StatelessWidget {
-  const OptionsBtn(this.items, {super.key});
-  final List<(IconData, String, bool danger, VoidCallback)> items;
+/// زر الحذف: سلة في آخر سطر القائمة أو أعلى الشاشة، ولا يحذف قبل [confirm]. (لا حذف بالسحب: السحب ينقل بين الأقسام.)
+class DeleteBtn extends StatelessWidget {
+  const DeleteBtn(this.tip, {super.key, required this.onTap, this.color = kMut});
+  final String tip;
+  final VoidCallback onTap;
+  final Color color;
   @override
   Widget build(BuildContext context) => IconButton(
-    icon: Icon(Icons.more_vert_rounded, color: Look.of(context).headInk),
-    tooltip: 'خيارات',
-    onPressed: () async {
-      final run = await sheet<VoidCallback>(
-        context,
-        'خيارات',
-        (c) => Column(
-          children: [for (final (ic, t, danger, f) in items) RowTile(icon: ic, title: t, iconColor: danger ? kRed : kBlue, trailing: const SizedBox.shrink(), onTap: () => Navigator.pop(c, f))],
-        ),
-      );
-      run?.call();
-    },
+    icon: Icon(Icons.delete_outline_rounded, color: color, size: 23),
+    tooltip: tip,
+    onPressed: onTap,
   );
 }
 

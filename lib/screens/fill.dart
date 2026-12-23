@@ -138,7 +138,7 @@ class _FillScreenState extends State<FillScreen> {
     ];
     final r = await pickOne(context, i.label, opts, selected: fv(_s.values, i.key), add: types ? 'إضافة نموذج آخر' : null);
     if (r == null || !mounted) return;
-    if (types && !opts.contains(r)) await store.setSetting('formTypes', [...store.extraFormTypes, r]);
+    if (types && !opts.contains(r)) await act(context, () => store.setSetting('formTypes', [...store.extraFormTypes, r]), done: 'تم إضافة النموذج إلى القائمة', failed: 'لم يُضف النموذج إلى القائمة');
     if (mounted) setState(() => _s.values[i.key] = r);
   }
 
@@ -183,6 +183,9 @@ class _FillScreenState extends State<FillScreen> {
       b = r == null ? null : list[names.indexOf(r)];
     }
     if (b == null || !mounted) return;
+    // ما كتبه المستخدم بنفسه لا يُستبدل قبل سؤاله
+    if (_s.wouldReplace(b) && !await confirm(context, 'استبدال المكتوب؟', 'في الخانات بيانات كتبتها، وستحل محلها بيانات «${b.name}».', 'استبدال')) return;
+    if (!mounted) return;
     _s.applyBody(b);
     _sync();
     toast(context, 'تم ملء بيانات «${b.name}»');
@@ -199,15 +202,19 @@ class _FillScreenState extends State<FillScreen> {
   // ---------- التجربة ----------
 
   int _variant = 0;
+  String? _trialPrint;
 
   /// نسخ التجربة فقط: يملأ كل الخانات ببيانات وهمية بالحد الأقصى. كل ضغطة تبدّل الاختيارات.
-  void _trial() {
+  Future<void> _trial() async {
     FocusScope.of(context).unfocus();
+    if (_s.clean.isNotEmpty && _print() != _trialPrint && !await confirm(context, 'استبدال المكتوب؟', 'كل ما في النموذج الآن تحل محله بيانات وهمية.', 'استبدال')) return;
+    if (!mounted) return;
     _s.values
       ..clear()
       ..addAll(trialValues(widget.def, variant: _variant++));
     _sync();
-    toast(context, 'امتلأت كل الأقسام ببيانات وهمية. اضغط «معاينة» لترى الشكل.');
+    _trialPrint = _print();
+    toast(context, 'تم ملء كل الأقسام ببيانات وهمية. اضغط «معاينة» لترى الشكل.');
   }
 
   Future<bool> _save({bool open = true}) async {
@@ -228,6 +235,7 @@ class _FillScreenState extends State<FillScreen> {
     }
     _saved = _print();
     if (!mounted) return true;
+    toast(context, widget.edit != null ? 'تم حفظ التعديل' : 'تم الحفظ على جهازك');
     if (open) {
       final nav = Navigator.of(context);
       if (widget.edit != null) {
@@ -235,27 +243,13 @@ class _FillScreenState extends State<FillScreen> {
       } else {
         nav.pushReplacement(MaterialPageRoute<void>(builder: (_) => SavedScreen(f.id)));
       }
-      toast(nav.context, widget.edit != null ? 'تم حفظ التعديل' : 'تم الحفظ على جهازك');
     }
     return true;
   }
 
   Future<void> _leave() async {
     if (!_dirty) return Navigator.of(context).pop();
-    final r = await sheet<String>(
-      context,
-      'تحفظ النموذج قبل الخروج؟',
-      (c) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('ما كتبته لم يُحفظ بعد.', style: tx(14)),
-          const SizedBox(height: 16),
-          MainBtn('حفظ وخروج', onTap: () => Navigator.pop(c, 'save')),
-          const SizedBox(height: 10),
-          MainBtn('خروج بلا حفظ', outline: true, color: kRed, onTap: () => Navigator.pop(c, 'drop')),
-        ],
-      ),
-    );
+    final r = await askLeave(context, 'تحفظ النموذج قبل الخروج؟');
     if (r == null || !mounted) return;
     if (r == 'save' && !await _save(open: false)) return;
     _saved = _print();

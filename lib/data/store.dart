@@ -101,6 +101,26 @@ class AppStore extends ChangeNotifier {
     return next;
   }
 
+  /// تغيير يتبعه حفظ: لو تعذرت الكتابة يعود ما في الذاكرة كما كان، فلا يظهر أنه تم وهو لم يُحفظ.
+  Future<void> _tx(Future<void> Function() job) async {
+    final b = [...bodies], f = [...forms], t = [...trash], s = {...settings};
+    try {
+      await job();
+    } catch (_) {
+      void back<T>(List<T> l, List<T> old) => l
+        ..clear()
+        ..addAll(old);
+      back(bodies, b);
+      back(forms, f);
+      back(trash, t);
+      settings
+        ..clear()
+        ..addAll(s);
+      notifyListeners();
+      rethrow;
+    }
+  }
+
   void _sort() => forms.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   Future<void> _saveBodies() => _write('bodies', [for (final x in bodies) x.toMap()]);
@@ -115,7 +135,7 @@ class AppStore extends ChangeNotifier {
   // ---------- الجهات ----------
 
   /// جهة واحدة من كل نوع تنزل تلقائياً: تفعيلها يوقف غيرها من نوعها.
-  Future<void> saveBody(Body b) {
+  Future<void> saveBody(Body b) => _tx(() {
     if (b.auto) {
       for (final (i, x) in bodies.indexed) {
         if (x.kind == b.kind && x.id != b.id && x.auto) bodies[i] = Body(id: x.id, kind: x.kind, data: x.data, auto: false);
@@ -124,16 +144,16 @@ class AppStore extends ChangeNotifier {
     _put(bodies, b, (x) => x.id);
     notifyListeners();
     return _saveBodies();
-  }
+  });
 
   /// تُنقل إلى سلة المهملات.
-  Future<void> deleteBody(String id) async {
+  Future<void> deleteBody(String id) => _tx(() async {
     final b = bodies.where((x) => x.id == id).firstOrNull;
     if (b == null) return;
     bodies.remove(b);
     await _toTrash(TrashItem(isForm: false, data: b.toMap(), at: DateTime.now()));
     await _saveBodies();
-  }
+  });
 
   Body? autoBody(BodyKind k) => bodies.where((b) => b.kind == k && b.auto).firstOrNull;
   List<Body> bodiesOf(BodyKind k) => [
@@ -143,37 +163,32 @@ class AppStore extends ChangeNotifier {
 
   // ---------- النماذج المحفوظة ----------
 
-  Future<void> saveForm(SavedForm f) {
-    _put(forms, f, (x) => x.id);
-    _sort();
-    notifyListeners();
-    return _saveForms();
-  }
+  Future<void> saveForm(SavedForm f) => saveForms([f]);
 
   /// حفظ أكثر من نموذج بكتابة واحدة على الجهاز.
-  Future<void> saveForms(List<SavedForm> l) {
+  Future<void> saveForms(List<SavedForm> l) => _tx(() {
     for (final f in l) {
       _put(forms, f, (x) => x.id);
     }
     _sort();
     notifyListeners();
     return _saveForms();
-  }
+  });
 
-  Future<void> deleteFormsWhere(bool Function(SavedForm) test) {
+  Future<void> deleteFormsWhere(bool Function(SavedForm) test) => _tx(() {
     forms.removeWhere(test);
     notifyListeners();
     return _saveForms();
-  }
+  });
 
   /// يُنقل إلى سلة المهملات.
-  Future<void> deleteForm(String id) async {
+  Future<void> deleteForm(String id) => _tx(() async {
     final f = forms.where((x) => x.id == id).firstOrNull;
     if (f == null) return;
     forms.remove(f);
     await _toTrash(TrashItem(isForm: true, data: f.toMap(), at: DateTime.now()));
     await _saveForms();
-  }
+  });
 
   /// بحث في المحفوظات بالاسم أو رقم التسجيل أو اسم النموذج.
   List<SavedForm> findForms(String q) => q.trim().isEmpty
@@ -194,7 +209,7 @@ class AppStore extends ChangeNotifier {
     return _saveTrash();
   }
 
-  Future<void> restoreTrash(TrashItem x) async {
+  Future<void> restoreTrash(TrashItem x) => _tx(() async {
     if (x.isForm) {
       await saveForm(SavedForm.fromMap(x.data));
     } else if (Body.fromMap(x.data) case final b?) {
@@ -203,13 +218,13 @@ class AppStore extends ChangeNotifier {
     trash.remove(x);
     notifyListeners();
     await _saveTrash();
-  }
+  });
 
-  Future<void> purgeTrash([TrashItem? x]) {
+  Future<void> purgeTrash([TrashItem? x]) => _tx(() {
     x == null ? trash.clear() : trash.remove(x);
     notifyListeners();
     return _saveTrash();
-  }
+  });
 
   // ---------- النسخة الاحتياطية ----------
 
@@ -247,7 +262,7 @@ class AppStore extends ChangeNotifier {
   }
 
   /// يضيف ما في النسخة إلى الموجود ولا يحذف شيئاً؛ ولو النموذج موجود في الاثنين يبقى الأحدث.
-  Future<void> restoreBackup(({List<SavedForm> forms, List<Body> bodies, Map<String, dynamic> settings, DateTime? at}) b) async {
+  Future<void> restoreBackup(({List<SavedForm> forms, List<Body> bodies, Map<String, dynamic> settings, DateTime? at}) b) => _tx(() async {
     for (final f in b.forms) {
       final cur = forms.where((x) => x.id == f.id).firstOrNull;
       if (cur == null || f.updatedAt.isAfter(cur.updatedAt)) _put(forms, f, (x) => x.id);
@@ -266,7 +281,7 @@ class AppStore extends ChangeNotifier {
     await _saveForms();
     await _saveBodies();
     await _write('settings', settings);
-  }
+  });
 
   // ---------- الإعدادات ----------
 
@@ -288,11 +303,15 @@ class AppStore extends ChangeNotifier {
   /// نماذج ربط يضيفها المستخدم لقائمة «النموذج المطعون عليه».
   List<String> get extraFormTypes => [for (final x in (settings['formTypes'] as List? ?? const [])) '$x'];
 
-  Future<void> setSetting(String k, Object? v) {
-    v == null ? settings.remove(k) : settings[k] = v;
+  Future<void> setSetting(String k, Object? v) => setSettings({k: v});
+
+  Future<void> setSettings(Map<String, Object?> m) => _tx(() {
+    for (final MapEntry(key: k, value: v) in m.entries) {
+      v == null ? settings.remove(k) : settings[k] = v;
+    }
     notifyListeners();
     return _write('settings', settings);
-  }
+  });
 
   /// شاهد التعريف و«ما الجديد» لهذه النسخة. لو تعذرت الكتابة لا يتوقف التطبيق، وتظهر مرة أخرى فقط.
   Future<void> markSeen(int build) {

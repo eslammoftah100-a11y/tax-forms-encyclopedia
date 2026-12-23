@@ -9,6 +9,16 @@ import '../ui/widgets.dart';
 
 const _icons = {BodyKind.office: Icons.account_balance_outlined, BodyKind.innerCommittee: Icons.groups_outlined, BodyKind.appealCommittee: Icons.gavel_rounded, BodyKind.agent: Icons.badge_outlined};
 
+/// كحذف النموذج: رسالة تأكيد بالاسم، ثم إلى سلة المهملات.
+Future<void> deleteBodyAsk(BuildContext context, Body b, {VoidCallback? then}) async {
+  if (!await confirm(context, 'حذف الجهة؟', 'ستُنقل «${b.name}» إلى سلة المهملات، ويمكنك استرجاعها خلال $kTrashDays يوماً. النماذج المحفوظة لا تتغير.', 'حذف', danger: true)) return;
+  if (!context.mounted) return;
+  final s = context.read<AppStore>();
+  final done = act(context, () => s.deleteBody(b.id), done: 'تم نقل الجهة إلى سلة المهملات', failed: 'لم تُحذف الجهة');
+  then?.call();
+  await done;
+}
+
 /// بيانات المستخدم نفسه أو جهته، اختيارية: تُسجل مرة وتنزل في النماذج.
 class BodiesTab extends StatelessWidget {
   const BodiesTab({super.key});
@@ -42,6 +52,7 @@ class BodiesTab extends StatelessWidget {
                       icon: _icons[b.kind]!,
                       title: b.name,
                       sub: b.auto ? '${b.kind.title}، تنزل تلقائياً' : b.kind.title,
+                      trailing: DeleteBtn('حذف الجهة', onTap: () => deleteBodyAsk(context, b)),
                       onTap: () => push(context, BodyEdit(kind: b.kind, edit: b)),
                     ),
                   Padding(
@@ -92,74 +103,78 @@ class _BodyEditState extends State<BodyEdit> {
     }
     final b = Body(id: widget.edit?.id ?? AppStore.newId(), kind: widget.kind, data: data, auto: _auto);
     final nav = Navigator.of(context);
-    await context.read<AppStore>().saveBody(b);
-    if (!mounted) return;
-    toast(context, 'تم حفظ الجهة');
-    nav.pop(b);
+    final s = context.read<AppStore>();
+    if (await act(context, () => s.saveBody(b), done: widget.edit == null ? 'تم حفظ الجهة' : 'تم حفظ التعديل', failed: 'لم تُحفظ الجهة') && mounted) nav.pop(b);
+  }
+
+  String _print() => '$_auto ${[for (final c in _c.values) c.text.trim()]}';
+  late final String _was;
+
+  @override
+  void initState() {
+    super.initState();
+    _was = _print();
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    bottomNavigationBar: BottomBar([Expanded(child: MainBtn('حفظ', onTap: _save))]),
-    body: Column(
-      children: [
-        PageHead(widget.kind.title, sub: widget.edit == null ? 'جهة جديدة' : 'تعديل'),
-        Expanded(
-          child: ColoredBox(
-            color: Colors.white,
-            child: Mid(
-              ListView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                children: [
-                  for (final (n, (k, l)) in widget.kind.fields.indexed)
-                    LineField(
-                      label: l,
-                      controller: _c[k]!,
-                      error: k == 'name' ? _err : null,
-                      focusNode: k == 'name' ? _name : null,
-                      limit: switch (k) {
-                        'nationalId' => 14,
-                        'phone' => 11,
-                        _ => null,
-                      },
-                      rule: k == 'nationalId' || k == 'phone' ? const FInputRule(digits: true) : const FInputRule(),
-                      hint: k == 'role' ? 'مثل: وكيل عن الممول' : '',
-                      next: n < widget.kind.fields.length - 1,
-                    ),
-                  SwitchListTile(
-                    value: _auto,
-                    onChanged: (v) => setState(() => _auto = v),
-                    contentPadding: EdgeInsets.zero,
-                    activeTrackColor: kGreen,
-                    title: Text('تنزل تلقائياً في كل نموذج جديد', style: tx(14.2, w: w5)),
-                    subtitle: Text('جهة واحدة من كل نوع', style: tx(12, c: kMut)),
-                  ),
-                  if (widget.edit != null)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: TextButton.icon(
-                        icon: const Icon(Icons.delete_outline_rounded, color: kRed, size: 20),
-                        label: Text(
-                          'حذف هذه الجهة',
-                          style: tx(13.5, w: w6, c: kRed),
-                        ),
-                        onPressed: () async {
-                          if (!await confirm(context, 'حذف الجهة؟', 'ستُنقل «${widget.edit!.name}» إلى سلة المهملات، ويمكنك استرجاعها خلال 30 يوماً. النماذج المحفوظة لا تتغير.', 'حذف', danger: true))
-                            return;
-                          if (!context.mounted) return;
-                          final s = context.read<AppStore>();
-                          toast(context, 'تم نقل الجهة إلى سلة المهملات');
-                          Navigator.of(context).pop();
-                          await s.deleteBody(widget.edit!.id);
+  Widget build(BuildContext context) => LeaveGuard(
+    dirty: () => _print() != _was,
+    title: 'تحفظ الجهة قبل الخروج؟',
+    save: _save,
+    child: Scaffold(
+      bottomNavigationBar: BottomBar([Expanded(child: MainBtn('حفظ', onTap: _save))]),
+      body: Column(
+        children: [
+          PageHead(widget.kind.title, sub: widget.edit == null ? 'جهة جديدة' : 'تعديل'),
+          Expanded(
+            child: Material(
+              color: Colors.white,
+              child: Mid(
+                ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                  children: [
+                    for (final (n, (k, l)) in widget.kind.fields.indexed)
+                      LineField(
+                        label: l,
+                        controller: _c[k]!,
+                        error: k == 'name' ? _err : null,
+                        focusNode: k == 'name' ? _name : null,
+                        limit: switch (k) {
+                          'nationalId' => 14,
+                          'phone' => 11,
+                          _ => null,
                         },
+                        rule: k == 'nationalId' || k == 'phone' ? const FInputRule(digits: true) : const FInputRule(),
+                        hint: k == 'role' ? 'مثل: وكيل عن الممول' : '',
+                        next: n < widget.kind.fields.length - 1,
                       ),
+                    SwitchListTile(
+                      value: _auto,
+                      onChanged: (v) => setState(() => _auto = v),
+                      contentPadding: EdgeInsets.zero,
+                      activeTrackColor: kGreen,
+                      title: Text('تنزل تلقائياً في كل نموذج جديد', style: tx(14.2, w: w5)),
+                      subtitle: Text('جهة واحدة من كل نوع', style: tx(12, c: kMut)),
                     ),
-                ],
+                    if (widget.edit != null)
+                      Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton.icon(
+                          icon: const Icon(Icons.delete_outline_rounded, color: kRed, size: 20),
+                          label: Text(
+                            'حذف هذه الجهة',
+                            style: tx(13.5, w: w6, c: kRed),
+                          ),
+                          onPressed: () => deleteBodyAsk(context, widget.edit!, then: Navigator.of(context).pop),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

@@ -16,6 +16,12 @@ import 'updates.dart';
 
 class MoreTab extends StatelessWidget {
   const MoreTab({super.key});
+
+  Future<void> _look(BuildContext context, AppStore s, String? v) async {
+    if (s.blueLook == (v == 'blue')) return;
+    await act(context, () => s.setSetting('look', v), done: v == null ? 'تم اختيار الشكل الأبيض' : 'تم اختيار الشكل الأزرق', failed: 'لم يتغير الشكل');
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.watch<AppStore>();
@@ -33,11 +39,11 @@ class MoreTab extends StatelessWidget {
                   child: Row(
                     children: [
                       Expanded(
-                        child: _LookCard('الأبيض', Look.white, on: !s.blueLook, onTap: () => s.setSetting('look', null)),
+                        child: _LookCard('الأبيض', Look.white, on: !s.blueLook, onTap: () => _look(context, s, null)),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
-                        child: _LookCard('الأزرق', Look.deep, on: s.blueLook, onTap: () => s.setSetting('look', 'blue')),
+                        child: _LookCard('الأزرق', Look.deep, on: s.blueLook, onTap: () => _look(context, s, 'blue')),
                       ),
                     ],
                   ),
@@ -125,7 +131,7 @@ class FontScreen extends StatelessWidget {
                       title: n,
                       sub: i == 0 ? 'الحجم الأصلي' : 'أكبر بنحو ${((AppStore.fontScales[i] - 1) * 100).round()}%',
                       trailing: Icon(i == s.fontStep ? Icons.check_circle_rounded : Icons.circle_outlined, color: i == s.fontStep ? kGreen : kDots, size: 23),
-                      onTap: () => s.setSetting('font', i),
+                      onTap: i == s.fontStep ? null : () => act(context, () => s.setSetting('font', i), done: 'تم تغيير حجم الخط', failed: 'لم يتغير حجم الخط'),
                     ),
                 ],
               ),
@@ -151,8 +157,7 @@ class _TrialRows extends StatelessWidget {
           sub: 'بيانات وهمية بأقصى طول لكل خانة، وتجدها في المحفوظات',
           onTap: () async {
             final l = trialForms((d) => defOf(s, d), DateTime.now());
-            await s.saveForms(l);
-            if (context.mounted) toast(context, 'تم إضافة ${countOf(l.length)} إلى المحفوظات');
+            await act(context, () => s.saveForms(l), done: 'تم إضافة ${countOf(l.length)} إلى المحفوظات', failed: 'لم تُضف النماذج');
           },
         ),
         if (n > 0)
@@ -162,9 +167,8 @@ class _TrialRows extends StatelessWidget {
             title: 'احذف نماذج التجربة',
             sub: '${countOf(n)}، ولا يُحذف ما كتبته بنفسك',
             onTap: () async {
-              if (!await confirm(context, 'حذف نماذج التجربة؟', 'تُحذف النماذج المملوءة ببيانات وهمية وحدها، وتبقى نماذجك.', 'حذف', danger: true)) return;
-              await s.deleteFormsWhere(isTrialForm);
-              if (context.mounted) toast(context, 'تم حذف نماذج التجربة');
+              if (!await confirm(context, 'حذف نماذج التجربة؟', 'تُحذف النماذج المملوءة ببيانات وهمية وحدها، وتبقى نماذجك. لا تمر هذه على سلة المهملات.', 'حذف', danger: true)) return;
+              if (context.mounted) await act(context, () => s.deleteFormsWhere(isTrialForm), done: 'تم حذف نماذج التجربة', failed: 'لم تُحذف نماذج التجربة');
             },
           ),
       ],
@@ -282,32 +286,33 @@ class _LawScreenState extends State<LawScreen> {
     if (_eNo != null) return _fn.requestFocus();
     if (_eYear != null) return _fy.requestFocus();
     final nav = Navigator.of(context);
-    await _s.setSetting('lawNo', _no.text);
-    await _s.setSetting('lawYear', _year.text);
-    if (!mounted) return;
-    toast(context, 'تم الحفظ');
-    nav.pop();
+    if (await act(context, () => _s.setSettings({'lawNo': _no.text, 'lawYear': _year.text}), done: 'تم حفظ رقم القانون وسنته', failed: 'لم يُحفظ رقم القانون') && mounted) nav.pop();
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    bottomNavigationBar: BottomBar([Expanded(child: MainBtn('حفظ', onTap: _save))]),
-    body: Column(
-      children: [
-        const PageHead('قانون إنهاء المنازعات', sub: 'يُطبع في عنوان طلب إنهاء المنازعة'),
-        Expanded(
-          child: Mid(
-            ListView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              children: [
-                LineField(label: 'رقم القانون', controller: _no, focusNode: _fn, error: _eNo, limit: 4, rule: const FInputRule(digits: true)),
-                LineField(label: 'سنة القانون', controller: _year, focusNode: _fy, error: _eYear, limit: 4, rule: const FInputRule(digits: true), next: false),
-                Text('لو صدر قانون تجديد جديد، غيّر رقمه وسنته هنا فيُطبع بهما الطلب مباشرة.', style: tx(12.8, c: kMut, h: 1.6)),
-              ],
+  Widget build(BuildContext context) => LeaveGuard(
+    dirty: () => _no.text != _s.lawNo || _year.text != _s.lawYear,
+    title: 'تحفظ التعديل قبل الخروج؟',
+    save: _save,
+    child: Scaffold(
+      bottomNavigationBar: BottomBar([Expanded(child: MainBtn('حفظ', onTap: _save))]),
+      body: Column(
+        children: [
+          const PageHead('قانون إنهاء المنازعات', sub: 'يُطبع في عنوان طلب إنهاء المنازعة'),
+          Expanded(
+            child: Mid(
+              ListView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                children: [
+                  LineField(label: 'رقم القانون', controller: _no, focusNode: _fn, error: _eNo, limit: 4, rule: const FInputRule(digits: true)),
+                  LineField(label: 'سنة القانون', controller: _year, focusNode: _fy, error: _eYear, limit: 4, rule: const FInputRule(digits: true), next: false),
+                  Text('لو صدر قانون تجديد جديد، غيّر رقمه وسنته هنا فيُطبع بهما الطلب مباشرة.', style: tx(12.8, c: kMut, h: 1.6)),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -325,10 +330,9 @@ class FormTypesScreen extends StatelessWidget {
             icon: Icons.add_rounded,
             onTap: () async {
               final t = await askText(context, 'نموذج ربط جديد', label: 'رقم النموذج واسمه');
-              if (t != null && !extra.contains(t) && !kAppealFormTypes.contains(t)) {
-                await s.setSetting('formTypes', [...extra, t]);
-                if (context.mounted) toast(context, 'تم إضافة النموذج');
-              }
+              if (t == null || !context.mounted) return;
+              if (extra.contains(t) || kAppealFormTypes.contains(t)) return toast(context, '«$t» موجود في القائمة');
+              await act(context, () => s.setSetting('formTypes', [...extra, t]), done: 'تم إضافة النموذج إلى القائمة', failed: 'لم يُضف النموذج');
             },
           ),
         ),
@@ -347,13 +351,16 @@ class FormTypesScreen extends StatelessWidget {
                       icon: Icons.description_outlined,
                       title: t,
                       sub: 'أضفته أنت',
-                      trailing: IconButton(
-                        icon: const Icon(Icons.close_rounded, color: kMut, size: 20),
-                        tooltip: 'إزالة',
-                        onPressed: () => s.setSetting('formTypes', [
-                          for (final x in extra)
-                            if (x != t) x,
-                        ]),
+                      trailing: DeleteBtn(
+                        'حذف من القائمة',
+                        onTap: () async {
+                          if (!await confirm(context, 'حذف من القائمة؟', 'سيُحذف «$t» من قائمة نماذج الربط. النماذج المحفوظة لا تتغير.', 'حذف', danger: true)) return;
+                          final left = [
+                            for (final x in extra)
+                              if (x != t) x,
+                          ];
+                          if (context.mounted) await act(context, () => s.setSetting('formTypes', left), done: 'تم الحذف من القائمة', failed: 'لم يتم الحذف');
+                        },
                       ),
                     ),
                 ],

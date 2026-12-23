@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
@@ -11,6 +12,10 @@ import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../forms/forms.dart';
+
+/// للاختبارات: بدل تسليم الملف للنظام. يستلم الاسم ويرجع نتيجته.
+@visibleForTesting
+Future<bool> Function(String name)? debugDeliver;
 
 FormStyle? _style;
 
@@ -66,12 +71,15 @@ Future<File> tempFile(String name, Uint8List bytes) async {
   return File('${dir.path}/$name').writeAsBytes(bytes, flush: true);
 }
 
-Future<void> shareBytes(String name, Uint8List bytes) async {
+/// يرجع true حين يختار المستخدم تطبيقاً يستلم الملف، وfalse لو أغلق القائمة.
+Future<bool> shareBytes(String name, Uint8List bytes) async {
+  if (debugDeliver case final d?) return d(name);
   final f = await tempFile(name, bytes);
-  await SharePlus.instance.share(ShareParams(files: [XFile(f.path)], fileNameOverrides: [name]));
+  return (await SharePlus.instance.share(ShareParams(files: [XFile(f.path)], fileNameOverrides: [name]))).status == ShareResultStatus.success;
 }
 
-Future<void> printPdf(String name, Uint8List bytes) => Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
+/// يرجع true حين تُسلَّم الصفحات للطابعة، وfalse لو أغلق شاشة الطباعة.
+Future<bool> printPdf(String name, Uint8List bytes) => debugDeliver?.call(name) ?? Printing.layoutPdf(onLayout: (_) async => bytes, name: name);
 
 /// يفتح الملف في التطبيق المناسب على الجهاز. يرجع false إن لم يوجد تطبيق يفتحه.
-Future<bool> openBytes(String name, Uint8List bytes) async => (await OpenFilex.open((await tempFile(name, bytes)).path)).type == ResultType.done;
+Future<bool> openBytes(String name, Uint8List bytes) async => debugDeliver != null ? debugDeliver!(name) : (await OpenFilex.open((await tempFile(name, bytes)).path)).type == ResultType.done;

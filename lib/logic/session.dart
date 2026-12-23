@@ -77,22 +77,26 @@ class FormSession {
 
   BodyKind? kindOfKey(String key) => _bodyKeys.entries.where((e) => e.value.containsKey(key)).firstOrNull?.key;
 
-  void _set(String key, String v) {
-    final lim = limits[key];
-    values[key] = lim == null ? v : clipText(v, lim);
-  }
+  String _fit(String key, String v) => limits[key] == null ? v : clipText(v, limits[key]!);
+  void _set(String key, String v) => values[key] = _fit(key, v);
 
   /// بيانات جهة. [onlyEmpty] للملء التلقائي عند فتح نموذج جديد.
   void applyBody(Body b, {bool onlyEmpty = false}) {
+    for (final (k, v) in _fromBody(b)) {
+      if (!onlyEmpty || fv(values, k).isEmpty) _set(k, v);
+    }
+  }
+
+  /// هل في خانات الجهة شيء مكتوب يختلف عن بياناتها؟
+  bool wouldReplace(Body b) => _fromBody(b).any((e) => fv(values, e.$1).trim().isNotEmpty && fv(values, e.$1) != _fit(e.$1, e.$2));
+
+  Iterable<(String, String)> _fromBody(Body b) sync* {
     final map = _bodyKeys[b.kind]!;
     for (final i in def.inputs) {
-      final from = map[i.key];
-      if (from == null) continue;
-      final v = b.data[from] ?? '';
-      if (v.isEmpty || (onlyEmpty && fv(values, i.key).isNotEmpty)) continue;
+      final v = b.data[map[i.key] ?? ''] ?? '';
       // «المأمورية» في بيانات الممول هي مأمورية ملفه: لا تستبدلها جهة المستخدم إن كانت مكتوبة
-      if (i.key == 'office' && fv(values, 'office').isNotEmpty) continue;
-      _set(i.key, v);
+      if (v.isEmpty || (i.key == 'office' && fv(values, 'office').isNotEmpty)) continue;
+      yield (i.key, v);
     }
   }
 
