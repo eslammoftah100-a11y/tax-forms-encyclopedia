@@ -359,19 +359,19 @@ class AboutA extends StatelessWidget {
           child: Row(children: [const Icon(Icons.arrow_back_rounded, color: ink), const SizedBox(width: 12), Expanded(child: Text('عن الموسوعة', style: t(17, w: FontWeight.w700))), emblem(38)]),
         ),
         SizedBox(
-          height: 262,
+          height: 238,
           child: Stack(
             children: [
               Positioned(right: 0, left: 0, bottom: 0, height: 176, child: Container(color: kBlue)),
               Positioned(
-                right: 4,
+                right: 20,
                 top: 0,
-                child: Image.asset('assets/images/about_portrait.png', width: 222, height: 252.6, filterQuality: FilterQuality.high),
+                child: ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset('assets/images/about_portrait.jpg', width: 214, height: 214, filterQuality: FilterQuality.high)),
               ),
               Positioned(
                 left: 18,
-                right: 226,
-                bottom: 34,
+                right: 248,
+                bottom: 26,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

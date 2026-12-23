@@ -406,7 +406,7 @@ class AboutB extends StatelessWidget {
           children: [
             Row(children: [const Icon(Icons.arrow_back_rounded, color: Colors.white), const SizedBox(width: 12), Expanded(child: Text('عن الموسوعة', style: t(18, w: xb, c: Colors.white))), emblem(38)]),
             Center(
-              child: Image.asset('assets/images/about_portrait.png', width: 268, height: 305, filterQuality: FilterQuality.high),
+              child: Container(margin: const EdgeInsets.only(top: 14, bottom: 10), width: 250, height: 250, padding: const EdgeInsets.all(5), decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(26)), child: ClipRRect(borderRadius: BorderRadius.circular(21), child: Image.asset('assets/images/about_portrait.jpg', filterQuality: FilterQuality.high))),
             ),
             Center(child: Text(owner, style: t(23, w: xb, h: 1.3))),
             Center(child: Text(ownerRole, style: t(13.2, c: mut))),
