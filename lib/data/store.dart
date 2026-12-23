@@ -15,7 +15,6 @@ class AppStore extends ChangeNotifier {
   final Directory dir;
 
   final bodies = <Body>[];
-  final taxpayers = <Taxpayer>[];
   final forms = <SavedForm>[];
   final settings = <String, dynamic>{};
 
@@ -30,10 +29,24 @@ class AppStore extends ChangeNotifier {
   Future<void> load() async {
     await dir.create(recursive: true);
     List<Map<String, dynamic>> rows(Object? j) => [for (final m in (j as List? ?? const [])) Map<String, dynamic>.from(m as Map)];
-    await _read('bodies', (j) => bodies..clear()..addAll(rows(j).map(Body.fromMap).nonNulls));
-    await _read('taxpayers', (j) => taxpayers..clear()..addAll(rows(j).map(Taxpayer.fromMap)));
-    await _read('forms', (j) => forms..clear()..addAll(rows(j).map(SavedForm.fromMap)));
-    await _read('settings', (j) => settings..clear()..addAll(Map<String, dynamic>.from(j as Map)));
+    await _read(
+      'bodies',
+      (j) => bodies
+        ..clear()
+        ..addAll(rows(j).map(Body.fromMap).nonNulls),
+    );
+    await _read(
+      'forms',
+      (j) => forms
+        ..clear()
+        ..addAll(rows(j).map(SavedForm.fromMap)),
+    );
+    await _read(
+      'settings',
+      (j) => settings
+        ..clear()
+        ..addAll(Map<String, dynamic>.from(j as Map)),
+    );
     _sort();
     notifyListeners();
   }
@@ -78,13 +91,9 @@ class AppStore extends ChangeNotifier {
     return next;
   }
 
-  void _sort() {
-    forms.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
-    taxpayers.sort((a, b) => norm(a.name).compareTo(norm(b.name)));
-  }
+  void _sort() => forms.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
 
   Future<void> _saveBodies() => _write('bodies', [for (final x in bodies) x.toMap()]);
-  Future<void> _saveTaxpayers() => _write('taxpayers', [for (final x in taxpayers) x.toMap()]);
   Future<void> _saveForms() => _write('forms', [for (final x in forms) x.toMap()]);
 
   void _put<T>(List<T> l, T v, String Function(T) id) {
@@ -113,35 +122,10 @@ class AppStore extends ChangeNotifier {
   }
 
   Body? autoBody(BodyKind k) => bodies.where((b) => b.kind == k && b.auto).firstOrNull;
-  List<Body> bodiesOf(BodyKind k) => [for (final b in bodies) if (b.kind == k) b];
-
-  // ---------- الممولون ----------
-
-  Future<void> saveTaxpayer(Taxpayer t) {
-    _put(taxpayers, t, (x) => x.id);
-    _sort();
-    notifyListeners();
-    return _saveTaxpayers();
-  }
-
-  Future<void> deleteTaxpayer(String id) {
-    taxpayers.removeWhere((x) => x.id == id);
-    notifyListeners();
-    return _saveTaxpayers();
-  }
-
-  Taxpayer? byRegNo(String reg, {String exceptId = ''}) {
-    final d = digitsOf(reg);
-    return d.length < 9 ? null : taxpayers.where((t) => t.id != exceptId && digitsOf(t.regNo) == d).firstOrNull;
-  }
-
-  /// بحث فوري: رقم التسجيل من أوله، أو أي جزء من الاسم.
-  List<Taxpayer> findTaxpayers(String q, {int limit = 5}) {
-    final t = norm(q), d = digitsOf(q);
-    if (t.isEmpty) return const [];
-    final byNumber = d.isNotEmpty && d.length == t.replaceAll(' ', '').length;
-    return taxpayers.where((x) => byNumber ? digitsOf(x.regNo).startsWith(d) : matches(x.name, t)).take(limit).toList();
-  }
+  List<Body> bodiesOf(BodyKind k) => [
+    for (final b in bodies)
+      if (b.kind == k) b,
+  ];
 
   // ---------- النماذج المحفوظة ----------
 
@@ -158,7 +142,17 @@ class AppStore extends ChangeNotifier {
     return _saveForms();
   }
 
+  /// بحث في المحفوظات بالاسم أو رقم التسجيل أو اسم النموذج.
+  List<SavedForm> findForms(String q) => q.trim().isEmpty
+      ? forms
+      : [
+          for (final f in forms)
+            if (matches('${f.title} ${f.taxpayer} ${f.regNo}', q)) f,
+        ];
+
   // ---------- الإعدادات ----------
+
+  bool get blueLook => settings['look'] == 'blue';
 
   String get lawNo => '${settings['lawNo'] ?? '152'}';
   String get lawYear => '${settings['lawYear'] ?? '2026'}';

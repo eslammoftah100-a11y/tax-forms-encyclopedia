@@ -1,16 +1,52 @@
-import 'package:material_ui/material_ui.dart';
+import 'dart:io';
 
-void main() {
-  runApp(const MainApp());
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
+
+import 'data/store.dart';
+import 'screens/shell.dart';
+import 'screens/splash.dart';
+import 'services/output.dart';
+import 'ui/look.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final store = AppStore(Directory('${(await getApplicationSupportDirectory()).path}/data'));
+  await loadVersion();
+  await store.load(); // قبل أول إطار: شاشة الفتح تظهر بالشكل الذي اختاره المستخدم
+  runApp(EncyclopediaApp(store: store));
 }
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
-
+class EncyclopediaApp extends StatelessWidget {
+  const EncyclopediaApp({super.key, required this.store, this.home});
+  final AppStore store;
+  final Widget? home; // للاختبار
   @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(body: Center(child: Text('Hello World!'))),
-    );
-  }
+  Widget build(BuildContext context) => ChangeNotifierProvider.value(
+    value: store,
+    child: Builder(
+      builder: (context) {
+        final look = context.select((AppStore s) => s.blueLook) ? Look.deep : Look.white;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: (look.blue ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+            statusBarColor: Colors.transparent,
+            systemNavigationBarColor: Colors.white,
+            systemNavigationBarIconBrightness: Brightness.dark,
+          ),
+          child: MaterialApp(
+            title: kAppName,
+            debugShowCheckedModeBanner: false,
+            theme: appTheme(look),
+            locale: const Locale('ar', 'EG'),
+            supportedLocales: const [Locale('ar', 'EG')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            builder: (c, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!),
+            home: home ?? Splash(ready: warmUpForms(), next: (_) => const Shell()),
+          ),
+        );
+      },
+    ),
+  );
 }

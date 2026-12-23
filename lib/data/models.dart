@@ -33,66 +33,6 @@ class Body {
   }
 }
 
-/// ممول مسجل: بياناته تنزل في أي نموذج باختياره.
-class Taxpayer {
-  Taxpayer({
-    required this.id,
-    this.regNo = '',
-    this.name = '',
-    this.fileNo = '',
-    this.entity = '',
-    this.activity = '',
-    this.address = '',
-    this.phone = '',
-    this.email = '',
-    this.office = '',
-    this.commercialRegister = '',
-  });
-  final String id;
-  final String regNo, name, fileNo, entity, activity, address, phone, email, office, commercialRegister;
-
-  /// خانات شاشة الممول بالترتيب الموحد: الرقم أولاً ثم الاسم ثم الباقي.
-  static const fields = [
-    ('regNo', 'رقم التسجيل الضريبي'),
-    ('name', 'اسم الممول / المكلف'),
-    ('fileNo', 'رقم الملف الضريبي'),
-    ('entity', 'الكيان القانوني'),
-    ('activity', 'النشاط'),
-    ('address', 'العنوان'),
-    ('phone', 'التليفون'),
-    ('email', 'البريد الإلكتروني'),
-    ('office', 'المأمورية المختصة'),
-    ('commercialRegister', 'السجل التجاري'),
-  ];
-
-  Map<String, String> toMap() => {
-    'id': id,
-    'regNo': regNo,
-    'name': name,
-    'fileNo': fileNo,
-    'entity': entity,
-    'activity': activity,
-    'address': address,
-    'phone': phone,
-    'email': email,
-    'office': office,
-    'commercialRegister': commercialRegister,
-  };
-  factory Taxpayer.fromMap(Map m) => Taxpayer(
-    id: _s(m['id']),
-    regNo: _s(m['regNo']),
-    name: _s(m['name']),
-    fileNo: _s(m['fileNo']),
-    entity: _s(m['entity']),
-    activity: _s(m['activity']),
-    address: _s(m['address']),
-    phone: _s(m['phone']),
-    email: _s(m['email']),
-    office: _s(m['office']),
-    commercialRegister: _s(m['commercialRegister']),
-  );
-}
-
 /// نموذج محفوظ: القيم فقط. ملفا PDF وWord يُبنيان منها عند المشاركة، فلا تبقى نسخة قديمة بعد التعديل.
 class SavedForm {
   SavedForm({required this.id, required this.formId, required this.title, required this.values, required this.createdAt, required this.updatedAt});
@@ -102,14 +42,7 @@ class SavedForm {
   String get taxpayer => _s(values['taxpayer']);
   String get regNo => _s(values['regNo']);
 
-  Map<String, dynamic> toMap() => {
-    'id': id,
-    'formId': formId,
-    'title': title,
-    'values': values,
-    'createdAt': createdAt.toIso8601String(),
-    'updatedAt': updatedAt.toIso8601String(),
-  };
+  Map<String, dynamic> toMap() => {'id': id, 'formId': formId, 'title': title, 'values': values, 'createdAt': createdAt.toIso8601String(), 'updatedAt': updatedAt.toIso8601String()};
   factory SavedForm.fromMap(Map<String, dynamic> m) => SavedForm(
     id: _s(m['id']),
     formId: _s(m['formId']),

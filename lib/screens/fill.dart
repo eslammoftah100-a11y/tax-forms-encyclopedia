@@ -1,0 +1,426 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../data/models.dart';
+import '../data/store.dart';
+import '../forms/forms.dart';
+import '../logic/session.dart';
+import '../ui/look.dart';
+import '../ui/widgets.dart';
+import 'bodies.dart';
+import 'preview.dart';
+import 'saved.dart';
+
+/// اسم القسم على لسانه الجانبي.
+String tabName(String g) => switch (g) {
+  'النموذج المطعون عليه' => 'المطعون عليه',
+  'الجهة المنظور أمامها النزاع' => 'جهة النزاع',
+  'المشروعات الصغيرة' => 'المشروع الصغير',
+  _ => g.replaceFirst('بيانات ', ''),
+};
+
+/// ملء نموذج: ألسنة الأقسام على الحافة، وخانات القسم المفتوح بجانبها.
+class FillScreen extends StatefulWidget {
+  const FillScreen({super.key, required this.def, this.edit});
+  final FormDef def;
+  final SavedForm? edit;
+  @override
+  State<FillScreen> createState() => _FillScreenState();
+}
+
+class _FillScreenState extends State<FillScreen> {
+  late final FormSession _s;
+  final _c = <String, TextEditingController>{};
+  final _scroll = ScrollController();
+  int _sec = 0;
+  late String _saved; // آخر حالة محفوظة، لمعرفة هل يوجد ما لم يُحفظ
+
+  @override
+  void initState() {
+    super.initState();
+    _s = FormSession(widget.def, values: widget.edit?.values);
+    if (widget.edit == null) {
+      final store = context.read<AppStore>();
+      for (final k in _s.bodyKinds) {
+        if (store.autoBody(k) case final b?) _s.applyBody(b, onlyEmpty: true);
+      }
+    }
+    for (final i in widget.def.inputs) {
+      if (!isTypedKind(i.kind)) continue;
+      final c = _c[i.key] = TextEditingController(text: fv(_s.values, i.key));
+      c.addListener(() {
+        // ما يُلصق أو يُملى بالصوت يُقطع عند حد الخانة على آخر كلمة كاملة
+        final lim = _s.limits[i.key];
+        if (lim != null && c.text.length > lim) {
+          final t = clipText(c.text, lim);
+          c.value = TextEditingValue(
+            text: t,
+            selection: TextSelection.collapsed(offset: t.length),
+          );
+          return;
+        }
+        _s.values[i.key] = c.text;
+      });
+    }
+    _saved = _print();
+  }
+
+  String _print() => '${(_s.clean.entries.map((e) => '${e.key}=${e.value}').toList()..sort())}';
+  bool get _dirty => _print() != _saved;
+
+  @override
+  void dispose() {
+    for (final c in _c.values) {
+      c.dispose();
+    }
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _sync() {
+    for (final e in _c.entries) {
+      final v = fv(_s.values, e.key);
+      if (e.value.text != v) e.value.text = v;
+    }
+    setState(() {});
+  }
+
+  void _open(int i) {
+    FocusScope.of(context).unfocus();
+    setState(() => _sec = i);
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  // ---------- الاختيارات ----------
+
+  Future<void> _choice(FInput i) async {
+    FocusScope.of(context).unfocus();
+    final store = context.read<AppStore>();
+    final types = i.key == 'formType' && i.options.isNotEmpty;
+    final opts = [
+      ...i.options,
+      if (types)
+        for (final x in store.extraFormTypes)
+          if (!i.options.contains(x)) x,
+    ];
+    final r = await pickOne(context, i.label, opts, selected: fv(_s.values, i.key), add: types ? 'إضافة نموذج آخر' : null);
+    if (r == null || !mounted) return;
+    if (types && !opts.contains(r)) await store.setSetting('formTypes', [...store.extraFormTypes, r]);
+    if (mounted) setState(() => _s.values[i.key] = r);
+  }
+
+  Future<void> _multi(FInput i) async {
+    FocusScope.of(context).unfocus();
+    final r = await pickMany(context, i.label, i.options, [for (final x in (_s.values[i.key] as List? ?? const [])) '$x']);
+    if (r != null && mounted) setState(() => _s.values[i.key] = r);
+  }
+
+  void _setDate(String key, DateTime? d) {
+    final day = _s.setDate(key, d);
+    if (day != null) _c[day]?.text = fv(_s.values, day);
+    setState(() {});
+  }
+
+  Future<void> _date(FInput i) async {
+    FocusScope.of(context).unfocus();
+    final p = fv(_s.values, i.key).split('/').map(int.tryParse).toList(), now = DateTime.now();
+    final d = await showDatePicker(
+      context: context,
+      initialDate: p.length == 3 && !p.contains(null) ? DateTime(p[2]!, p[1]!, p[0]!) : now,
+      firstDate: DateTime(1950),
+      lastDate: DateTime(now.year + 20, 12, 31),
+      helpText: i.label,
+    );
+    if (d != null && mounted) _setDate(i.key, d);
+  }
+
+  // ---------- الجهات ----------
+
+  Future<void> _body(BodyKind k) async {
+    FocusScope.of(context).unfocus();
+    final list = context.read<AppStore>().bodiesOf(k);
+    Body? b;
+    if (list.isEmpty) {
+      b = await push<Body>(context, BodyEdit(kind: k));
+    } else if (list.length == 1) {
+      b = list.single;
+    } else {
+      final names = [for (final x in list) x.name];
+      final r = await pickOne(context, k.title, names);
+      b = r == null ? null : list[names.indexOf(r)];
+    }
+    if (b == null || !mounted) return;
+    _s.applyBody(b);
+    _sync();
+    toast(context, 'نزلت بيانات «${b.name}»');
+  }
+
+  // ---------- الإخراج ----------
+
+  void _preview() {
+    FocusScope.of(context).unfocus();
+    showPreview(context, widget.def, _s.clean, widget.def.title);
+  }
+
+  Future<bool> _save({bool open = true}) async {
+    FocusScope.of(context).unfocus();
+    final v = _s.clean;
+    if (v.isEmpty) {
+      toast(context, 'النموذج فارغ. اكتب خانة واحدة على الأقل ليُحفظ.');
+      return false;
+    }
+    final now = DateTime.now(), store = context.read<AppStore>();
+    final f = SavedForm(id: widget.edit?.id ?? AppStore.newId(), formId: widget.def.id, title: widget.def.title, values: v, createdAt: widget.edit?.createdAt ?? now, updatedAt: now);
+    try {
+      await store.saveForm(f);
+    } catch (_) {
+      if (mounted) toast(context, 'لم يُحفظ النموذج. تأكد من وجود مساحة على الجهاز وحاول مرة أخرى.');
+      return false;
+    }
+    _saved = _print();
+    if (!mounted) return true;
+    if (open) {
+      final nav = Navigator.of(context);
+      if (widget.edit != null) {
+        nav.pop();
+      } else {
+        nav.pushReplacement(MaterialPageRoute<void>(builder: (_) => SavedScreen(f.id)));
+      }
+      toast(nav.context, widget.edit != null ? 'حُفظ التعديل' : 'حُفظ على جهازك');
+    }
+    return true;
+  }
+
+  Future<void> _leave() async {
+    if (!_dirty) return Navigator.of(context).pop();
+    final r = await sheet<String>(
+      context,
+      'تحفظ النموذج قبل الخروج؟',
+      (c) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('ما كتبته لم يُحفظ بعد.', style: tx(14)),
+          const SizedBox(height: 16),
+          MainBtn('حفظ وخروج', onTap: () => Navigator.pop(c, 'save')),
+          const SizedBox(height: 10),
+          MainBtn('خروج بلا حفظ', outline: true, color: kRed, onTap: () => Navigator.pop(c, 'drop')),
+        ],
+      ),
+    );
+    if (r == null || !mounted) return;
+    if (r == 'save' && !await _save(open: false)) return;
+    _saved = _print();
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  // ---------- الواجهة ----------
+
+  Widget _field(FInput i, bool last) {
+    final v = fv(_s.values, i.key);
+    switch (i.kind) {
+      case FKind.choice:
+        return PickField(key: ValueKey(i.key), label: i.label, value: v, hint: 'اختر', onTap: () => _choice(i), onClear: () => setState(() => _s.values.remove(i.key)));
+      case FKind.multi:
+        return PickField(key: ValueKey(i.key), label: i.label, value: v, hint: 'اختر واحداً أو أكثر', onTap: () => _multi(i), onClear: () => setState(() => _s.values.remove(i.key)));
+      case FKind.date:
+        return PickField(key: ValueKey(i.key), label: i.label, value: v, hint: 'اختر التاريخ', icon: Icons.calendar_today_outlined, onTap: () => _date(i), onClear: () => _setDate(i.key, null));
+      default:
+        return LineField(
+          key: ValueKey(i.key),
+          label: i.label,
+          controller: _c[i.key]!,
+          limit: _s.limits[i.key],
+          rule: inputRule(i),
+          long: i.kind == FKind.long,
+          next: !last,
+          hint: i.hint.isNotEmpty ? i.hint : (i.kind == FKind.dayMonth ? 'يوم/شهر، مثل 1/7' : (i.kind == FKind.year ? 'مثل 2020' : '')),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final secs = _s.sections;
+    if (_sec >= secs.length) _sec = secs.length - 1;
+    final (name, items) = secs[_sec];
+    final kinds = {
+      for (final i in items)
+        if (i.key != 'office' && i.key != 'committee') ?_s.kindOfKey(i.key),
+    };
+    final next = _sec + 1 < secs.length ? secs[_sec + 1].$1 : null;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (did, _) => did ? null : _leave(),
+      child: Scaffold(
+        body: Column(
+          children: [
+            PageHead(widget.def.title, sub: widget.edit == null ? widget.def.formNo : 'تعديل نموذج محفوظ', showEmblem: false),
+            Expanded(
+              child: Mid(
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Rail(secs: secs, on: _sec, session: _s, onTap: _open),
+                    Expanded(
+                      child: ColoredBox(
+                        color: Colors.white,
+                        child: ListView(
+                          key: ValueKey(name),
+                          controller: _scroll,
+                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 18, 24),
+                          children: [
+                            Text(
+                              name,
+                              style: tx(18.5, w: w7, c: kBlue),
+                            ),
+                            const SizedBox(height: 12),
+                            for (final k in kinds) _BodyChip(kind: k, onTap: () => _body(k)),
+                            for (final (n, i) in items.indexed) _field(i, n == items.length - 1),
+                            if (next != null)
+                              Align(
+                                alignment: AlignmentDirectional.centerStart,
+                                child: TextButton.icon(
+                                  onPressed: () => _open(_sec + 1),
+                                  style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4)),
+                                  iconAlignment: IconAlignment.end,
+                                  icon: const Icon(Icons.arrow_forward_rounded, size: 19, color: kBlue),
+                                  label: Text(
+                                    'التالي: ${tabName(next)}',
+                                    style: tx(14, w: w6, c: kBlue),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (MediaQuery.viewInsetsOf(context).bottom == 0)
+              BottomBar([
+                Expanded(
+                  child: MainBtn('معاينة', icon: Icons.visibility_outlined, outline: true, onTap: _preview),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: MainBtn('حفظ على الجهاز', onTap: _save)),
+              ]),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ألسنة الأقسام. تحت الرقم نقطة خضراء حين تُملأ خانات القسم كلها.
+class _Rail extends StatelessWidget {
+  const _Rail({required this.secs, required this.on, required this.session, required this.onTap});
+  final List<(String, List<FInput>)> secs;
+  final int on;
+  final FormSession session;
+  final ValueChanged<int> onTap;
+  @override
+  Widget build(BuildContext context) {
+    final blue = Look.of(context).blue;
+    final off = blue ? const Color(0xFFE3EBF7) : kWash;
+    return SizedBox(
+      width: 66,
+      // اللسان ضيق: خطه لا يكبر إلا قليلاً حتى لا تنقسم الكلمة
+      child: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: 1.08,
+        child: ListView(
+          padding: const EdgeInsets.only(top: 8, bottom: 16),
+          children: [
+            for (final (i, (g, items)) in secs.indexed)
+              Padding(
+                padding: EdgeInsetsDirectional.only(bottom: 6, end: i == on ? 0 : 7),
+                child: Semantics(
+                  selected: i == on,
+                  button: true,
+                  child: Material(
+                    color: i == on ? kBlue : off,
+                    borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(12)).resolve(Directionality.of(context)),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => onTap(i),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 66),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    '${i + 1}',
+                                    style: tx(16.5, w: w7, c: i == on ? Colors.white : kBlue, h: 1.2),
+                                  ),
+                                  if (session.filledIn(items) == items.length)
+                                    const Padding(
+                                      padding: EdgeInsetsDirectional.only(start: 3),
+                                      child: Icon(Icons.check_circle_rounded, size: 13, color: kGreen),
+                                    ),
+                                ],
+                              ),
+                              Text(
+                                tabName(g),
+                                style: tx(10.3, c: i == on ? Colors.white : kMut, h: 1.3),
+                                textAlign: TextAlign.center,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// ملء خانات القسم من جهة سجلها المستخدم لنفسه، أو تسجيلها أول مرة.
+class _BodyChip extends StatelessWidget {
+  const _BodyChip({required this.kind, required this.onTap});
+  final BodyKind kind;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) {
+    final n = context.watch<AppStore>().bodiesOf(kind).length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
+        color: const Color(0xFFE7F7EC),
+        borderRadius: BorderRadius.circular(10),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Icon(n == 0 ? Icons.add_rounded : Icons.playlist_add_check_rounded, size: 20, color: kGreenInk),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: Text(
+                    n == 0 ? 'سجّل ${kind == BodyKind.agent ? 'بياناتك' : 'جهتك'} مرة واحدة لتنزل هنا (${kind.title})' : 'املأ من جهاتي: ${kind.title}',
+                    style: tx(12.6, w: w5, c: kGreenInk),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

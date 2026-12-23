@@ -32,7 +32,12 @@ List<(String, List<FInput>)> screenSections(FormDef def, [FValues? values]) {
   final l = [for (final (i, (g, items)) in all.indexed) (rank(i, g), g, items)]..sort((a, b) => a.$1.compareTo(b.$1));
   return [
     for (final (_, g, items) in l)
-      if ([for (final i in items) if (values == null || fwhen(i.when, values)) i] case final v when v.isNotEmpty) (g, v),
+      if ([
+            for (final i in items)
+              if (values == null || fwhen(i.when, values)) i,
+          ]
+          case final v when v.isNotEmpty)
+        (g, v),
   ];
 }
 
@@ -43,7 +48,6 @@ class FormSession {
   final FormDef def;
   final FValues values;
   final Map<String, int> limits;
-  final _auto = <String, String>{}; // آخر ما نزل تلقائياً من ممول، ليُستبدل كاملاً عند اختيار غيره
 
   List<(String, List<FInput>)> get sections => screenSections(def, values);
 
@@ -77,60 +81,34 @@ class FormSession {
     }
   }
 
-  /// بيانات ممول مسجل. اختيار ممول آخر يزيل ما نزل من السابق، ولا يمس ما كتبه المستخدم بيده.
-  void applyTaxpayer(Taxpayer t) {
-    for (final i in def.inputs) {
-      final v = switch (i.src) {
-        FSrc.taxpayer => t.name,
-        FSrc.regNo => t.regNo,
-        FSrc.fileNo => t.fileNo,
-        FSrc.entity => t.entity,
-        FSrc.activity => t.activity,
-        FSrc.address => t.address,
-        FSrc.phone => t.phone,
-        FSrc.email => t.email,
-        FSrc.office => t.office,
-        FSrc.commercialRegister => t.commercialRegister,
-        _ => null,
-      };
-      if (v == null) continue;
-      if (v.isNotEmpty) {
-        _set(i.key, v);
-        _auto[i.key] = fv(values, i.key);
-      } else if (_auto.containsKey(i.key) && fv(values, i.key) == _auto[i.key]) {
-        values.remove(i.key);
-        _auto.remove(i.key);
-      }
-    }
-  }
+  /// يوم الأسبوع ينزل من التاريخ في خانة «يوم» المقابلة له، ما لم يكتبه المستخدم بنفسه.
+  static const _dayOf = {'sessionDate': 'sessionDay', 'firstDate': 'firstDay', 'committeeMeeting': 'committeeDay', 'visitDate': 'visitDay', 'newDate': 'newDay', 'docDate': 'reportDay'};
+  static const weekdays = ['الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت', 'الأحد'];
 
-  /// ممول جديد من المكتوب في النموذج، لحفظه في «الممولون».
-  Taxpayer taxpayerFrom(String id) {
-    String by(FSrc s) => def.inputs.where((i) => i.src == s).map((i) => fv(values, i.key)).where((v) => v.isNotEmpty).firstOrNull ?? '';
-    return Taxpayer(
-      id: id,
-      regNo: by(FSrc.regNo),
-      name: by(FSrc.taxpayer),
-      fileNo: by(FSrc.fileNo),
-      entity: by(FSrc.entity),
-      activity: by(FSrc.activity),
-      address: by(FSrc.address),
-      phone: by(FSrc.phone),
-      email: by(FSrc.email),
-      office: by(FSrc.office),
-      commercialRegister: by(FSrc.commercialRegister),
-    );
+  /// يرجع مفتاح خانة اليوم إن تغيرت.
+  String? setDate(String key, DateTime? d) {
+    d == null ? values.remove(key) : values[key] = '${d.day}/${d.month}/${d.year}';
+    final day = _dayOf[key];
+    if (day == null || !def.inputs.any((i) => i.key == day)) return null;
+    final cur = fv(values, day);
+    if (cur.isNotEmpty && !weekdays.contains(cur)) return null;
+    d == null ? values.remove(day) : values[day] = weekdays[d.weekday - 1];
+    return day;
   }
 
   /// ما يُحفظ ويُطبع: بلا فراغات ولا خانات الاختيار غير المختار.
   FValues get clean {
-    final hidden = {for (final i in def.inputs) if (!fwhen(i.when, values)) i.key};
+    final hidden = {
+      for (final i in def.inputs)
+        if (!fwhen(i.when, values)) i.key,
+    };
     return {
       for (final e in values.entries)
         if (!hidden.contains(e.key))
           if (e.value is List)
             if ((e.value as List).isNotEmpty) e.key: e.value else ...{}
-          else if ('${e.value ?? ''}'.trim().isNotEmpty) e.key: '${e.value}'.trim(),
+          else if ('${e.value ?? ''}'.trim().isNotEmpty)
+            e.key: '${e.value}'.trim(),
     };
   }
 

@@ -23,18 +23,28 @@ void main() {
     return s;
   }
 
-  final t1 = Taxpayer(id: 'a', regNo: '123456789', name: 'شركة النموذج للتجارة', activity: 'تجارة', address: 'شارع التجربة', email: 'a@example.com');
-  final t2 = Taxpayer(id: 'b', regNo: '987654321', name: 'مؤسسة الأمثلة', activity: 'مقاولات');
+  SavedForm form(String id, String name, [int day = 1]) =>
+      SavedForm(id: id, formId: formAppealSession.id, title: 'إخطار', values: {'taxpayer': name, 'regNo': '123456789'}, createdAt: DateTime(2026, 12, day), updatedAt: DateTime(2026, 12, day));
 
   test('الحفظ يبقى بعد إعادة الفتح', () async {
     final s = await open();
-    await s.saveTaxpayer(t1);
     await s.saveBody(Body(id: 'x', kind: BodyKind.office, data: {'name': 'مأمورية التجربة', 'phone': '0300'}));
     final now = DateTime(2026, 12, 23);
-    await s.saveForm(SavedForm(id: 'f', formId: formAppealSession.id, title: 'إخطار', values: {'taxpayer': 'شركة', 'taxKind': ['ضريبة الدخل']}, createdAt: now, updatedAt: now));
+    await s.saveForm(
+      SavedForm(
+        id: 'f',
+        formId: formAppealSession.id,
+        title: 'إخطار',
+        values: {
+          'taxpayer': 'شركة',
+          'taxKind': ['ضريبة الدخل'],
+        },
+        createdAt: now,
+        updatedAt: now,
+      ),
+    );
     await s.setSetting('lawNo', '160');
     final r = await open();
-    expect(r.taxpayers.single.name, t1.name);
     expect(r.autoBody(BodyKind.office)!.data['phone'], '0300');
     expect(r.forms.single.values['taxKind'], ['ضريبة الدخل']);
     expect(r.lawNo, '160');
@@ -42,34 +52,32 @@ void main() {
 
   test('كتابات متتابعة سريعة: آخر واحدة هي المحفوظة', () async {
     final s = await open();
-    await Future.wait([for (var i = 0; i < 20; i++) s.saveTaxpayer(Taxpayer(id: 'a', name: 'اسم $i'))]);
-    expect((await open()).taxpayers.single.name, 'اسم 19');
+    await Future.wait([for (var i = 0; i < 20; i++) s.saveForm(form('a', 'اسم $i'))]);
+    expect((await open()).forms.single.taxpayer, 'اسم 19');
   });
 
   test('ملف تالف: تُقرأ النسخة السابقة ولا يُمسح شيء', () async {
     final s = await open();
-    await s.saveTaxpayer(t1);
-    await s.saveTaxpayer(t2);
-    File('${dir.path}/taxpayers.json').writeAsStringSync('{تالف');
+    await s.saveForm(form('a', 'أ'));
+    await s.saveForm(form('b', 'ب', 2));
+    File('${dir.path}/forms.json').writeAsStringSync('{تالف');
     final r = await open();
-    expect(r.taxpayers.single.id, 'a');
-    File('${dir.path}/taxpayers.json').writeAsStringSync('{');
-    File('${dir.path}/taxpayers.bak').writeAsStringSync('{');
+    expect(r.forms.single.id, 'a');
+    File('${dir.path}/forms.json').writeAsStringSync('{');
+    File('${dir.path}/forms.bak').writeAsStringSync('{');
     final z = await open();
-    expect(z.damaged, ['taxpayers']);
+    expect(z.damaged, ['forms']);
     expect(dir.listSync().where((f) => f.path.contains('damaged')), isNotEmpty);
   });
 
-  test('البحث الفوري برقم التسجيل أو جزء من الاسم', () async {
+  test('البحث في المحفوظات، والأحدث أولاً', () async {
     final s = await open();
-    await s.saveTaxpayer(t1);
-    await s.saveTaxpayer(t2);
-    expect(s.findTaxpayers('١٢٣').single.id, 'a');
-    expect(s.findTaxpayers('الامثله').single.id, 'b');
-    expect(s.findTaxpayers('نموذج تجار').single.id, 'a');
-    expect(s.findTaxpayers(''), isEmpty);
-    expect(s.byRegNo('123 456 789')!.id, 'a');
-    expect(s.byRegNo('123456789', exceptId: 'a'), isNull);
+    await s.saveForm(form('a', 'شركة النموذج للتجارة'));
+    await s.saveForm(form('b', 'مؤسسة الأمثلة', 5));
+    expect(s.forms.first.id, 'b');
+    expect(s.findForms('الامثله').single.id, 'b');
+    expect(s.findForms('نموذج تجار').single.id, 'a');
+    expect(s.findForms('١٢٣٤٥').length, 2);
   });
 
   test('جهة تلقائية واحدة من كل نوع', () async {
@@ -81,14 +89,27 @@ void main() {
     expect(s.autoBody(BodyKind.agent)!.id, '3');
   });
 
-  test('اختيار ممول آخر لا يترك بيانات السابق، ولا يمس المكتوب باليد', () {
-    final f = FormSession(formAppealSession)..applyTaxpayer(t1);
-    f.values['office'] = 'مأمورية كتبها المستخدم';
-    f.applyTaxpayer(t2);
-    expect(f.values['taxpayer'], t2.name);
-    expect(f.values.containsKey('address'), isFalse);
-    expect(f.values.containsKey('email'), isFalse);
-    expect(f.values['office'], 'مأمورية كتبها المستخدم');
+  test('نموذج جديد لا يحمل أي اسم أو رقم من نموذج سابق', () async {
+    final s = await open();
+    await s.saveForm(form('a', 'شركة النموذج'));
+    for (final c in catalog.where((c) => c.ready)) {
+      final f = FormSession(c.def!);
+      for (final k in BodyKind.values) {
+        if (s.autoBody(k) case final b?) f.applyBody(b, onlyEmpty: true);
+      }
+      expect(f.values, isEmpty, reason: c.no);
+    }
+  });
+
+  test('اليوم ينزل من التاريخ، ولا يغيّر يوماً كتبه المستخدم', () {
+    final f = FormSession(formAppealSession);
+    expect(f.setDate('sessionDate', DateTime(2026, 12, 23)), 'sessionDay');
+    expect(f.values['sessionDay'], 'الأربعاء');
+    expect(f.values['sessionDate'], '23/12/2026');
+    f.setDate('sessionDate', DateTime(2026, 12, 24));
+    expect(f.values['sessionDay'], 'الخميس');
+    f.values['sessionDay'] = 'الأحد القادم';
+    expect(f.setDate('sessionDate', DateTime(2026, 12, 25)), isNull);
   });
 
   test('الجهات تنزل في خاناتها فقط', () {
@@ -110,7 +131,10 @@ void main() {
   test('كل نموذج: الأقسام تغطي كل الخانات مرة واحدة، والممول أولاً ومقدّم الطلب آخراً', () {
     for (final c in catalog.where((c) => c.ready)) {
       final s = screenSections(c.def!);
-      final keys = [for (final (_, l) in s) for (final i in l) i.key];
+      final keys = [
+        for (final (_, l) in s)
+          for (final i in l) i.key,
+      ];
       expect(keys.toSet().length, keys.length, reason: c.no);
       expect(keys.toSet(), {for (final i in c.def!.inputs) i.key}, reason: c.no);
       expect(s.first.$1, 'بيانات الممول', reason: c.no);

@@ -1,0 +1,126 @@
+import 'dart:typed_data';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../forms/forms.dart';
+import '../logic/session.dart';
+import '../services/output.dart';
+import '../ui/widgets.dart';
+
+/// معاينة نموذج: صفحاته المرسومة تظهر مباشرة، وPDF وWord يُبنيان عند طلبهما فقط.
+Future<void> showPreview(BuildContext context, FormDef def, FValues values, String title, {bool blank = false}) async {
+  try {
+    final pages = await busy(context, 'جارٍ تجهيز النموذج…', () async => renderFormChecked(def, values, await formStyle()));
+    if (pages == null) return;
+    if (!context.mounted) return pages.dispose();
+    await push(context, PreviewScreen(def: def, values: values, pages: pages, name: blank ? '$title - فارغ' : formFileName(title, values)));
+  } catch (e) {
+    if (context.mounted) toast(context, e is FormRenderException ? '$e' : 'تعذر تجهيز النموذج. حاول مرة أخرى.');
+  }
+}
+
+class PreviewScreen extends StatefulWidget {
+  const PreviewScreen({super.key, required this.def, required this.values, required this.pages, required this.name});
+  final FormDef def;
+  final FValues values;
+  final FormPages pages;
+  final String name;
+  @override
+  State<PreviewScreen> createState() => _PreviewScreenState();
+}
+
+class _PreviewScreenState extends State<PreviewScreen> {
+  int _i = 0;
+  Future<Uint8List>? _pdf;
+  Future<Uint8List> _pdfBytes() => _pdf ??= formPdfFromPages(widget.pages, widget.name);
+
+  /// يبني الملف مع مؤشر انتظار، ثم يسلّمه ([then]) بعد اختفاء المؤشر.
+  Future<void> _do(String msg, Future<Uint8List> Function() build, Future<void> Function(Uint8List) then) async {
+    try {
+      final b = await busy(context, msg, build);
+      if (b != null) await then(b);
+    } catch (_) {
+      _pdf = null;
+      if (mounted) toast(context, 'لم يكتمل. حاول مرة أخرى.');
+    }
+  }
+
+  Future<Uint8List> _docx() => formWord(widget.def, widget.values);
+
+  void _word() => sheet<void>(
+    context,
+    'ملف Word',
+    (c) => Column(
+      children: [
+        RowTile(
+          icon: Icons.open_in_new_rounded,
+          title: 'فتح للتعديل',
+          sub: 'في تطبيق Word أو ما يفتحه على جهازك',
+          onTap: () {
+            Navigator.pop(c);
+            _do('جارٍ تجهيز Word…', _docx, (b) async {
+              final ok = await openBytes('${widget.name}.docx', b);
+              if (!ok && mounted) toast(context, 'لا يوجد على الجهاز تطبيق يفتح ملفات Word. شاركه بدلاً من ذلك.');
+            });
+          },
+        ),
+        RowTile(
+          icon: Icons.ios_share_rounded,
+          title: 'مشاركة',
+          sub: 'واتساب أو البريد أو حفظ في الملفات',
+          onTap: () {
+            Navigator.pop(c);
+            _do('جارٍ تجهيز Word…', _docx, (b) => shareBytes('${widget.name}.docx', b));
+          },
+        ),
+      ],
+    ),
+  );
+
+  @override
+  void dispose() {
+    widget.pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final imgs = widget.pages.images;
+    return Scaffold(
+      backgroundColor: const Color(0xFFDDE4EE),
+      body: Column(
+        children: [
+          PageHead(widget.name, sub: imgs.length > 1 ? 'صفحة ${_i + 1} من ${imgs.length}' : widget.def.formNo, showEmblem: false),
+          Expanded(
+            child: PageView.builder(
+              itemCount: imgs.length,
+              onPageChanged: (i) => setState(() => _i = i),
+              itemBuilder: (_, i) => InteractiveViewer(
+                maxScale: 6,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Center(
+                    child: AspectRatio(
+                      aspectRatio: imgs[i].width / imgs[i].height,
+                      child: RawImage(image: imgs[i], fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          BottomBar([
+            Expanded(
+              flex: 3,
+              child: MainBtn('مشاركة PDF', icon: Icons.ios_share_rounded, onTap: () => _do('جارٍ تجهيز PDF…', _pdfBytes, (b) => shareBytes('${widget.name}.pdf', b))),
+            ),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: MainBtn('Word', outline: true, onTap: _word)),
+            const SizedBox(width: 10),
+            Expanded(flex: 2, child: MainBtn('طباعة', outline: true, onTap: () => _do('جارٍ تجهيز الطباعة…', _pdfBytes, (b) => printPdf(widget.name, b)))),
+          ]),
+        ],
+      ),
+    );
+  }
+}
