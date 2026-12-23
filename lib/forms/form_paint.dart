@@ -42,7 +42,11 @@ class FMap {
   late final double s; // نقاط لكل بكسل أصل
   late final double oy;
   double x(double v) => (v - crop[0]) * s;
-  double y(double v) => oy + (v - crop[1]) * s;
+  double y(double v) => oy + ((warp?.call(v) ?? v) - crop[1]) * s;
+  /// إزاحة رأسية تترك مساحة سطر ثانٍ تحت «المبلغ بالحروف» ([wordsWarp])؛ null = الصفحة كما في الأصل تماماً.
+  double Function(double)? warp;
+  /// ارتفاع عنصر من [v] بطول [h]: يطول لو كانت المساحة الزائدة داخله.
+  double span(double v, double h) => warp == null ? h * s : y(v + h) - y(v);
   double d(double v) => v * s;
 }
 
@@ -100,6 +104,128 @@ ui.Paragraph formPara(
 /// عرض نص سطر واحد بالنقاط (يُستخدم أيضاً لمقاسات Word).
 double formTextWidth(String t, double sizePt, {bool bold = false, String font = 'IBMPlexSansArabic'}) =>
     formPara(t, font: font, size: sizePt, bold: bold).maxIntrinsicWidth;
+
+/// «المبلغ بالحروف» (قراره 2026-12-24 00:00، ويلغي ما قبله): خط صغير مقروء [kWordsSize] من خط النموذج، ومساحته
+/// ثابتة تسع سطرين صغيرين ([wordsWarp])، فلا يتحرك شيء تحته إن نزل سطراً ثانياً. سطر واحد ما دام يسع.
+const kWordsSize = 0.8, kWordsMin = 0.74, kWordsPitch = 1.24;
+({double size, double pitch, List<String> lines}) formWordLines(String t, double size, double width, {bool bold = false, String font = 'IBMPlexSansArabic'}) {
+  double w(String x, double s) => formTextWidth(x, s, bold: bold, font: font);
+  final top = size * kWordsSize, one = math.min(top, size * width * 0.97 / math.max(1, w(t, size)));
+  if (one >= size * kWordsMin) return (size: one, pitch: 0, lines: [t]);
+  final words = t.split(' ');
+  var s = top;
+  for (var i = 0; i < 60; i++) {
+    var a = '';
+    var n = 0;
+    while (n < words.length && w(a.isEmpty ? words[n] : '$a ${words[n]}', s) <= width * 0.97) {
+      a = a.isEmpty ? words[n] : '$a ${words[n]}';
+      n++;
+    }
+    final b = words.sublist(n).join(' ');
+    if (n > 0 && w(b, s) <= width * 0.97) return (size: s, pitch: top * kWordsPitch, lines: [a, if (b.isNotEmpty) b]);
+    s *= 0.98;
+  }
+  return (size: one, pitch: 0, lines: [t]);
+}
+
+/// مقاس «المبلغ بالحروف» وسطوره في خانته (بالنقاط)، كما يُرسم في PDF وWord.
+({double size, double pitch, List<String> lines}) formWordFit(FormDef def, int page, FField e, List<FE> els, FValues prepared, {String font = 'IBMPlexSansArabic'}) {
+  final (xr, xl) = formFieldSpan(def, page, e, els, font: font);
+  final (vs, vb) = formValueStyle(def, page, e, els, font: font);
+  return formWordLines(formValueText(prepared, e.key), vs, xr - xl, bold: vb, font: font);
+}
+
+/// مدى العنصر الرأسي (أعلاه وأسفله) ببكسل الأصل.
+(double, double)? _extent(FE e) => switch (e) {
+  FText() => (e.y, e.y + e.size * 1.35 * (e.w == null ? 1 : 2)),
+  FLabeled() => (e.y, e.y + e.size * 1.35),
+  FField() => (e.y, e.y + (e.lineGap > 0 && e.lines > 1 ? e.lineGap * e.lines : e.size * 1.35 * e.lines)),
+  FDots() => (e.y - 1, e.y + 1),
+  FLineE() => (math.min(e.y1, e.y2), math.max(e.y1, e.y2)),
+  FRect() => (e.y, e.y + e.h),
+  FShade() => (e.y, e.y + e.h),
+  FMark() => (e.y, e.y + (e.h ?? e.d)),
+  FSlots() => (e.y, e.y + e.h),
+  FPill() => (e.y, e.y + e.h),
+  FEmblem() => (e.y, e.y + e.d),
+  _ => null,
+};
+
+/// خريطة رأسية ثابتة للصفحة التي فيها «المبلغ بالحروف»: تحت كل سطر له تُترك مساحة سطر صغير ثانٍ إن لم تكن في الأصل،
+/// وتُسترد بالتساوي النسبي من الفراغات التي تحته وهامش أسفل الصفحة. لا تتوقف على المكتوب، فالشكل واحد فارغاً ومملوءاً.
+/// null حين تسع فراغات الأصل السطر الثاني كما هي.
+double Function(double)? wordsWarp(FormDef def, int page, {String font = 'IBMPlexSansArabic'}) {
+  if (def.amountWords.isEmpty) return null;
+  final els = def.pages[page];
+  final steps = <double, double>{}; // تحت هذا الموضع ينزل بهذا المقدار (بكسل الأصل)
+  for (final e in els.whereType<FField>()) {
+    if (!def.amountWords.any((w) => w.key == e.key)) continue;
+    final y = e.y + e.size * 1.2, sz = e.size * kWordsSize;
+    final bottom = e.y + e.size * 0.976 + sz * kWordsPitch + sz * 0.3 + 7; // أسفل السطر الثاني ومسافة تحته
+    var next = double.infinity; // أعلى حبر تحت السطر
+    for (final o in els) {
+      final x = _extent(o);
+      if (x == null || (o is FRect && o.width <= 0)) continue;
+      final a = o is FText || o is FLabeled || o is FField ? x.$1 + (x.$2 - x.$1) * 0.16 : x.$1;
+      if (x.$1 > y) next = math.min(next, a);
+      if (x.$1 <= y && x.$2 > y && (o is FRect || o is FShade)) next = math.min(next, x.$2);
+    }
+    final need = bottom - next;
+    if (need > 0) steps[y] = math.max(steps[y] ?? 0, need);
+  }
+  if (steps.isEmpty) return null;
+  final m = FMap(def, page);
+  final total = steps.values.fold<double>(0, (a, b) => a + b);
+  final from = steps.keys.reduce(math.max);
+  // مجموعات العناصر تحت آخر سطر، وما بينها فراغ
+  final ink = [
+    for (final e in els)
+      if (_extent(e) case final x? when x.$2 > from) (math.max(x.$1, from), x.$2),
+  ]..sort((a, b) => a.$1.compareTo(b.$1));
+  final gaps = <(double, double)>[]; // بداية المجموعة بعد الفراغ، وما يمكن أخذه منه
+  var end = from;
+  for (final (a, b) in ink) {
+    if (a - end > 1.5) gaps.add((a, a - end));
+    end = math.max(end, b);
+  }
+  // هامش أسفل الصفحة يبقى منه 14 بكسل على الأقل
+  final tail = math.max(0.0, m.crop[3] - 14 - end);
+  final room = gaps.fold<double>(0, (a, g) => a + g.$2) + tail;
+  final take = room <= 0 ? 0.0 : math.min(1.0, total / room);
+  return (v) {
+    var d = 0.0;
+    for (final st in steps.entries) {
+      if (v > st.key) d += st.value;
+    }
+    for (final g in gaps) {
+      if (v >= g.$1) d -= g.$2 * take;
+    }
+    return v + d;
+  };
+}
+
+/// خانة ضيقة ([FField.fit]): يصغر كلامها، ثم سطران صغيران داخل ارتفاع الصف [rowH]. المقاسات بالنقاط.
+({double size, double pitch, List<String> lines}) formFitLine(String t, double size, double width, {int lines = 1, double rowH = 0, bool bold = false, String font = 'IBMPlexSansArabic'}) {
+  double w(String x, double s) => formTextWidth(x, s, bold: bold, font: font);
+  final one = math.min(size, size * width * 0.97 / math.max(1, w(t, size)));
+  if (lines <= 1 || one >= size * 0.8) return (size: one, pitch: 0, lines: [t]);
+  final pitch = math.min(rowH * 0.46, size * 0.95);
+  var s = math.min(size * 0.86, pitch / 1.12);
+  while (s > one) {
+    final out = <String>[''];
+    for (final word in t.split(' ')) {
+      final next = out.last.isEmpty ? word : '${out.last} $word';
+      if (out.last.isNotEmpty && w(next, s) > width * 0.97) {
+        out.add(word);
+      } else {
+        out.last = next;
+      }
+    }
+    if (out.length <= 2 && out.every((x) => w(x, s) <= width * 0.97)) return (size: s, pitch: pitch, lines: out);
+    s *= 0.97;
+  }
+  return (size: one, pitch: 0, lines: [t]);
+}
 
 /// نص قيمة الخانة كما يُطبع. 1.24 (قراره): لا تفقيط في الطلبات؛ المبلغ بالأرقام كما كُتب.
 /// القيمة التي هي «[...]» كاملة (نص توضيحي لم يُستبدل) تُعامل فارغة.
@@ -312,6 +438,7 @@ class _Painter {
 
   /// حجم الخط ووزنه للقيمة: مثل أقرب نص مطبوع على نفس السطر (عنوان الخانة).
   (double, bool) valueStyle(FField e, List<FE> els) {
+    if (e.own) return (e.size, false);
     double? best;
     var res = (e.size, false);
     final cy = e.y + e.size * 0.6;
@@ -349,7 +476,7 @@ class _Painter {
       final rows = math.max(1, f.lines);
       final h = (f.lineGap > 0 ? f.lineGap : f.size * 1.35) * rows;
       final under = lines
-          .where((ln) => ln.$2 >= f.y - 2 && ln.$2 <= f.y + h + 5)
+          .where((ln) => ln.$2 >= f.y - 2 + (def.dense && rows > 1 && f.lineGap > 0 ? f.lineGap * 0.3 + 2 : 0) && ln.$2 <= f.y + h + 5)
           .where((ln) => math.min(ln.$3, f.x) - math.max(ln.$4, f.x - f.w) > f.w * 0.3)
           .toList()
         ..sort((a, b) => a.$2.compareTo(b.$2));
@@ -373,6 +500,15 @@ class _Painter {
     // الإطارات والظلال أولاً حتى لا تغطي النص
     for (final e in els) {
       if (e is FRect) _rect(e);
+    }
+    for (final e in els.whereType<FShade>()) {
+      c.drawRect(Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), m.span(e.y, e.h) * k), Paint()..color = Color.fromARGB(255, e.gray, e.gray, e.gray));
+      for (final r in els.whereType<FRect>()) {
+        // الإطار نفسه يُعاد فوق التظليل
+        if (r.width > 0 && r.radius == 0 && r.style == FLine.solid && r.x <= e.x + 2 && r.y <= e.y + 2 && r.x + r.w >= e.x + e.w - 2 && r.y + r.h >= e.y + e.h - 2) {
+          c.drawRect(Rect.fromLTWH(X(r.x), Y(r.y), D(r.w), m.span(r.y, r.h) * k), stroke(r.width));
+        }
+      }
     }
     final hidden = filledLines(els);
     for (final e in els) {
@@ -430,6 +566,25 @@ class _Painter {
             break;
           }
           final (vs, vb) = valueStyle(e, els);
+          if (def.amountWords.any((w) => w.key == e.key)) {
+            // السطر الأول على سطر الجملة، والثاني تحته في مساحته الثابتة ([wordsWarp])
+            final f = formWordLines(v, D(vs), xr - xl, bold: vb, font: style.font);
+            for (final (i, t) in f.lines.indexed) {
+              drawText(t, xr, Y(e.y) + D(e.size) * 0.976 + i * f.pitch - f.size * 0.976, f.size / D(1), bold: vb, color: style.valueInk);
+            }
+            break;
+          }
+          if (e.fit) {
+            final f = formFitLine(v, D(vs), xr - xl, lines: 2, rowH: D(e.lineGap), bold: vb, font: style.font);
+            final mid = Y(e.y) + D(e.size) * 0.65;
+            for (final (i, t) in f.lines.indexed) {
+              // سطر واحد: على سطر الجملة نفسه؛ سطران: يتوسطان الصف
+              final base = f.lines.length == 1 ? mid + D(e.size) * 0.326 - (D(e.size) - f.size) * 0.1 : mid + f.size * 0.326 + (i - 0.5) * f.pitch;
+              final wl = para(t, f.size / D(1), bold: vb).maxIntrinsicWidth;
+              drawText(t, e.centerValue ? (xr + xl) / 2 + wl / 2 : xr, base - f.size * 0.976, f.size / D(1), bold: vb, color: style.valueInk);
+            }
+            break;
+          }
           drawValue(
             v,
             xr,
@@ -534,7 +689,8 @@ class _Painter {
   }
 
   void _rect(FRect e) {
-    final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h));
+    if (e.width <= 0) return; // إطار بلا حدود: يجمع عناصره في Word فقط
+    final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), m.span(e.y, e.h) * k);
     if (e.shadow > 0) {
       final sh = D(e.shadow);
       final g = Paint()..color = const Color(0xFFB4B4B4);
@@ -819,7 +975,7 @@ Future<List<ui.Image>> renderForm(
   final out = <ui.Image>[];
   final w = (kA4W * k).round(), h = (kA4H * k).round();
   for (final (pi, els) in def.pages.indexed) {
-    final P = _Painter(def, values, style, k, pi);
+    final P = _Painter(def, values, style, k, pi)..m.warp = wordsWarp(def, pi, font: style.font);
     final recs = <ui.PictureRecorder>[];
     ui.Canvas start() {
       final r = ui.PictureRecorder();
@@ -1011,6 +1167,9 @@ FInputRule inputRule(FInput i) {
   return const FInputRule();
 }
 
+/// طول أكبر مبلغ يُكتب بالحروف: 999999999.99
+const kAmountMax = 12;
+
 /// أقصى عدد حروف لكل خانة: محسوب من المساحة المخصصة لها في النموذج وحجم خطها،
 /// فلا يتجاوز المكتوب مكانه. الفقرات الحرة في المنطقة المتدفقة (متن الطعن) تتابع على صفحات فحدها كبير.
 Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'}) {
@@ -1045,7 +1204,13 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
         case FField() when (e.input || def.extraInputs.any((x) => x.key == e.key)) && e.kind != FKind.date && e.kind != FKind.choice && e.kind != FKind.multi && e.kind != FKind.dayMonth:
           final (xr, xl) = P.fieldSpan(e, els);
           final (vs, vb) = P.valueStyle(e, els);
-          put(e.key, xr - xl, P.D(vs), vb, lines: e.lines);
+          if (e.fit) {
+            // سطران صغيران داخل الصف ([formFitLine])
+            final pitch = math.min(P.D(e.lineGap) * 0.46, P.D(vs) * 0.95);
+            put(e.key, (xr - xl) * 0.92, math.min(P.D(vs) * 0.86, pitch / 1.12) * 0.92, vb, lines: 2);
+          } else {
+            put(e.key, xr - xl, P.D(vs), vb, lines: e.lines);
+          }
         case FSlots() when e.key.isNotEmpty && e.kind == FKind.text:
           // 1.26: رقم الملف في نموذج 25 (خمس خانات): ما يسعه الإطار كله
           put(e.key, P.D(e.w) - P.D(6), P.D(e.size), false);
@@ -1075,6 +1240,10 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
           break;
       }
     }
+  }
+  // مبلغ له «المبلغ بالحروف» (الموسوعة): حتى 999999999.99 مهما ضاقت نقطه؛ الزائد عن مكانه يصغر رقمه
+  for (final w in def.amountWords) {
+    if (out.containsKey(w.amountKey)) out[w.amountKey] = math.max(out[w.amountKey]!, kAmountMax);
   }
   // خانات مرسومة داخل نص (مثل {noticeDate}) أو مربعات أرقام: حدها الثابت إن وُجد
   for (final i in def.inputs) {
