@@ -42,6 +42,9 @@ class CatalogItem {
   bool get ready => def != null;
 }
 
+/// «2 طعن» ← «نموذج 2 طعن». ما لا رقم له يُكتب كما هو.
+String noLabel(CatalogItem c) => RegExp(r'^\d').hasMatch(c.no) ? 'نموذج ${c.no}' : c.no;
+
 const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, _c = FormGroup.collection, _m = FormGroup.accounts;
 
 /// الأرقام الفرعية مكتوبة بترتيبها المطبوع في الأصل.

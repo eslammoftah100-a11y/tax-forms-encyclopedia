@@ -25,7 +25,7 @@ final formSettlement = FormDef(
       ...emblemAndNo(382, 405, 76, 'نموذج رقم ( ٦ ) طعن', 498, size: 12),
       const FRect(320, 521, 145, 89, width: 1.3),
       const FLabeled(457, 526, 'رقم مرجعي:', '', 330, size: 12.5, input: false),
-      const FLabeled(457, 551, 'رقم طلب التسوية:', '', 400, size: 12.5, input: false),
+      const FLabeled(457, 551, 'رقم طلب التسوية:', '', 330, size: 12.5, input: false),
       const FText(457, 576, 'تاريخ طلب التسوية :  /  /', size: 12.5, bold: true),
       const FRect(320, 615, 145, 31, width: 1.3),
       const FLabeled(457, 620, 'رقم الطعن :', 'appealNo', 330, size: 12.5, group: _n),

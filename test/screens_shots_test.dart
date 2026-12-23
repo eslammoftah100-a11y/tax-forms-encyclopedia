@@ -191,18 +191,6 @@ void main() {
       c.setSheetOpen(false);
       await shot('$look-30-strip', const Shell());
       c.debugSet(UpdStage.idle);
-      if (kTrial) {
-        await shot(
-          '$look-13-saved-kind',
-          const Shell(tab: 1),
-          act: () async {
-            await t.ensureVisible(find.text('2 طعن'));
-            await t.pumpAndSettle();
-            await t.tap(find.text('2 طعن'));
-            await t.pump();
-          },
-        );
-      }
     }
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 7));

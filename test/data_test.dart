@@ -150,4 +150,16 @@ void main() {
       expect(FormSession(c.def!).values, isEmpty);
     }
   });
+
+  test('اختيار نوع الضريبة المحفوظ بالإملاء القديم يبقى مختاراً في إنهاء المنازعة', () {
+    final f = SavedForm.fromMap({
+      'id': '1',
+      'formId': kDisputeId,
+      'title': 't',
+      'values': {
+        'taxTypes': ['الضريبة على ارباح الأشخاص الاعتبارية'],
+      },
+    });
+    expect(f.values['taxTypes'], [kDisputeTaxBoxes.first]);
+  });
 }

@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../data/store.dart';
 import '../services/update_service.dart';
 import '../ui/look.dart';
+import '../ui/swipe.dart';
 import '../ui/update_sheet.dart';
 import '../ui/widgets.dart';
 import 'bodies.dart';
@@ -14,10 +15,12 @@ import 'home.dart';
 import 'more.dart';
 import 'saved.dart';
 
-/// الأقسام الأربعة: الموسوعة، المحفوظات، جهاتي، المزيد.
+/// الأقسام الأربعة: الموسوعة، المحفوظات، جهاتي، المزيد. التنقل بالضغط على الأيقونة أو بسحب الشاشة
+/// يميناً ويساراً (طلبه 2026-12-24 00:25، لهذا التطبيق وحده): الصفحة والتظليل الأخضر يتبعان الإصبع.
 class Shell extends StatefulWidget {
-  const Shell({super.key, this.tab = 0});
+  const Shell({super.key, this.tab = 0, this.filter});
   final int tab;
+  final SavedFilter? filter; // للاختبار والصور
   @override
   State<Shell> createState() => _ShellState();
 }
@@ -32,6 +35,10 @@ class _ShellState extends State<Shell> {
   final _history = <int>[];
   final _homeQ = TextEditingController(), _savedQ = TextEditingController();
   bool _readyShown = false;
+  late final PageController _pages = PageController(initialPage: widget.tab, keepPage: false);
+  late final _savedF = widget.filter ?? SavedFilter();
+  bool _moving = false; // انتقال بالضغط أو بالرجوع، لا بالإصبع
+  int _move = 0;
 
   @override
   void initState() {
@@ -47,8 +54,10 @@ class _ShellState extends State<Shell> {
   @override
   void dispose() {
     UpdateController.I.removeListener(_onUpdate);
+    _pages.dispose();
     _homeQ.dispose();
     _savedQ.dispose();
+    _savedF.dispose();
     super.dispose();
   }
 
@@ -89,22 +98,47 @@ class _ShellState extends State<Shell> {
   void _go(int i) {
     FocusScope.of(context).unfocus();
     if (i == _tab) return;
-    _history
-      ..remove(_tab)
-      ..add(_tab);
+    _remember();
+    _show(i);
+  }
+
+  void _remember() => _history
+    ..remove(_tab)
+    ..add(_tab);
+
+  /// ينتقل إلى القسم [i] بالحركة نفسها التي للسحب.
+  void _show(int i) {
+    _savedF.close();
+    setState(() => _tab = i);
+    if (!_pages.hasClients) return;
+    if (MediaQuery.disableAnimationsOf(context)) return _pages.jumpToPage(i);
+    final n = ++_move;
+    _moving = true;
+    _pages.animateToPage(i, duration: const Duration(milliseconds: 280), curve: Curves.easeOutCubic).whenComplete(() {
+      if (n != _move) return; // بدأ انتقال أحدث
+      _moving = false;
+      _settled();
+    });
+  }
+
+  /// استقرت الصفحة بالسحب: القسم الظاهر هو المختار، والسابق يُحفظ لزر الرجوع.
+  void _settled() {
+    if (!mounted || _moving || !_pages.hasClients) return;
+    final i = _pages.page!.round();
+    if (i == _tab) return;
+    FocusScope.of(context).unfocus();
+    HapticFeedback.selectionClick();
+    _remember();
+    _savedF.close();
     setState(() => _tab = i);
   }
 
-  /// خطوة واحدة كل مرة: مسح البحث، ثم القسم السابق، ثم الموسوعة، ثم سؤال الخروج.
+  /// خطوة واحدة كل مرة: مسح البحث أو الفلتر، ثم القسم السابق، ثم الموسوعة، ثم سؤال الخروج.
   Future<void> _back() async {
-    final q = switch (_tab) {
-      0 => _homeQ,
-      1 => _savedQ,
-      _ => null,
-    };
-    if (q != null && q.text.isNotEmpty) return q.clear();
-    if (_history.isNotEmpty) return setState(() => _tab = _history.removeLast());
-    if (_tab != 0) return setState(() => _tab = 0);
+    if (_tab == 0 && _homeQ.text.isNotEmpty) return _homeQ.clear();
+    if (_tab == 1 && _savedF.back(_savedQ)) return;
+    if (_history.isNotEmpty) return _show(_history.removeLast());
+    if (_tab != 0) return _show(0);
     final dl = UpdateController.I.downloading;
     final ok = await confirm(context, 'الخروج من التطبيق؟', dl ? 'تنزيل التحديث يستمر في الخلفية، وعند اكتماله تجد «التحديث جاهز للتثبيت».' : 'محفوظاتك باقية على جهازك.', 'خروج');
     if (!ok) return;
@@ -123,13 +157,14 @@ class _ShellState extends State<Shell> {
     canPop: false,
     onPopInvokedWithResult: (did, _) => did ? null : _back(),
     child: Scaffold(
-      body: IndexedStack(
-        index: _tab,
+      body: PageView(
+        controller: _pages,
+        onPageChanged: (_) => _settled(),
         children: [
-          HomeTab(query: _homeQ, openSaved: () => _go(1)),
-          SavedTab(query: _savedQ),
-          const BodiesTab(),
-          const MoreTab(),
+          KeepAlivePage(HomeTab(query: _homeQ, openSaved: () => _go(1))),
+          KeepAlivePage(SavedTab(query: _savedQ, filter: _savedF)),
+          const KeepAlivePage(BodiesTab()),
+          const KeepAlivePage(MoreTab()),
         ],
       ),
       bottomNavigationBar: Column(
@@ -146,34 +181,7 @@ class _ShellState extends State<Shell> {
               child: Mid(
                 MediaQuery.withClampedTextScaling(
                   maxScaleFactor: 1.12,
-                  child: Row(
-                    children: [
-                      for (final (i, (ic, l)) in _tabs.indexed)
-                        Expanded(
-                          child: Semantics(
-                            selected: i == _tab,
-                            button: true,
-                            child: InkWell(
-                              onTap: () => _go(i),
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 9),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(ic, size: 23, color: i == _tab ? kBlue : kMut),
-                                    const SizedBox(height: 3),
-                                    Text(
-                                      l,
-                                      style: tx(11.5, w: i == _tab ? w6 : FontWeight.w400, c: i == _tab ? kBlue : kMut),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
+                  child: AnimatedBuilder(animation: _pages, builder: (context, _) => _bar(_pages.hasClients && _pages.position.haveDimensions ? _pages.page! : _tab.toDouble())),
                 ),
               ),
             ),
@@ -182,4 +190,62 @@ class _ShellState extends State<Shell> {
       ),
     ),
   );
+
+  /// شريط الأقسام: مستطيل أخضر مظلل ينزلق مع الإصبع من أيقونة لأيقونة، ولون كل أيقونة بقدر قربه منها.
+  Widget _bar(double at) => Stack(
+    children: [
+      Positioned.fill(
+        child: Align(
+          alignment: AlignmentDirectional(-1 + 2 * at / (_tabs.length - 1), -1),
+          child: FractionallySizedBox(
+            widthFactor: 1 / _tabs.length,
+            child: Center(
+              heightFactor: 1,
+              child: Container(
+                key: const ValueKey('tab-mark'),
+                width: 58,
+                height: 31,
+                margin: const EdgeInsets.only(top: 6),
+                decoration: BoxDecoration(
+                  color: kGreen.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(15.5),
+                  border: Border.all(color: kGreen, width: 1.5),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Row(
+        children: [
+          for (final (i, (ic, l)) in _tabs.indexed)
+            Expanded(
+              child: Semantics(
+                selected: i == _tab,
+                button: true,
+                child: InkWell(
+                  onTap: () => _go(i),
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 10, bottom: 8),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(ic, size: 23, color: _tint(i, at)),
+                        const SizedBox(height: 6),
+                        Text(
+                          l,
+                          style: tx(11.5, w: i == at.round() ? w6 : FontWeight.w400, c: _tint(i, at)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
+
+  Color _tint(int i, double at) => Color.lerp(kGreenInk, kMut, (i - at).abs().clamp(0.0, 1.0))!;
 }

@@ -274,28 +274,141 @@ void main() {
     }
   });
 
-  testWidgets('المحفوظات: تبويب لكل نوع بالسحب، والسطر يميز كل نموذج', (t) async {
-    final now = DateTime(2026, 12, 23);
-    SavedForm f(String id, String formId, Map<String, dynamic> v) => SavedForm(id: id, formId: formId, title: savedTitle(def(formId), v), values: v, createdAt: now, updatedAt: now);
+  testWidgets('المحفوظات: قوائم النموذج والفترة والترتيب تعمل معاً، و«عرض الكل» والرجوع يعيدان كل شيء', (t) async {
+    SavedForm f(String id, String formId, Map<String, dynamic> v, DateTime at) => SavedForm(id: id, formId: formId, title: savedTitle(def(formId), v), values: v, createdAt: at, updatedAt: at);
     await t.runAsync(
       () => store.saveForms([
-        f('a', 'eta-1-appeal-petition', {'taxpayer': 'شركة أ', 'formType': '19 ض', 'yearFrom': '2020', 'yearTo': '2023'}),
-        f('b', 'eta-2-appeal-session', {'taxpayer': 'شركة ب', 'periodFrom': '1/1/2021', 'periodTo': '31/12/2021'}),
+        f('a', 'eta-1-appeal-petition', {'taxpayer': 'شركة أ', 'formType': '19 ض', 'yearFrom': '2020', 'yearTo': '2023'}, DateTime(2027, 1, 3)),
+        f('b', 'eta-2-appeal-session', {'taxpayer': 'شركة ب', 'periodFrom': '1/1/2021', 'periodTo': '31/12/2021'}, DateTime(2026, 12, 23)),
+        f('c', 'eta-2-appeal-session', {'taxpayer': 'شركة ج'}, DateTime(2026, 12, 2)),
       ]),
     );
-    await start(t, const Shell(tab: 1));
-    expect(find.text('صحيفة طعن على نموذج 19 ض'), findsOneWidget);
-    expect(find.text('الفترة 2020 / 2023، 23/12/2026'), findsOneWidget);
-    expect(find.text('الفترة 2021، 23/12/2026'), findsOneWidget);
-    // السحب من «الكل» إلى أول نوع: 1 طعن وحده
-    await t.fling(find.byType(TabBarView), const Offset(300, 0), 1200);
-    await settle(t, 3);
-    expect(find.text('الفترة 2021، 23/12/2026'), findsNothing);
-    expect(find.text('صحيفة طعن على نموذج 19 ض'), findsOneWidget);
-    // حذف نوع بالكامل يزيل تبويبه بلا خطأ
+    final filter = SavedFilter(clock: () => DateTime(2027, 1, 5, 10));
+    await start(t, Shell(tab: 1, filter: filter));
+    List<String> names() => [for (final w in t.widgetList<SavedRow>(find.byType(SavedRow))) w.f.id];
+    expect(names(), ['a', 'b', 'c']);
+    expect(find.text('الفترة 2020 / 2023، 3/1/2027'), findsOneWidget);
+    expect(find.text('عرض الكل'), findsNothing);
+    // النموذج: كل النماذج في القائمة، وما له محفوظات أولاً بعدده، والبحث بالرقم
+    await t.tap(find.text('كل النماذج'));
+    await settle(t, 2);
+    expect(find.text('لها محفوظات عندك'), findsOneWidget);
+    await t.enterText(find.byType(TextField).hitTestable().first, '2 طعن');
+    await settle(t, 2);
+    await t.tap(find.textContaining('إخطار بالحضور لجلسة نظر الطعن').hitTestable().first);
+    await settle(t, 2);
+    expect(names(), ['b', 'c']);
+    expect(find.text('نموذجان'), findsOneWidget);
+    // معها الفترة: الشهر السابق من يناير هو ديسمبر من السنة الماضية
+    await t.tap(find.text('كل الفترات'));
+    await settle(t, 2);
+    expect(find.text('ديسمبر 2026'), findsOneWidget);
+    await t.tap(find.text('الشهر السابق'));
+    await settle(t, 2);
+    expect(names(), ['b', 'c']);
+    // ومعها الترتيب
+    await t.tap(find.text('الأحدث أولاً'));
+    await settle(t, 2);
+    await t.tap(find.text('الأقدم أولاً'));
+    await settle(t, 2);
+    expect(names(), ['c', 'b']);
+    // شهر بلا محفوظات من هذا النموذج: ملاحظة قصيرة
+    await t.tap(find.text('الشهر السابق').hitTestable().first);
+    await settle(t, 2);
+    await t.tap(find.text('يناير'));
+    await settle(t, 2);
+    expect(find.text('لا توجد نماذج محفوظة بهذا الاختيار'), findsOneWidget);
+    await t.tap(find.text('عرض الكل'));
+    await settle(t, 2);
+    expect(names(), ['a', 'b', 'c']);
+    expect(find.text('عرض الكل'), findsNothing);
+    // شهر من سنة سابقة
+    await t.tap(find.text('كل الفترات'));
+    await settle(t, 2);
+    await t.tap(find.byTooltip('السنة السابقة'));
+    await settle(t, 1);
+    await t.tap(find.text('ديسمبر'));
+    await settle(t, 2);
+    expect(names(), ['b', 'c']);
+    // الرجوع: القائمة المفتوحة، ثم «الكل»، ثم الموسوعة
+    await t.tap(find.text('الأحدث أولاً'));
+    await settle(t, 2);
+    await t.binding.handlePopRoute();
+    await settle(t, 2);
+    expect(names(), ['b', 'c']);
+    await t.binding.handlePopRoute();
+    await settle(t, 2);
+    expect(names(), ['a', 'b', 'c']);
+    // حذف كل المحفوظ من النوع المختار: ملاحظة قصيرة بلا خطأ
+    filter.set(() => filter.kind = catalog.firstWhere((c) => c.def?.id == 'eta-1-appeal-petition'));
     await t.runAsync(() => store.deleteForm('a'));
+    await settle(t, 2);
+    expect(find.text('لا توجد نماذج محفوظة بهذا الاختيار'), findsOneWidget);
+  });
+
+  testWidgets('السحب بين الأقسام الأربعة يتبع الإصبع، ولليمين يذهب للتالي، والرجوع خطوة واحدة', (t) async {
+    final now = DateTime(2026, 12, 23);
+    for (final id in ['eta-2-appeal-session', 'eta-5-appeal-committee-session']) {
+      await t.runAsync(() => store.saveForm(SavedForm(id: id, formId: id, title: 'محفوظ $id', values: const {}, createdAt: now, updatedAt: now)));
+    }
+    await start(t, const Shell());
+    final screen = find.byType(PageView);
+    double mark() => t.getCenter(find.byKey(const ValueKey('tab-mark'))).dx;
+    double icon(String l) => t.getCenter(find.text(l).last).dx;
+    int tab() => [
+      for (final l in ['الموسوعة', 'المحفوظات', 'جهاتي', 'المزيد']) icon(l),
+    ].indexWhere((x) => (x - mark()).abs() < 2);
+    Future<void> swipe(double dx, [double dy = 0]) async {
+      await t.flingFrom(t.getCenter(screen) + const Offset(0, 120), Offset(dx, dy), 1200);
+      await settle(t, 3);
+    }
+
+    expect(tab(), 0);
+    // نصف سحبة: التظليل بين الأيقونتين، وتركها قبل النصف يرجعها
+    final g = await t.startGesture(const Offset(100, 560));
+    for (var i = 0; i < 8; i++) {
+      await g.moveBy(const Offset(20, 0));
+      await t.pump(const Duration(milliseconds: 60));
+    }
+    expect(mark(), lessThan(icon('الموسوعة') - 15));
+    expect(mark(), greaterThan(icon('المحفوظات') + 15));
+    await t.pump(const Duration(milliseconds: 400));
+    await g.up();
     await settle(t, 3);
-    expect(find.text('الفترة 2021، 23/12/2026'), findsOneWidget);
+    expect(tab(), 0);
+    // المحفوظات بنوعين: السحب ينقل للقسم التالي مباشرة
+    for (final want in [1, 2, 3, 3]) {
+      await swipe(300);
+      expect(tab(), want);
+    }
+    for (final want in [2, 1]) {
+      await t.binding.handlePopRoute();
+      await settle(t, 3);
+      expect(tab(), want);
+    }
+    // التمرير الرأسي لا يقلب القسم، والسحب العكسي يرجع
+    await swipe(0, -200);
+    expect(tab(), 1);
+    await swipe(-300);
+    expect(tab(), 0);
+    // الضغط كما هو، ولو عن بعد أو مرتين بسرعة
+    await t.tap(find.text('جهاتي'));
+    await t.pump(const Duration(milliseconds: 60));
+    await t.tap(find.text('المزيد'));
+    await settle(t, 3);
+    expect(tab(), 3);
+    await t.binding.handlePopRoute();
+    await settle(t, 3);
+    expect(tab(), 2);
+    // قائمة مفتوحة في المحفوظات تُغلق عند الانتقال
+    await t.tap(find.text('المحفوظات').last);
+    await settle(t, 3);
+    await t.tap(find.text('كل الفترات'));
+    await settle(t, 2);
+    await swipe(300);
+    expect(tab(), 2);
+    await swipe(-300);
+    expect(find.text('شهر معين'), findsNothing);
   });
 
   testWidgets('الرجوع أثناء البحث يمسح البحث ولا يخرج من التطبيق', (t) async {
