@@ -34,10 +34,12 @@ class FormStyle {
 class FMap {
   FMap(this.def, [int page = 0]) : crop = def.cropOf(page) {
     final w = crop[2] - crop[0], h = crop[3] - crop[1];
-    s = kA4W / w;
-    oy = math.max(0, (kA4H - h * s) / 2);
+    s = pageW / w;
+    oy = math.max(0, (pageH - h * s) / 2);
   }
   final FormDef def;
+  double get pageW => def.landscape ? kA4H : kA4W;
+  double get pageH => def.landscape ? kA4W : kA4H;
   final List<double> crop;
   late final double s; // نقاط لكل بكسل أصل
   late final double oy;
@@ -148,6 +150,7 @@ const kWordsSize = 0.8, kWordsMin = 0.74, kWordsPitch = 1.24;
   FSlots() => (e.y, e.y + e.h),
   FPill() => (e.y, e.y + e.h),
   FEmblem() => (e.y, e.y + e.d),
+  FArrow() => (e.y, e.y + e.h),
   _ => null,
 };
 
@@ -188,6 +191,7 @@ double Function(double)? wordsWarp(FormDef def, int page, {String font = 'IBMPle
     if (a - end > 1.5) gaps.add((a, a - end));
     end = math.max(end, b);
   }
+  if (gaps.isNotEmpty) gaps.removeAt(0); // الفراغ تحت سطر الحروف نفسه لا يُؤخذ منه
   // هامش أسفل الصفحة يبقى منه 14 بكسل على الأقل
   final tail = math.max(0.0, m.crop[3] - 14 - end);
   final room = gaps.fold<double>(0, (a, g) => a + g.$2) + tail;
@@ -496,7 +500,7 @@ class _Painter {
 
   void paintPage(List<FE> els) {
     final white = Paint()..color = const Color(0xFFFFFFFF);
-    c.drawRect(Rect.fromLTWH(0, 0, kA4W * k, kA4H * k), white);
+    c.drawRect(Rect.fromLTWH(0, 0, m.pageW * k, m.pageH * k), white);
     // الإطارات والظلال أولاً حتى لا تغطي النص
     for (final e in els) {
       if (e is FRect) _rect(e);
@@ -562,15 +566,18 @@ class _Painter {
           final v = formValueText(values, e.key, words: e.words);
           final (xr, xl) = fieldSpan(e, els);
           if (v.isEmpty) {
-            if (e.empty.isNotEmpty) drawText(e.empty, xr, Y(e.y), e.emptySize ?? e.size);
+            // «/ / ٢٠م» المطبوعة في جملة عريضة عريضة مثلها (نماذج الموسوعة)
+            final eb = def.dense && e.kind == FKind.date && !e.own && e.empty.contains('/') && valueStyle(e, els).$2;
+            if (e.empty.isNotEmpty) drawText(e.empty, xr, Y(e.y), e.emptySize ?? e.size, bold: eb);
             break;
           }
           final (vs, vb) = valueStyle(e, els);
           if (def.amountWords.any((w) => w.key == e.key)) {
             // السطر الأول على سطر الجملة، والثاني تحته في مساحته الثابتة ([wordsWarp])
             final f = formWordLines(v, D(vs), xr - xl, bold: vb, font: style.font);
+            final mid = f.lines.length == 1 && def.amountWords.any((w) => w.key == e.key && w.boxed) ? D(vs) * kWordsSize * kWordsPitch / 2 : 0.0;
             for (final (i, t) in f.lines.indexed) {
-              drawText(t, xr, Y(e.y) + D(e.size) * 0.976 + i * f.pitch - f.size * 0.976, f.size / D(1), bold: vb, color: style.valueInk);
+              drawText(t, xr, Y(e.y) + mid + D(e.size) * 0.976 + i * f.pitch - f.size * 0.976, f.size / D(1), bold: vb, color: style.valueInk);
             }
             break;
           }
@@ -602,7 +609,7 @@ class _Painter {
           _line(Offset(X(e.x1), Y(e.y1)), Offset(X(e.x2), Y(e.y2)), e.width, e.style);
         case FPill():
           final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h));
-          final rr = RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
+          final rr = def.dense ? RRect.fromRectXY(r, r.width / 2, r.height / 2) : RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
           c.drawRRect(rr, white);
           c.drawRRect(rr, stroke(e.width));
           final p = para(e.text, e.size, bold: true);
@@ -654,6 +661,10 @@ class _Painter {
           }
         case FSlots():
           _slots(e);
+        case FArrow():
+          final a = Offset(X(e.x), Y(e.y)), t = Offset(X(e.x + e.w), Y(e.y + e.h / 2)), b2 = Offset(X(e.x), Y(e.y + e.h)), n = Offset(X(e.x + e.w * 0.32), Y(e.y + e.h / 2));
+          c.drawPath(Path()..addPolygon([a, t, b2, n], true), stroke(0.8));
+          c.drawPath(Path()..addPolygon([n, t, b2], true), Paint()..color = const Color(0xFF111111));
         case FEmblem():
           final img = style.emblem;
           if (img == null) break;
@@ -663,11 +674,33 @@ class _Painter {
             Rect.fromLTWH(X(e.x), Y(e.y), D(e.d), D(e.d)),
             Paint()..filterQuality = FilterQuality.high,
           );
+        case FOrnament():
+          _ornament(e);
         case FFlow():
           break; // يُرسم في layoutFlow
         default:
           break;
       }
+    }
+  }
+
+  void _ornament(FOrnament e) {
+    final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h)), b = D(e.band);
+    c.drawDRRect(RRect.fromRectAndRadius(r, Radius.zero), RRect.fromRectAndRadius(r.deflate(b), Radius.zero), Paint()..color = style.ink);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = b * 0.085
+      ..color = const Color(0xFFFFFFFF);
+    for (final (cx, cy) in ornamentCenters(e.w, e.h, e.band)) {
+      final o = Offset(r.left + D(cx), r.top + D(cy));
+      final path = Path();
+      for (var i = 0; i <= 60; i++) {
+        final t = i / 60 * ornamentTurns * 2 * math.pi;
+        final q = b * (0.06 + 0.36 * i / 60);
+        final pt = o + Offset(math.cos(t), math.sin(t)) * q;
+        i == 0 ? path.moveTo(pt.dx, pt.dy) : path.lineTo(pt.dx, pt.dy);
+      }
+      c.drawPath(path, p);
     }
   }
 
@@ -697,7 +730,7 @@ class _Painter {
       c.drawRect(Rect.fromLTWH(r.right, r.top + sh, sh, r.height), g);
       c.drawRect(Rect.fromLTWH(r.left + sh, r.bottom, r.width, sh), g);
     }
-    c.drawRect(r, Paint()..color = const Color(0xFFFFFFFF));
+    if (!e.pdfOnly) c.drawRect(r, Paint()..color = const Color(0xFFFFFFFF));
     if (e.radius > 0) {
       c.drawRRect(
         RRect.fromRectAndRadius(r, Radius.circular(D(e.radius))),
@@ -758,6 +791,18 @@ class _Painter {
       );
     }
   }
+}
+
+/// عدد لفات حلزون الإطار المزخرف.
+const ornamentTurns = 2.6;
+
+/// مراكز حلزونات [FOrnament] بوحدات الأصل من ركنه الأيسر الأعلى.
+List<(double, double)> ornamentCenters(double w, double h, double band) {
+  final nx = (w / band).round(), ny = (h / band).round();
+  return [
+    for (var i = 0; i < nx; i++) ...[((i + 0.5) * w / nx, band / 2), ((i + 0.5) * w / nx, h - band / 2)],
+    for (var i = 1; i < ny - 1; i++) ...[(band / 2, (i + 0.5) * h / ny), (w - band / 2, (i + 0.5) * h / ny)],
+  ];
 }
 
 /// تقسيم قيمة على خانات: رقم التسجيل 3 مجموعات، والتاريخ يوم/شهر/سنة.
@@ -973,7 +1018,7 @@ Future<List<ui.Image>> renderForm(
 }) async {
   final values = formPrepared(def, raw);
   final out = <ui.Image>[];
-  final w = (kA4W * k).round(), h = (kA4H * k).round();
+  final w = ((def.landscape ? kA4H : kA4W) * k).round(), h = ((def.landscape ? kA4W : kA4H) * k).round();
   for (final (pi, els) in def.pages.indexed) {
     final P = _Painter(def, values, style, k, pi)..m.warp = wordsWarp(def, pi, font: style.font);
     final recs = <ui.PictureRecorder>[];
@@ -1051,7 +1096,7 @@ Future<FormPages> renderFormChecked(
   Duration gap = const Duration(milliseconds: 60),
   Future<List<ui.Image>> Function(int attempt)? draw, // للاختبار: محاكاة رسم ناقص
 }) async {
-  final w = (kA4W * k).round(), h = (kA4H * k).round();
+  final w = ((def.landscape ? kA4H : kA4W) * k).round(), h = ((def.landscape ? kA4W : kA4H) * k).round();
   var attempt = 0;
   Future<(List<ui.Image>, List<Uint8List>, List<int>)> once() async {
     final imgs = draw != null ? await draw(attempt++) : await renderForm(def, values, style, k: k);
@@ -1124,7 +1169,7 @@ Future<Uint8List> _buildPdf(_PdfJob j) {
   for (final px in j.pages) {
     doc.addPage(
       pw.Page(
-        pageFormat: PdfPageFormat.a4,
+        pageFormat: j.w > j.h ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
         margin: pw.EdgeInsets.zero,
         build: (_) => pw.Image(pw.RawImage(bytes: px, width: j.w, height: j.h), fit: pw.BoxFit.fill),
       ),
@@ -1182,9 +1227,10 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
     return formTextWidth(t, sizePt, bold: bold, font: font) / t.length;
   }
 
+  final byKey = {for (final i in def.inputs) i.key: i};
   void put(String key, double availPt, double sizePt, bool bold, {int lines = 1}) {
     if (key.isEmpty || availPt <= 0) return;
-    final input = def.inputs.where((x) => x.key == key).firstOrNull;
+    final input = byKey[key];
     final rule = input == null ? const FInputRule() : inputRule(input);
     final n = ((availPt * 0.96 / avg(sizePt, bold, rule.digits)).floor()) * lines;
     var lim = math.max(3, n);
@@ -1211,6 +1257,7 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
           } else {
             put(e.key, xr - xl, P.D(vs), vb, lines: e.lines);
           }
+          if (e.limit != null && out.containsKey(e.key)) out[e.key] = math.max(out[e.key]!, e.limit!);
         case FSlots() when e.key.isNotEmpty && e.kind == FKind.text:
           // 1.26: رقم الملف في نموذج 25 (خمس خانات): ما يسعه الإطار كله
           put(e.key, P.D(e.w) - P.D(6), P.D(e.size), false);
@@ -1249,6 +1296,7 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
   for (final i in def.inputs) {
     final r = inputRule(i);
     if (!out.containsKey(i.key) && r.fixedMax != null) out[i.key] = r.fixedMax!;
+    if (!out.containsKey(i.key) && i.limit != null) out[i.key] = i.limit!;
   }
   return out;
 }

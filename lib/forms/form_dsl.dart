@@ -102,7 +102,10 @@ class FField extends FE {
     this.centerValue = false,
     this.own = false,
     this.fit = false,
+    this.limit,
   });
+  /// حد أدنى لعدد الحروف المسموح به في خانة ضيقة: ما زاد عن عرضها يصغر خطه (مبالغ أعمدة السنوات).
+  final int? limit;
   /// خانة ضيقة لكلام طويل (اسم أو عنوان على نقط قصيرة): يصغر الكلام حتى سطرين داخل ارتفاع الصف [lineGap] (الموسوعة).
   final bool fit;
   /// القيمة بحجم الخانة [size] ووزن عادي، لا بحجم أقرب نص مطبوع (صفوف جداول الموسوعة الكثيفة).
@@ -205,7 +208,13 @@ class FRect extends FE {
     this.radius = 0,
     this.shadow = 0,
     this.style = FLine.solid,
+    this.doubled = false,
+    this.pdfOnly = false,
   });
+  /// خط إطار ثانٍ مزاح يُرسم على الشاشة وفي PDF فقط، بلا تعبئة (ظل إطار «إرشادات» في 38).
+  final bool pdfOnly;
+  /// إطار مزدوج: في Word حد مزدوج، وفي الرسم يُضاف خطه الداخلي بـ[FLineE.pdfOnly].
+  final bool doubled;
   final double x, y, w, h, width, radius;
   final double shadow; // عرض الظل المظلل يمين وأسفل الإطار (إطارات أقسام نماذج التسجيل)
   final FLine style;
@@ -285,10 +294,22 @@ class FSlots extends FE {
   final List<double>? sepAt; // مواضع الفواصل (نسبة من العرض من اليمين)
 }
 
+/// إطار مزخرف حول الصفحة (شهادة براءة الذمة): شريط أسود عرضه [band] فيه حلزونات بيضاء.
+class FOrnament extends FE {
+  const FOrnament(this.x, this.y, this.w, this.h, {this.band = 12});
+  final double x, y, w, h, band;
+}
+
 /// شعار مصلحة الضرائب الجديد (الدائرة فقط).
 class FEmblem extends FE {
   const FEmblem(this.x, this.y, this.d);
   final double x, y, d;
+}
+
+/// علامة «➢» (انظر خلفه في نماذج 19 دمغة): يسارها [x] وأعلاها [y].
+class FArrow extends FE {
+  const FArrow(this.x, this.y, this.w, this.h);
+  final double x, y, w, h;
 }
 
 /// منطقة نص متدفق (صحيفة الطعن): فقرات تبدأ من [y] وتتابع على صفحات تالية إن طالت.
@@ -369,7 +390,10 @@ class FInput {
     this.hint = '',
     this.words = false,
     this.when = '',
+    this.limit,
   });
+  /// حد الحروف لخانة لا تُرسم بمفتاحها (مبلغ يُطبع مقسوماً «قرش/جنيه»).
+  final int? limit;
   final String key;
   final String label;
   final FKind kind;
@@ -389,7 +413,11 @@ class FYears {
 
 /// «المبلغ بالحروف» حيث هو في الأصل (الموسوعة، قراره 2026-12-23 19:44): خانة مطبوعة [key] تُحسب من خانة الرقم [amountKey].
 class FWordsOf {
-  const FWordsOf(this.key, this.amountKey);
+  const FWordsOf(this.key, this.amountKey, {this.bare = false, this.boxed = false});
+  /// الخانة داخل مربع يسع السطرين: السطر الواحد يتوسط المربع رأسياً.
+  final bool boxed;
+  /// كلمة «جنيه» مطبوعة بعد الخانة في الأصل: العدد وحده بلا «جنيه» (والقروش «و٥٠/١٠٠»).
+  final bool bare;
   final String key, amountKey;
 }
 
@@ -410,7 +438,13 @@ class FormDef {
     this.years = const [],
     this.amountWords = const [],
     this.dense = false,
+    this.derive,
+    this.landscape = false,
   });
+  /// قيم مطبوعة تُحسب من الخانات (الموسوعة): أجزاء المبلغ «قرش/جنيه»، ومسلسل صفوف الجدول المكتوبة.
+  final Map<String, String> Function(FValues v)? derive;
+  /// صفحة A4 بالعرض (1 حصر).
+  final bool landscape;
   /// نموذج من دفعات الموسوعة: قواعد الجداول الكثيفة في Word والرسم (انظر ENGINE.md). نماذج السايح بدونها كما هي.
   final bool dense;
   /// خانات «المبلغ بالحروف» المحسوبة من أرقامها. تُرسم بـ[FField] مفتاحه [FWordsOf.key] و`input: false`.
@@ -435,7 +469,9 @@ class FormDef {
   double get srcH => crop[3] - crop[1];
 
   /// خانات الإدخال بترتيب ظهورها، بلا تكرار.
-  List<FInput> get inputs {
+  List<FInput> get inputs => _inputs[this] ??= _collect();
+  static final _inputs = Expando<List<FInput>>(); // نموذج 19 ضريبة أكثر من ألف خانة: تُجمع مرة واحدة
+  List<FInput> _collect() {
     final out = <FInput>[];
     final seen = <String>{};
     void add(FInput i) {
@@ -569,9 +605,10 @@ FValues formPrepared(FormDef def, FValues values) {
     v[y.key] = a.isEmpty ? b : (b.isEmpty || b == a ? a : '$a / $b');
   }
   for (final w in def.amountWords) {
-    final t = amountText(fv(v, w.amountKey));
+    final t = amountText(fv(v, w.amountKey), bare: w.bare);
     t.isEmpty ? v.remove(w.key) : v[w.key] = t;
   }
+  def.derive?.call(v).forEach((k, t) => t.isEmpty ? v.remove(k) : v[k] = t);
   for (final i in def.inputs) {
     // طلب قديم بلا اختيار (قبل 1.25) يبقى كما حُفظ
     final ck = i.when.split('=').first;

@@ -3,7 +3,10 @@ library;
 
 import 'forms/eta/appeal.dart';
 import 'forms/eta/appeal_notices.dart';
+import 'forms/eta/assessment_notices.dart';
 import 'forms/eta/audit_notices.dart';
+import 'forms/eta/collection_notices.dart';
+import 'forms/eta/registration_notices.dart';
 import 'forms/eta/cessation.dart';
 import 'forms/eta/clearance.dart';
 import 'forms/eta/data_change.dart';
@@ -47,14 +50,14 @@ const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, 
 /// الأرقام الفرعية مكتوبة بترتيبها المطبوع في الأصل.
 final List<CatalogItem> catalog = [
   // أولاً: الحصر والتسجيل
-  const CatalogItem(_r, '1 حصر', 'نموذج البيانات والمعلومات الواردة من الجهات', '37'),
+  CatalogItem(_r, '1 حصر', 'نموذج البيانات والمعلومات الواردة من الجهات', '37', def: formSourceData),
   CatalogItem(_r, '1 تسجيل', 'طلب تسجيل الأشخاص الطبيعيين', '41–42', pages: 2, def: formNaturalPersons),
   CatalogItem(_r, '2 تسجيل', 'طلب تسجيل الأشخاص الاعتبارية', '43–44', pages: 2, def: formLegalEntities),
   CatalogItem(_r, '4 تسجيل', 'طلب استخراج بدل فاقد / تالف من البطاقة الضريبية', '49', def: formReplacement),
   CatalogItem(_r, '5 تسجيل', 'طلب تجديد البطاقة الضريبية / شهادة التسجيل', '48', def: formRenew),
   CatalogItem(_r, '6 تسجيل', 'طلب تعديل بيانات تسجيل', '47', def: formDataChange),
-  const CatalogItem(_r, '8/1 تسجيل', 'إخطار برفض طلب التسجيل لحين استيفاء البيانات', '45'),
-  const CatalogItem(_r, '10 تسجيل', 'إخطار بالمصادقة أو التسجيل الجبري', '46'),
+  CatalogItem(_r, '8/1 تسجيل', 'إخطار برفض طلب التسجيل لحين استيفاء البيانات', '45', def: formRegistrationRefusal),
+  CatalogItem(_r, '10 تسجيل', 'إخطار بالمصادقة أو التسجيل الجبري', '46', def: formForcedRegistration),
   CatalogItem(_r, '25 توقف', 'إخطار بالتوقف عن النشاط', '', def: formCessation),
   // ثانياً: الفحص والربط
   CatalogItem(_u, '4 فحص', 'إخطار بموعد الفحص المكتبي / الميداني', '62', def: formAuditDate),
@@ -67,11 +70,11 @@ final List<CatalogItem> catalog = [
   CatalogItem(_u, '15 فحص', 'إخطار بتعديل إقرار القيمة المضافة', '79', def: formVatAdjust),
   CatalogItem(_u, '1/14 فحص', 'إخطار بعناصر الربط الإضافية (عدم تقديم الإقرار)', '84', def: formVatExtra14),
   CatalogItem(_u, '1/15 فحص', 'إخطار بعناصر الربط الإضافية (تقديم الإقرار)', '85', def: formVatExtra15),
-  const CatalogItem(_u, '19 ضريبة', 'إخطار بعناصر ربط الضريبة وقيمتها', '66–75', pages: 10),
-  const CatalogItem(_u, '19 ضريبة مكرر', 'إخطار بعناصر الربط الإضافي', '80–81', pages: 2),
-  const CatalogItem(_u, '19 ض دمغة', 'إخطار بعناصر ربط الضريبة وقيمة التعامل وأسس التقدير', '76–77', pages: 2),
-  const CatalogItem(_u, '19 ض دمغة مكرر', 'إخطار بعناصر الربط الإضافي (دمغة)', '82–83', pages: 2),
-  const CatalogItem(_u, '38 مرتبات', 'إخطار بفروق ضريبة المرتبات وما في حكمها الناتجة عن الفحص', '96'),
+  CatalogItem(_u, '19 ضريبة', 'إخطار بعناصر ربط الضريبة وقيمتها', '66–75', pages: 10, def: formTax19),
+  CatalogItem(_u, '19 ضريبة مكرر', 'إخطار بعناصر الربط الإضافي', '80–81', pages: 2, def: formTax19Extra),
+  CatalogItem(_u, '19 ض دمغة', 'إخطار بعناصر ربط الضريبة وقيمة التعامل وأسس التقدير', '76–77', pages: 2, def: formStamp19),
+  CatalogItem(_u, '19 ض دمغة مكرر', 'إخطار بعناصر الربط الإضافي (دمغة)', '82–83', pages: 2, def: formStamp19Extra),
+  CatalogItem(_u, '38 مرتبات', 'إخطار بفروق ضريبة المرتبات وما في حكمها الناتجة عن الفحص', '96', def: formPayroll38),
   // ثالثاً: الطعن
   CatalogItem(_a, '1 طعن', 'صحيفة طعن', '', def: formAppeal),
   CatalogItem(_a, '2 طعن', 'إخطار بالحضور لجلسة نظر الطعن', '94', def: formAppealSession),
@@ -85,15 +88,15 @@ final List<CatalogItem> catalog = [
   CatalogItem(_a, '3/6 طعن', 'إخطار بما تم بشأن طلب تسوية أوجه الخلاف', '102', def: formAppealSettlementResult),
   CatalogItem(_a, 'إنهاء منازعة', 'طلب إنهاء منازعة ضريبية (القانون 152 لسنة 2026)', '', def: disputeForm()),
   // رابعاً: السداد والتحصيل الجبري
-  const CatalogItem(_c, '3 سداد', 'مطالبة بالسداد', '39'),
-  const CatalogItem(_c, '1 تحصيل جبري', 'أمر حجز إداري تنفيذي', '86'),
-  const CatalogItem(_c, '2/1 تحصيل جبري', 'إعلان بالتنبيه بالأداء والإنذار بالحجز', '92'),
-  const CatalogItem(_c, '4 تحصيل جبري', 'محضر حجز إداري على منقولات لدى المدين', '87–88', pages: 2),
-  const CatalogItem(_c, '3/3 تحصيل جبري', 'محضر حجز إداري على عقار مملوك للمدين', '89–90', pages: 2),
-  const CatalogItem(_c, '5 تحصيل جبري', 'محضر حجز ما للمدين لدى الغير', '91'),
+  CatalogItem(_c, '3 سداد', 'مطالبة بالسداد', '39', def: formPaymentClaim),
+  CatalogItem(_c, '1 تحصيل جبري', 'أمر حجز إداري تنفيذي', '86', def: formSeizureOrder),
+  CatalogItem(_c, '2/1 تحصيل جبري', 'إعلان بالتنبيه بالأداء والإنذار بالحجز', '92', def: formSeizureWarning),
+  CatalogItem(_c, '4 تحصيل جبري', 'محضر حجز إداري على منقولات لدى المدين', '87–88', pages: 2, def: formMovablesSeizure),
+  CatalogItem(_c, '3/3 تحصيل جبري', 'محضر حجز إداري على عقار مملوك للمدين', '89–90', pages: 2, def: formPropertySeizure),
+  CatalogItem(_c, '5 تحصيل جبري', 'محضر حجز ما للمدين لدى الغير', '91', def: formThirdPartySeizure),
   // خامساً: حسابات الممولين
   CatalogItem(_m, '1 حسابات ممولين', 'طلب إصدار شهادة الموقف الضريبي / براءة الذمة', '131', def: formClearance),
-  const CatalogItem(_m, '3 حسابات ممولين', 'شهادة براءة الذمة', '93'),
+  CatalogItem(_m, '3 حسابات ممولين', 'شهادة براءة الذمة', '93', def: formClearanceCertificate),
 ];
 
 /// تعريفات النماذج المتاحة.

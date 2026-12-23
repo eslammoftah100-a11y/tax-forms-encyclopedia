@@ -110,7 +110,7 @@ String amountInWords(String v) {
 
 /// مبلغ بالحروف بلا «فقط» ولا «لا غير» (الموسوعة: الكلمتان مطبوعتان في الأصل حول الخانة)،
 /// بتمييز العدد الصحيح: «خمسة جنيهات»، «أحد عشر جنيهاً»، «مائتا جنيه»، «ألف ومائتا جنيه وخمسون قرشاً».
-String amountText(String v) {
+String amountText(String v, {bool bare = false}) {
   const ar = '٠١٢٣٤٥٦٧٨٩';
   var t = v.trim();
   for (var i = 0; i < 10; i++) {
@@ -128,6 +128,11 @@ String amountText(String v) {
     piasters = 0;
   }
   if (pounds < 0 || pounds >= 1000000000000 || (pounds == 0 && piasters == 0)) return '';
+  if (bare) {
+    // «... جنيه مصري لا غير» مطبوعة بعد الخانة
+    final n = pounds == 0 ? 'صفر' : (pounds < 3 ? const ['واحد', 'اثنان'][pounds - 1] : _counted(pounds, '', '', '', '', '').trim());
+    return piasters == 0 ? n : '${pounds == 0 ? n : numberInWords(pounds)} و$piasters/100';
+  }
   return [
     if (pounds > 0) _counted(pounds, 'جنيه واحد', 'جنيهان', 'جنيهات', 'جنيهاً', 'جنيه'),
     if (piasters > 0) _counted(piasters, 'قرش واحد', 'قرشان', 'قروش', 'قرشاً', 'قرش'),
