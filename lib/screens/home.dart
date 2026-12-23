@@ -18,7 +18,8 @@ List<CatalogItem> itemsOf(FormGroup g) => [
 String noLabel(CatalogItem c) => RegExp(r'^\d').hasMatch(c.no) ? 'نموذج ${c.no}' : c.no;
 
 class HomeTab extends StatefulWidget {
-  const HomeTab({super.key, required this.openSaved});
+  const HomeTab({super.key, required this.openSaved, this.active = true});
+  final bool active;
   final VoidCallback openSaved;
   @override
   State<HomeTab> createState() => _HomeTabState();
@@ -51,11 +52,24 @@ class _HomeTabState extends State<HomeTab> {
           child: ValueListenableBuilder(
             valueListenable: _q,
             builder: (context, q, _) {
-              if (q.text.trim().isNotEmpty) return _Results(q.text);
+              // الرجوع أثناء البحث يمسح البحث أولاً: خطوة واحدة
+              if (q.text.trim().isNotEmpty) return PopScope(canPop: !widget.active, onPopInvokedWithResult: (did, _) => did || !widget.active ? null : _q.clear(), child: _Results(q.text));
               return Mid(
                 ListView(
                   padding: const EdgeInsets.only(bottom: 20),
                   children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 11, 20, 9),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.verified_outlined, size: 18, color: kGreenInk),
+                          const SizedBox(width: 7),
+                          Expanded(
+                            child: Text('جميع النماذج تُطبع بنفس شكل النموذج الرسمي المعتمد.', style: tx(12, c: kGreenInk)),
+                          ),
+                        ],
+                      ),
+                    ),
                     for (final (i, g) in FormGroup.values.indexed) _GroupRow(i, g),
                     if (recent.isNotEmpty) ...[
                       Padding(

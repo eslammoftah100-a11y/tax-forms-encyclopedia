@@ -6,6 +6,8 @@ import 'package:tax_forms_encyclopedia/catalog.dart';
 import 'package:tax_forms_encyclopedia/data/models.dart';
 import 'package:tax_forms_encyclopedia/data/store.dart';
 import 'package:tax_forms_encyclopedia/forms/forms.dart';
+import 'package:tax_forms_encyclopedia/logic/session.dart';
+import 'package:tax_forms_encyclopedia/logic/trial.dart';
 import 'package:tax_forms_encyclopedia/main.dart';
 import 'package:tax_forms_encyclopedia/screens/fill.dart';
 import 'package:tax_forms_encyclopedia/screens/form_page.dart';
@@ -172,7 +174,13 @@ void main() {
 
   testWidgets('شاشة الفتح لا تعلق حتى لو تأخر التجهيز', (t) async {
     final bad = Future<void>.delayed(const Duration(milliseconds: 100), () => throw 'x');
-    await start(t, Splash(ready: bad, next: (_) => const Text('تم', textDirection: TextDirection.rtl)));
+    await start(
+      t,
+      Splash(
+        ready: bad,
+        next: (_) => const Text('تم', textDirection: TextDirection.rtl),
+      ),
+    );
     await t.pump(const Duration(seconds: 3));
     await t.pump(const Duration(seconds: 1));
     expect(find.text('تم'), findsOneWidget);
@@ -186,7 +194,13 @@ void main() {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(320, 640);
       addTearDown(t.view.reset);
-      await t.pumpWidget(EncyclopediaApp(key: UniqueKey(), store: store, home: FillScreen(def: d)));
+      await t.pumpWidget(
+        EncyclopediaApp(
+          key: UniqueKey(),
+          store: store,
+          home: FillScreen(def: d),
+        ),
+      );
       await t.pump();
       while (find.textContaining('التالي: ').evaluate().isNotEmpty || find.byType(Scrollable).evaluate().length > 1) {
         await t.scrollUntilVisible(find.textContaining('التالي: '), 300, scrollable: find.byType(Scrollable).at(1), maxScrolls: 30).catchError((_) {});
@@ -199,5 +213,60 @@ void main() {
       }
       expect(t.takeException(), isNull, reason: d.id);
     }
+  });
+
+  testWidgets('المحفوظات: تبويب لكل نوع بالسحب، والسطر يميز كل نموذج', (t) async {
+    final now = DateTime(2026, 12, 23);
+    SavedForm f(String id, String formId, Map<String, dynamic> v) => SavedForm(id: id, formId: formId, title: savedTitle(def(formId), v), values: v, createdAt: now, updatedAt: now);
+    await t.runAsync(
+      () => store.saveForms([
+        f('a', 'eta-1-appeal-petition', {'taxpayer': 'شركة أ', 'formType': '19 ض', 'yearFrom': '2020', 'yearTo': '2023'}),
+        f('b', 'eta-2-appeal-session', {'taxpayer': 'شركة ب', 'periodFrom': '1/1/2021', 'periodTo': '31/12/2021'}),
+      ]),
+    );
+    await start(t, const Shell(tab: 1));
+    expect(find.text('صحيفة طعن على نموذج 19 ض'), findsOneWidget);
+    expect(find.text('الفترة 2020 / 2023، 23/12/2026'), findsOneWidget);
+    expect(find.text('الفترة 2021، 23/12/2026'), findsOneWidget);
+    // السحب من «الكل» إلى أول نوع: 1 طعن وحده
+    await t.fling(find.byType(TabBarView), const Offset(300, 0), 1200);
+    await settle(t, 3);
+    expect(find.text('الفترة 2021، 23/12/2026'), findsNothing);
+    expect(find.text('صحيفة طعن على نموذج 19 ض'), findsOneWidget);
+    // حذف نوع بالكامل يزيل تبويبه بلا خطأ
+    await t.runAsync(() => store.deleteForm('a'));
+    await settle(t, 3);
+    expect(find.text('الفترة 2021، 23/12/2026'), findsOneWidget);
+  });
+
+  testWidgets('الرجوع أثناء البحث يمسح البحث ولا يخرج من التطبيق', (t) async {
+    await start(t, const Shell());
+    await t.enterText(find.byType(TextField).first, 'تسوية');
+    await settle(t, 2);
+    expect(find.text('طلب تسوية أوجه الخلاف'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await settle(t, 2);
+    expect(find.text('طلب تسوية أوجه الخلاف'), findsNothing);
+    expect(find.byType(Shell), findsOneWidget);
+  });
+
+  testWidgets('أدوات التجربة: لا تظهر بلا علامتها، وبياناتها تملأ كل خانة ولا تمس نماذج المستخدم', (t) async {
+    await start(t, FillScreen(def: def('eta-25-cessation')));
+    expect(find.textContaining('تجربة'), kTrial ? findsOneWidget : findsNothing);
+    final l = trialForms((d) => d, DateTime(2026));
+    expect({for (final f in l) f.formId}.length, availableForms.length);
+    for (final f in l) {
+      final d = def(f.formId);
+      final lim = formInputLimits(d);
+      for (final i in d.inputs.where((i) => fwhen(i.when, f.values))) {
+        expect(fv(f.values, i.key), isNotEmpty, reason: '${f.formId} ${i.key}');
+        if (lim[i.key] case final m?) expect(fv(f.values, i.key).length, lessThanOrEqualTo(m), reason: '${f.formId} ${i.key}');
+      }
+    }
+    final mine = SavedForm(id: 'mine', formId: l.first.formId, title: '', values: {'taxpayer': 'شركة'}, createdAt: DateTime(2026), updatedAt: DateTime(2026));
+    await t.runAsync(() => store.saveForms([mine, ...l, ...l]));
+    expect(store.forms.length, l.length + 1);
+    await t.runAsync(() => store.deleteFormsWhere(isTrialForm));
+    expect(store.forms.single.id, 'mine');
   });
 }

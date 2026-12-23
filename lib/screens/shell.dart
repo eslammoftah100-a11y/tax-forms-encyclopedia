@@ -39,7 +39,7 @@ class _ShellState extends State<Shell> {
       body: IndexedStack(
         index: _tab,
         children: [
-          HomeTab(openSaved: () => setState(() => _tab = 1)),
+          HomeTab(active: _tab == 0, openSaved: () => setState(() => _tab = 1)),
           const SavedTab(),
           const BodiesTab(),
           const MoreTab(),

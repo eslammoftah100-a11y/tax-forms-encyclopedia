@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../forms/forms.dart';
 import '../logic/session.dart';
+import '../logic/trial.dart';
 import '../ui/look.dart';
 import '../ui/widgets.dart';
 import 'bodies.dart';
@@ -159,7 +160,22 @@ class _FillScreenState extends State<FillScreen> {
 
   void _preview() {
     FocusScope.of(context).unfocus();
-    showPreview(context, widget.def, _s.clean, widget.def.title);
+    final v = _s.clean;
+    showPreview(context, widget.def, v, savedTitle(widget.def, v));
+  }
+
+  // ---------- التجربة ----------
+
+  int _variant = 0;
+
+  /// نسخ التجربة فقط: يملأ كل الخانات ببيانات وهمية بالحد الأقصى. كل ضغطة تبدّل الاختيارات.
+  void _trial() {
+    FocusScope.of(context).unfocus();
+    _s.values
+      ..clear()
+      ..addAll(trialValues(widget.def, variant: _variant++));
+    _sync();
+    toast(context, 'امتلأت كل الأقسام ببيانات وهمية. اضغط «معاينة» لترى الشكل.');
   }
 
   Future<bool> _save({bool open = true}) async {
@@ -170,7 +186,7 @@ class _FillScreenState extends State<FillScreen> {
       return false;
     }
     final now = DateTime.now(), store = context.read<AppStore>();
-    final f = SavedForm(id: widget.edit?.id ?? AppStore.newId(), formId: widget.def.id, title: widget.def.title, values: v, createdAt: widget.edit?.createdAt ?? now, updatedAt: now);
+    final f = SavedForm(id: widget.edit?.id ?? AppStore.newId(), formId: widget.def.id, title: savedTitle(widget.def, v), values: v, createdAt: widget.edit?.createdAt ?? now, updatedAt: now);
     try {
       await store.saveForm(f);
     } catch (_) {
@@ -282,6 +298,7 @@ class _FillScreenState extends State<FillScreen> {
                               style: tx(18.5, w: w7, c: kBlue),
                             ),
                             const SizedBox(height: 12),
+                            if (kTrial) _TrialChip(onTap: _trial),
                             for (final k in kinds) _BodyChip(kind: k, onTap: () => _body(k)),
                             for (final (n, i) in items.indexed) _field(i, n == items.length - 1),
                             if (next != null)
@@ -385,6 +402,30 @@ class _Rail extends StatelessWidget {
       ),
     );
   }
+}
+
+/// يظهر في نسخ التجربة وحدها ([kTrial]).
+class _TrialChip extends StatelessWidget {
+  const _TrialChip({required this.onTap});
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: OutlinedButton.icon(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        alignment: AlignmentDirectional.centerStart,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        side: const BorderSide(color: kDots),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      icon: const Icon(Icons.science_outlined, size: 20, color: kMut),
+      label: Text(
+        'تجربة: املأ النموذج كله ببيانات وهمية',
+        style: tx(12.6, w: w5, c: kMut),
+      ),
+    ),
+  );
 }
 
 /// ملء خانات القسم من جهة سجلها المستخدم لنفسه، أو تسجيلها أول مرة.

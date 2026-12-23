@@ -11,6 +11,7 @@ import 'package:tax_forms_encyclopedia/data/models.dart';
 import 'package:tax_forms_encyclopedia/data/store.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/appeal_notices.dart';
 import 'package:tax_forms_encyclopedia/logic/session.dart';
+import 'package:tax_forms_encyclopedia/logic/trial.dart';
 import 'package:tax_forms_encyclopedia/main.dart';
 import 'package:tax_forms_encyclopedia/screens/about.dart';
 import 'package:tax_forms_encyclopedia/screens/fill.dart';
@@ -91,6 +92,7 @@ void main() {
     }
 
     for (final look in ['white', 'blue']) {
+      if (kTrial) await t.runAsync(() => store.saveForms(trialForms((d) => d, d)));
       await t.runAsync(() => store.setSetting('look', look == 'blue' ? 'blue' : null));
       await shot('$look-1-splash', Splash(ready: Completer<void>().future, next: (_) => const SizedBox()));
       await shot('$look-2-home', const Shell());
@@ -118,6 +120,18 @@ void main() {
           await t.pump();
         },
       );
+      if (kTrial) {
+        await shot(
+          '$look-13-saved-kind',
+          const Shell(tab: 1),
+          act: () async {
+            await t.ensureVisible(find.text('2 طعن'));
+            await t.pumpAndSettle();
+            await t.tap(find.text('2 طعن'));
+            await t.pump();
+          },
+        );
+      }
     }
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 7));

@@ -122,6 +122,23 @@ String clipText(String t, int lim) {
   return sp > lim * 0.6 ? c.substring(0, sp) : c;
 }
 
+/// اسم النموذج في المحفوظات. صحيفة الطعن تُسمى بالنموذج المطعون عليه: «صحيفة طعن على نموذج 19 ض».
+String savedTitle(FormDef def, FValues v) {
+  if (def.id != 'eta-1-appeal-petition') return def.title;
+  final t = fv(v, 'formType').replaceFirst(RegExp(r'^نموذج\s+'), '');
+  return t.isEmpty ? 'صحيفة طعن' : 'صحيفة طعن على نموذج $t';
+}
+
+/// فترة النموذج بالسنوات: «2020 / 2023»، أو السنة وحدها. فارغة إن لم تُكتب.
+String savedPeriod(FValues v) {
+  String year(String k) => RegExp(r'\d{4}').firstMatch(fv(v, k))?.group(0) ?? '';
+  for (final (a, b) in const [('yearFrom', 'yearTo'), ('periodFrom', 'periodTo')]) {
+    final l = {year(a), year(b)}..remove('');
+    if (l.isNotEmpty) return l.join(' / ');
+  }
+  return '';
+}
+
 /// اسم ملف النموذج المحفوظ أو المُشارَك.
 String formFileName(String title, FValues v) {
   final tp = fv(v, 'taxpayer');

@@ -574,9 +574,10 @@ class EmptyNote extends StatelessWidget {
 
 /// سطر في قائمة: أيقونة، عنوان، وسطر تحته.
 class RowTile extends StatelessWidget {
-  const RowTile({super.key, required this.icon, required this.title, this.sub = '', this.onTap, this.trailing, this.iconColor = kBlue, this.dim = false, this.maxLines = 2});
+  const RowTile({super.key, required this.icon, required this.title, this.sub = '', this.name = '', this.onTap, this.trailing, this.iconColor = kBlue, this.dim = false, this.maxLines = 2});
   final IconData icon;
   final String title, sub;
+  final String name; // سطر واحد بين العنوان و[sub]، يُختصر إن طال
   final VoidCallback? onTap;
   final Widget? trailing;
   final Color iconColor;
@@ -605,6 +606,13 @@ class RowTile extends StatelessWidget {
                   maxLines: maxLines,
                   overflow: TextOverflow.ellipsis,
                 ),
+                if (name.isNotEmpty)
+                  Text(
+                    name,
+                    style: tx(12.4, c: kInk),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 if (sub.isNotEmpty)
                   Text(
                     sub,

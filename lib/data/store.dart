@@ -136,6 +136,22 @@ class AppStore extends ChangeNotifier {
     return _saveForms();
   }
 
+  /// حفظ أكثر من نموذج بكتابة واحدة على الجهاز.
+  Future<void> saveForms(List<SavedForm> l) {
+    for (final f in l) {
+      _put(forms, f, (x) => x.id);
+    }
+    _sort();
+    notifyListeners();
+    return _saveForms();
+  }
+
+  Future<void> deleteFormsWhere(bool Function(SavedForm) test) {
+    forms.removeWhere(test);
+    notifyListeners();
+    return _saveForms();
+  }
+
   Future<void> deleteForm(String id) {
     forms.removeWhere((x) => x.id == id);
     notifyListeners();

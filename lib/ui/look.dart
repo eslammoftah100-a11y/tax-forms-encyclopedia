@@ -4,6 +4,8 @@ library;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../logic/trial.dart';
+
 const kBlue = Color(0xFF00408F), kGreen = Color(0xFF00B437);
 const kGreenInk = Color(0xFF007A26); // أخضر للكلام على الأبيض
 const kInk = Color(0xFF0C1F3D), kMut = Color(0xFF55657E), kLine = Color(0xFFD9E1EC), kWash = Color(0xFFF2F6FB);
@@ -112,8 +114,10 @@ const kRightsAr = 'كافة الحقوق محفوظة', kRightsEn = '© 2027 Esl
 
 /// رقم الإصدار من ملف البناء نفسه («1.0.0+1» ← «1.0»)، يُقرأ مرة عند الفتح.
 String appVersion = '';
+String appBuild = '';
 Future<void> loadVersion() async {
-  final m = RegExp(r'^version:\s*(\d+\.\d+)(?:\.(\d+))?', multiLine: true).firstMatch(await rootBundle.loadString('pubspec.yaml'));
+  final m = RegExp(r'^version:\s*(\d+\.\d+)(?:\.(\d+))?(?:\+(\d+))?', multiLine: true).firstMatch(await rootBundle.loadString('pubspec.yaml'));
+  appBuild = m?[3] ?? '';
   if (m != null) appVersion = m[2] == null || m[2] == '0' ? m[1]! : '${m[1]}.${m[2]}';
 }
 
@@ -168,7 +172,7 @@ class RightsLine extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      OneLine('الإصدار $appVersion', tx(size, c: color)),
+      OneLine('الإصدار $appVersion${kTrial ? ' (تجريبي $appBuild)' : ''}', tx(size, c: color)),
       FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(

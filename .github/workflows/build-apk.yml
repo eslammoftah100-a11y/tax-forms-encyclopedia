@@ -25,7 +25,9 @@ jobs:
       - name: بناء APK
         run: |
           flutter pub get --enforce-lockfile
-          flutter build apk --release --target-platform android-arm,android-arm64
+          # أدوات التجربة (التعبئة الوهمية) لفروع test وحدها، ولا تدخل النسخة النهائية
+          case "$GITHUB_REF_NAME" in *test*) T=true ;; *) T=false ;; esac
+          flutter build apk --release --target-platform android-arm,android-arm64 --dart-define=TRIAL=$T
           mkdir out
           cp build/app/outputs/flutter-apk/app-release.apk out/app.apk
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)

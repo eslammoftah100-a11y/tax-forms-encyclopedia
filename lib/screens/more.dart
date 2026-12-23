@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../data/store.dart';
 import '../forms/forms.dart';
+import '../logic/trial.dart';
 import '../ui/look.dart';
 import '../ui/widgets.dart';
 import 'about.dart';
+import 'form_page.dart';
 
 class MoreTab extends StatelessWidget {
   const MoreTab({super.key});
@@ -51,6 +53,7 @@ class MoreTab extends StatelessWidget {
                   sub: s.extraFormTypes.isEmpty ? 'أضف نموذجاً لقائمة صحيفة الطعن' : 'أضفت: ${s.extraFormTypes.join('، ')}',
                   onTap: () => push(context, const FormTypesScreen()),
                 ),
+                if (kTrial) const _TrialRows(),
                 RowTile(icon: Icons.favorite_border_rounded, title: 'عن الموسوعة', sub: 'الإهداء، والدعم الفني والتواصل', onTap: () => push(context, const AboutScreen())),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
@@ -64,6 +67,40 @@ class MoreTab extends StatelessWidget {
             ),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// أدوات نسخ التجربة: نموذج مملوء من كل نوع، ثم حذفها كلها دون لمس غيرها.
+class _TrialRows extends StatelessWidget {
+  const _TrialRows();
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppStore>(), n = s.forms.where(isTrialForm).length;
+    return Column(
+      children: [
+        RowTile(
+          icon: Icons.science_outlined,
+          title: 'تجربة: أضف نموذجاً مملوءاً من كل نوع',
+          sub: 'بيانات وهمية بأقصى طول لكل خانة، وتجدها في المحفوظات',
+          onTap: () async {
+            final l = trialForms((d) => defOf(s, d), DateTime.now());
+            await s.saveForms(l);
+            if (context.mounted) toast(context, 'أُضيف ${countOf(l.length)} إلى المحفوظات');
+          },
+        ),
+        if (n > 0)
+          RowTile(
+            icon: Icons.delete_outline_rounded,
+            iconColor: kRed,
+            title: 'احذف نماذج التجربة',
+            sub: '${countOf(n)}، ولا يُحذف ما كتبته بنفسك',
+            onTap: () async {
+              if (!await confirm(context, 'حذف نماذج التجربة؟', 'تُحذف النماذج المملوءة ببيانات وهمية وحدها، وتبقى نماذجك.', 'حذف', danger: true)) return;
+              await s.deleteFormsWhere(isTrialForm);
+            },
+          ),
       ],
     );
   }

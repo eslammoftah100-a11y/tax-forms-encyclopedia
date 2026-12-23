@@ -34,6 +34,13 @@ class Body {
 }
 
 /// نموذج محفوظ: القيم فقط. ملفا PDF وWord يُبنيان منها عند المشاركة، فلا تبقى نسخة قديمة بعد التعديل.
+/// اختيارات صُحح إملاؤها بعد نسخة 1.0 التجريبية: المحفوظ بالنص القديم يبقى مختاراً.
+Map<String, dynamic> _fixed(Map<String, dynamic> v) {
+  final r = v['referralReason'];
+  if (r is String) v['referralReason'] = r.replaceFirst('يمثلكم قانونا ', 'يمثلكم قانوناً ');
+  return v;
+}
+
 class SavedForm {
   SavedForm({required this.id, required this.formId, required this.title, required this.values, required this.createdAt, required this.updatedAt});
   final String id, formId, title;
@@ -47,7 +54,7 @@ class SavedForm {
     id: _s(m['id']),
     formId: _s(m['formId']),
     title: _s(m['title']),
-    values: Map<String, dynamic>.from(m['values'] as Map? ?? {}),
+    values: _fixed(Map<String, dynamic>.from(m['values'] as Map? ?? {})),
     createdAt: _d(m['createdAt']),
     updatedAt: _d(m['updatedAt']),
   );
