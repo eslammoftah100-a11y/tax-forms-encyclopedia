@@ -566,7 +566,9 @@ class _Painter {
           final v = formValueText(values, e.key, words: e.words);
           final (xr, xl) = fieldSpan(e, els);
           if (v.isEmpty) {
-            if (e.empty.isNotEmpty) drawText(e.empty, xr, Y(e.y), e.emptySize ?? e.size);
+            // «/ / ٢٠م» المطبوعة في جملة عريضة عريضة مثلها (نماذج الموسوعة)
+            final eb = def.dense && e.kind == FKind.date && !e.own && valueStyle(e, els).$2;
+            if (e.empty.isNotEmpty) drawText(e.empty, xr, Y(e.y), e.emptySize ?? e.size, bold: eb);
             break;
           }
           final (vs, vb) = valueStyle(e, els);

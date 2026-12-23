@@ -53,10 +53,10 @@ const kIssuerLong = ['منطقــــــــــة :', 'مأموريـــــ
 const kIssuerShort = ['منطقـــة :', 'مأمورية :', 'عنوان المأمورية :', 'رقم التليفــون :'];
 
 /// مربع «رقم مرجعي / التاريخ».
-List<FE> nRefBox(double l, double r, double t, double b, {double size = 13, String dateLabel = 'التاريخ :', String refLabel = 'رقم مرجعي :', double? c1, double? c2, double pad = 9, double dateAt = 46, String empty = '/     /    ٢٠م.', String dateName = 'تاريخ الإخطار'}) => [
+List<FE> nRefBox(double l, double r, double t, double b, {double size = 13, String dateLabel = 'التاريخ :', String refLabel = 'رقم مرجعي :', double? c1, double? c2, double pad = 9, double dateAt = 46, String empty = '/     /    ٢٠م.', String dateName = 'تاريخ الإخطار', bool bold = false}) => [
   FRect(l, t, r - l, b - t, width: 1.3),
-  nl(r - pad, c1 ?? t + (b - t) * 0.27, refLabel, 'refNo', l + 12, size, group: gNoticeN, name: 'الرقم المرجعي'),
-  nt(r - pad, c2 ?? t + (b - t) * 0.73, dateLabel, size),
+  nl(r - pad, c1 ?? t + (b - t) * 0.27, refLabel, 'refNo', l + 12, size, b: bold, group: gNoticeN, name: 'الرقم المرجعي'),
+  nt(r - pad, c2 ?? t + (b - t) * 0.73, dateLabel, size, b: bold),
   nd(r - pad - dateAt, c2 ?? t + (b - t) * 0.73, l + 4, 'docDate', dateName, size, empty: empty, group: gNoticeN),
 ];
 
@@ -67,9 +67,9 @@ List<FE> nOpt(double cx, double c, String label, String key, {String? option, do
 ];
 
 /// مربع أنواع الضريبة بدوائر.
-List<FE> nTaxBox(double l, double r, double t, double b, List<String> opts, {double size = 11.6, double d = 12, double pad = 16.5, double gap = 9, List<double>? ys}) => [
+List<FE> nTaxBox(double l, double r, double t, double b, List<String> opts, {double size = 11.6, double d = 12, double pad = 16.5, double gap = 9, List<double>? ys, bool bold = false}) => [
   FRect(l, t, r - l, b - t, width: 1.3),
-  for (final (i, o) in opts.indexed) ...nOpt(r - pad, ys?[i] ?? t + (b - t) * (i + 0.65) / (opts.length + 0.3), o, 'taxKind', d: d, size: size, gap: gap),
+  for (final (i, o) in opts.indexed) ...nOpt(r - pad, ys?[i] ?? t + (b - t) * (i + 0.65) / (opts.length + 0.3), o, 'taxKind', d: d, size: size, gap: gap, b: bold),
 ];
 
 /// توقيع: الصفة ثم سطر نقط يوقَّع عليه.

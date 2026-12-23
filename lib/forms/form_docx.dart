@@ -838,7 +838,7 @@ class _W {
           final es = fit(e.empty, m.d(e.emptySize ?? e.size), cw);
           xml = dotted
               ? dotPar(e.empty.isEmpty ? '' : run(e.empty, es), cw, sz * 1.0, line: math.max(sz, n.vs) * 1.35, sizePt: es, before: before)
-              : par(run(e.empty, es), line: math.max(sz, n.vs) * 1.35, sizePt: es, exact: true, before: before, bdr: bdr);
+              : par(run(e.empty, es, bold: tableDef && e.kind == FKind.date && !e.own && n.vb), line: math.max(sz, n.vs) * 1.35, sizePt: es, exact: true, before: before, bdr: bdr);
           h = math.max(sz, n.vs) * 1.35;
         } else if (dotted && n.dotYs.length > 1) {
           // سطور نقط كالنموذج: النص يلتف عليها، وكل سطر يُكمل بالنقط حتى نهايته
