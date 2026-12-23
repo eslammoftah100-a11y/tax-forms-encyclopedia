@@ -7,7 +7,12 @@ import '../logic/trial.dart';
 import '../ui/look.dart';
 import '../ui/widgets.dart';
 import 'about.dart';
+import 'backup.dart';
 import 'form_page.dart';
+import 'guide.dart';
+import 'intro.dart';
+import 'trash.dart';
+import 'updates.dart';
 
 class MoreTab extends StatelessWidget {
   const MoreTab({super.key});
@@ -22,10 +27,7 @@ class MoreTab extends StatelessWidget {
             ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-                  child: Text('شكل التطبيق', style: tx(14.5, w: w6)),
-                ),
+                const _Title('المظهر', top: 14),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
                   child: Row(
@@ -41,23 +43,35 @@ class MoreTab extends StatelessWidget {
                   ),
                 ),
                 const Divider(height: 1, color: kLine),
-                RowTile(
-                  icon: Icons.gavel_rounded,
-                  title: 'قانون إنهاء المنازعات',
-                  sub: 'رقم ${s.lawNo} لسنة ${s.lawYear}، ويُطبع في طلب إنهاء المنازعة',
-                  onTap: () => push(context, const LawScreen()),
-                ),
+                RowTile(icon: Icons.format_size_rounded, title: 'حجم الخط', value: AppStore.fontNames[s.fontStep], onTap: () => push(context, const FontScreen())),
+                const _Title('النماذج'),
+                RowTile(icon: Icons.gavel_rounded, title: 'قانون إنهاء المنازعات', value: '${s.lawNo} لسنة ${s.lawYear}', onTap: () => push(context, const LawScreen())),
                 RowTile(
                   icon: Icons.playlist_add_rounded,
                   title: 'نماذج الربط المطعون عليها',
-                  sub: s.extraFormTypes.isEmpty ? 'أضف نموذجاً لقائمة صحيفة الطعن' : 'أضفت: ${s.extraFormTypes.join('، ')}',
+                  value: s.extraFormTypes.isEmpty ? '' : 'أضفت ${s.extraFormTypes.length}',
                   onTap: () => push(context, const FormTypesScreen()),
                 ),
                 if (kTrial) const _TrialRows(),
-                RowTile(icon: Icons.favorite_border_rounded, title: 'عن الموسوعة', sub: 'الإهداء، والدعم الفني والتواصل', onTap: () => push(context, const AboutScreen())),
+                const _Title('محفوظاتك'),
+                RowTile(icon: Icons.save_alt_rounded, title: 'النسخة الاحتياطية', onTap: () => push(context, const BackupScreen())),
+                RowTile(icon: Icons.delete_outline_rounded, title: 'سلة المهملات', value: s.trash.isEmpty ? 'فارغة' : '${s.trash.length}', onTap: () => push(context, const TrashScreen())),
+                const _Title('المساعدة والتعريف'),
+                RowTile(icon: Icons.menu_book_rounded, title: 'دليل المستخدم', onTap: () => push(context, const GuideScreen())),
+                RowTile(
+                  icon: Icons.swipe_rounded,
+                  title: 'التعريف بالتطبيق',
+                  onTap: () => push(context, Builder(builder: (c) => IntroScreen(onDone: () => Navigator.of(c).pop()))),
+                ),
+                RowTile(icon: Icons.new_releases_outlined, title: 'ما الجديد', onTap: () => push(context, const ReleasesScreen())),
+                RowTile(icon: Icons.favorite_border_rounded, title: 'عن الموسوعة', value: 'الإهداء', onTap: () => push(context, const AboutScreen())),
+                RowTile(icon: Icons.system_update_rounded, title: 'عن التطبيق والتحديثات', value: 'الإصدار $appVersion', onTap: () => push(context, const UpdatesScreen())),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: Text('كل ما تكتبه وتحفظه يبقى على جهازك فقط، والتطبيق يعمل بلا إنترنت. حذف التطبيق يحذف المحفوظات معه.', style: tx(12.5, c: kMut, h: 1.7)),
+                  child: Text(
+                    'كل ما تكتبه وتحفظه يبقى على جهازك فقط. الإنترنت للبحث عن تحديث وتنزيله، والتطبيق يعمل كاملاً بدونه. حذف التطبيق يحذف المحفوظات معه، فاحتفظ بنسخة احتياطية.',
+                    style: tx(12.5, c: kMut, h: 1.7),
+                  ),
                 ),
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 20, 20, 0),
@@ -68,6 +82,57 @@ class MoreTab extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _Title extends StatelessWidget {
+  const _Title(this.t, {this.top = 22});
+  final String t;
+  final double top;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(20, top, 20, 10),
+    child: Text(
+      t,
+      style: tx(14.5, w: w6, c: kBlue),
+    ),
+  );
+}
+
+/// حجم الخط: أربع درجات لكل نصوص التطبيق. لا يغير شكل النماذج المطبوعة.
+class FontScreen extends StatelessWidget {
+  const FontScreen({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<AppStore>();
+    return Scaffold(
+      body: Column(
+        children: [
+          PageHead('حجم الخط', sub: AppStore.fontNames[s.fontStep]),
+          Expanded(
+            child: Mid(
+              ListView(
+                padding: const EdgeInsets.only(bottom: 24),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 14),
+                    child: Text('اختر الأنسب لعينك. يتغير كلام التطبيق فقط، وتبقى النماذج المطبوعة كما هي.', style: tx(13, c: kMut, h: 1.7)),
+                  ),
+                  for (final (i, n) in AppStore.fontNames.indexed)
+                    RowTile(
+                      icon: Icons.format_size_rounded,
+                      title: n,
+                      sub: i == 0 ? 'الحجم الأصلي' : 'أكبر بنحو ${((AppStore.fontScales[i] - 1) * 100).round()}%',
+                      trailing: Icon(i == s.fontStep ? Icons.check_circle_rounded : Icons.circle_outlined, color: i == s.fontStep ? kGreen : kDots, size: 23),
+                      onTap: () => s.setSetting('font', i),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -87,7 +152,7 @@ class _TrialRows extends StatelessWidget {
           onTap: () async {
             final l = trialForms((d) => defOf(s, d), DateTime.now());
             await s.saveForms(l);
-            if (context.mounted) toast(context, 'أُضيف ${countOf(l.length)} إلى المحفوظات');
+            if (context.mounted) toast(context, 'تم إضافة ${countOf(l.length)} إلى المحفوظات');
           },
         ),
         if (n > 0)
@@ -99,6 +164,7 @@ class _TrialRows extends StatelessWidget {
             onTap: () async {
               if (!await confirm(context, 'حذف نماذج التجربة؟', 'تُحذف النماذج المملوءة ببيانات وهمية وحدها، وتبقى نماذجك.', 'حذف', danger: true)) return;
               await s.deleteFormsWhere(isTrialForm);
+              if (context.mounted) toast(context, 'تم حذف نماذج التجربة');
             },
           ),
       ],
@@ -200,15 +266,27 @@ class _LawScreenState extends State<LawScreen> {
   void dispose() {
     _no.dispose();
     _year.dispose();
+    _fn.dispose();
+    _fy.dispose();
     super.dispose();
   }
 
+  final _fn = FocusNode(), _fy = FocusNode();
+  String? _eNo, _eYear;
+
   Future<void> _save() async {
-    if (_no.text.isEmpty || _year.text.length != 4) return toast(context, 'اكتب رقم القانون، وسنته من 4 أرقام');
+    setState(() {
+      _eNo = _no.text.isEmpty ? 'اكتب رقم القانون' : null;
+      _eYear = _year.text.length != 4 ? 'السنة 4 أرقام، مثل 2026' : null;
+    });
+    if (_eNo != null) return _fn.requestFocus();
+    if (_eYear != null) return _fy.requestFocus();
     final nav = Navigator.of(context);
     await _s.setSetting('lawNo', _no.text);
     await _s.setSetting('lawYear', _year.text);
-    if (mounted) nav.pop();
+    if (!mounted) return;
+    toast(context, 'تم الحفظ');
+    nav.pop();
   }
 
   @override
@@ -222,8 +300,8 @@ class _LawScreenState extends State<LawScreen> {
             ListView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
               children: [
-                LineField(label: 'رقم القانون', controller: _no, limit: 4, rule: const FInputRule(digits: true)),
-                LineField(label: 'سنة القانون', controller: _year, limit: 4, rule: const FInputRule(digits: true), next: false),
+                LineField(label: 'رقم القانون', controller: _no, focusNode: _fn, error: _eNo, limit: 4, rule: const FInputRule(digits: true)),
+                LineField(label: 'سنة القانون', controller: _year, focusNode: _fy, error: _eYear, limit: 4, rule: const FInputRule(digits: true), next: false),
                 Text('لو صدر قانون تجديد جديد، غيّر رقمه وسنته هنا فيُطبع بهما الطلب مباشرة.', style: tx(12.8, c: kMut, h: 1.6)),
               ],
             ),
@@ -247,7 +325,10 @@ class FormTypesScreen extends StatelessWidget {
             icon: Icons.add_rounded,
             onTap: () async {
               final t = await askText(context, 'نموذج ربط جديد', label: 'رقم النموذج واسمه');
-              if (t != null && !extra.contains(t) && !kAppealFormTypes.contains(t)) await s.setSetting('formTypes', [...extra, t]);
+              if (t != null && !extra.contains(t) && !kAppealFormTypes.contains(t)) {
+                await s.setSetting('formTypes', [...extra, t]);
+                if (context.mounted) toast(context, 'تم إضافة النموذج');
+              }
             },
           ),
         ),

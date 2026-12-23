@@ -49,6 +49,21 @@ class FormSession {
   final FValues values;
   final Map<String, int> limits;
 
+  /// سبب الخطأ في خانة مكتوبة، أو null. الخانة الفارغة ليست خطأ: تُطبع نقطاً كالأصل.
+  String? problem(FInput i) {
+    final t = fv(values, i.key).trim();
+    if (t.isEmpty || !isTypedKind(i.kind)) return null;
+    if (i.kind == FKind.dayMonth) {
+      final m = RegExp(r'^(\d{1,2})/(\d{1,2})$').firstMatch(t), d = int.tryParse(m?[1] ?? '') ?? 0, mo = int.tryParse(m?[2] ?? '') ?? 0;
+      return d < 1 || d > 31 || mo < 1 || mo > 12 ? 'اكتب اليوم ثم الشهر، مثل 1/7' : null;
+    }
+    final n = inputRule(i).fixedMax;
+    if (n == null || t.length == n) return null;
+    if (n == 9) return 'رقم التسجيل 9 أرقام، والمكتوب ${t.length}';
+    if (n == 14) return 'الرقم القومي 14 رقماً، والمكتوب ${t.length}';
+    return i.kind == FKind.year ? 'السنة 4 أرقام، مثل 2020' : null;
+  }
+
   List<(String, List<FInput>)> get sections => screenSections(def, values);
 
   /// أنواع الجهات التي لها خانات في هذا النموذج.

@@ -1,19 +1,38 @@
 /// عناصر الواجهة المشتركة.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../forms/forms.dart';
+import '../logic/search.dart';
+import '../services/speech.dart';
 import 'look.dart';
 
 Future<T?> push<T>(BuildContext c, Widget w) => Navigator.of(c).push<T>(MaterialPageRoute(builder: (_) => w));
 
+/// رسالة قصيرة. ما يبدأ بـ«تم» تسبقه علامة ✓.
 void toast(BuildContext c, String t) {
   final m = ScaffoldMessenger.of(c);
   m
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 3)));
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 3),
+        content: Row(
+          children: [
+            if (t.startsWith('تم '))
+              const Padding(
+                padding: EdgeInsetsDirectional.only(end: 9),
+                child: Icon(Icons.check_circle_rounded, color: kGreen, size: 21),
+              ),
+            Expanded(child: Text(t)),
+          ],
+        ),
+      ),
+    );
 }
 
 String countOf(int n) => n == 0 ? 'لا نماذج' : (n == 1 ? 'نموذج واحد' : (n == 2 ? 'نموذجان' : (n <= 10 ? '$n نماذج' : '$n نموذجاً')));
@@ -69,16 +88,8 @@ class PageHead extends StatelessWidget {
                         Text(
                           title,
                           style: tx(back ? 16 : 20, w: w7, c: back ? l.headInk : l.headTitle, h: 1.35),
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                         ),
-                      if (sub.isNotEmpty)
-                        Text(
-                          sub,
-                          style: tx(12, c: l.headMut),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      if (sub.isNotEmpty) Text(sub, style: tx(12, c: l.headMut)),
                     ],
                   ),
                 ),
@@ -93,7 +104,8 @@ class PageHead extends StatelessWidget {
   }
 }
 
-class MainBtn extends StatelessWidget {
+/// زر أساسي. ضغطة ثانية قبل انتهاء الأولى لا تفعل شيئاً، فلا يتكرر الحفظ.
+class MainBtn extends StatefulWidget {
   const MainBtn(this.label, {super.key, required this.onTap, this.icon, this.outline = false, this.color = kBlue});
   final String label;
   final VoidCallback? onTap;
@@ -101,7 +113,26 @@ class MainBtn extends StatelessWidget {
   final bool outline;
   final Color color;
   @override
+  State<MainBtn> createState() => _MainBtnState();
+}
+
+class _MainBtnState extends State<MainBtn> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      final r = (widget.onTap as dynamic)();
+      if (r is Future) await r;
+    } finally {
+      _busy = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final MainBtn(:label, :onTap, :icon, :outline, :color) = widget;
     final fg = outline ? color : Colors.white;
     return SizedBox(
       height: 50,
@@ -113,7 +144,7 @@ class MainBtn extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
+          onTap: onTap == null ? null : _run,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Row(
@@ -230,12 +261,16 @@ class LineField extends StatefulWidget {
     this.error,
     this.focusNode,
     this.next = true,
+    this.mic = true,
+    this.echo,
   });
   final String label, hint;
   final TextEditingController controller;
   final int? limit;
   final FInputRule rule;
   final bool long, next;
+  final String Function(String)? echo; // سطر يُحسب من المكتوب (المبلغ بالحروف)، ويظهر بعد مغادرة الخانة فقط
+  final bool mic; // زر الكتابة بالصوت في خانات الكلام، وليس الأرقام
   final String? error;
   final FocusNode? focusNode;
   @override
@@ -254,6 +289,9 @@ class _LineFieldState extends State<LineField> {
 
   @override
   void dispose() {
+    // بعد الإطار: التنبيه أثناء التفكيك ممنوع
+    final me = this;
+    scheduleMicrotask(() => Speech.instance.stop(me));
     _f.removeListener(_re);
     if (widget.focusNode == null) _f.dispose();
     super.dispose();
@@ -287,37 +325,69 @@ class _LineFieldState extends State<LineField> {
                 ),
             ],
           ),
-          TextField(
-            controller: widget.controller,
-            focusNode: _f,
-            style: tx(16, w: w5),
-            minLines: widget.long ? 3 : 1,
-            maxLines: widget.long ? null : 1,
-            maxLength: short ? lim : null,
-            keyboardType: r.digits
-                ? (r.decimal || r.extra.isNotEmpty ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.number)
-                : (widget.long ? TextInputType.multiline : TextInputType.text),
-            textInputAction: widget.long ? TextInputAction.newline : (widget.next ? TextInputAction.next : TextInputAction.done),
-            inputFormatters: [if (r.digits) DigitsFormatter(decimal: r.decimal, extra: r.extra)],
-            textAlign: TextAlign.right,
-            textDirection: r.digits ? TextDirection.ltr : TextDirection.rtl,
-            // بيانات الممولين لا تتعلمها لوحة المفاتيح ولا تقترحها في نموذج آخر
-            enableIMEPersonalizedLearning: false,
-            autofillHints: null,
-            decoration: InputDecoration(
-              isDense: true,
-              border: InputBorder.none,
-              counterText: '',
-              contentPadding: const EdgeInsets.symmetric(vertical: 7),
-              hintText: widget.hint.isEmpty ? null : widget.hint,
-              hintStyle: tx(13, c: kDots),
-              hintTextDirection: TextDirection.rtl,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                // قبل الكتابة لا تمسك الخانة حركة الإصبع، فيقلب السحب القسم حتى لو بدأ من فوقها
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: on ? null : _f.requestFocus,
+                  child: IgnorePointer(
+                    ignoring: !on,
+                    child: TextField(
+                      controller: widget.controller,
+                      focusNode: _f,
+                      style: tx(16, w: w5),
+                      minLines: widget.long ? 3 : 1,
+                      maxLines: widget.long || !r.digits ? null : 1, // الكلام الطويل يظهر كاملاً ولو على سطرين
+                      maxLength: short ? lim : null,
+                      keyboardType: r.digits
+                          ? (r.decimal || r.extra.isNotEmpty ? const TextInputType.numberWithOptions(decimal: true) : TextInputType.number)
+                          : (widget.long ? TextInputType.multiline : TextInputType.text),
+                      textInputAction: widget.long ? TextInputAction.newline : (widget.next ? TextInputAction.next : TextInputAction.done),
+                      inputFormatters: [if (r.digits) DigitsFormatter(decimal: r.decimal, extra: r.extra) else if (!widget.long) FilteringTextInputFormatter.singleLineFormatter],
+                      textAlign: TextAlign.right,
+                      textDirection: r.digits ? TextDirection.ltr : TextDirection.rtl,
+                      // بيانات الممولين لا تتعلمها لوحة المفاتيح ولا تقترحها في نموذج آخر
+                      enableIMEPersonalizedLearning: false,
+                      autofillHints: null,
+                      decoration: InputDecoration(
+                        isDense: true,
+                        border: InputBorder.none,
+                        counterText: '',
+                        contentPadding: const EdgeInsets.symmetric(vertical: 7),
+                        hintText: widget.hint.isEmpty ? null : widget.hint,
+                        hintStyle: tx(13, c: kDots),
+                        hintTextDirection: TextDirection.rtl,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (widget.mic && !r.digits) MicButton(owner: this, controller: widget.controller),
+            ],
           ),
           SizedBox(
             height: 3,
             child: CustomPaint(painter: DotLine(widget.error != null ? kRed : (on ? kBlue : kDots), solid: on || widget.error != null)),
           ),
+          if (widget.echo != null && !on)
+            ValueListenableBuilder(
+              valueListenable: widget.controller,
+              builder: (_, v, _) {
+                final t = widget.echo!(v.text);
+                return t.isEmpty
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Text(
+                          t,
+                          style: tx(12.8, w: w5, c: kGreenInk, h: 1.6),
+                        ),
+                      );
+              },
+            ),
           if (widget.error != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -327,6 +397,59 @@ class _LineFieldState extends State<LineField> {
       ),
     );
   }
+}
+
+/// زر الكتابة بالصوت: يضيف الكلام بعد المكتوب. أثناء الاستماع أحمر وحوله موجة تكبر مع الصوت.
+class MicButton extends StatelessWidget {
+  const MicButton({super.key, required this.owner, required this.controller});
+  final Object owner;
+  final TextEditingController controller;
+
+  Future<void> _tap(BuildContext context) async {
+    final base = controller.text, gap = base.isEmpty || base.endsWith(' ') || base.endsWith('\n') ? '' : ' ';
+    final err = await Speech.instance.toggle(owner, (t) {
+      if (t.isEmpty || !context.mounted) return;
+      controller.text = '$base$gap$t';
+      controller.selection = TextSelection.collapsed(offset: controller.text.length);
+    });
+    if (err != null && context.mounted) toast(context, err);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: Speech.instance,
+    builder: (context, _) {
+      final live = Speech.instance.isListening(owner);
+      return Semantics(
+        button: true,
+        label: live ? 'إيقاف الاستماع' : 'الكتابة بالصوت',
+        child: InkResponse(
+          onTap: () => _tap(context),
+          radius: 24,
+          child: SizedBox(
+            width: 42,
+            height: 38,
+            child: ValueListenableBuilder(
+              valueListenable: Speech.instance.level,
+              builder: (_, lv, _) => Center(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 120),
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    color: live ? kRed : Colors.transparent,
+                    shape: BoxShape.circle,
+                    boxShadow: live ? [BoxShadow(color: const Color(0x44B3261E), spreadRadius: 3 + 7 * lv)] : const [],
+                  ),
+                  child: Icon(Icons.mic_none_rounded, size: 21, color: live ? Colors.white : kBlue),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// خانة اختيار (قائمة أو تاريخ).
@@ -374,8 +497,10 @@ class PickField extends StatelessWidget {
 }
 
 /// ورقة سفلية بعنوان.
-Future<T?> sheet<T>(BuildContext c, String title, Widget Function(BuildContext) body) => showModalBottomSheet<T>(
+Future<T?> sheet<T>(BuildContext c, String title, Widget Function(BuildContext) body, {String sub = '', bool dismissible = true}) => showModalBottomSheet<T>(
   context: c,
+  isDismissible: dismissible,
+  enableDrag: dismissible,
   isScrollControlled: true,
   useSafeArea: true,
   backgroundColor: Colors.white,
@@ -391,6 +516,7 @@ Future<T?> sheet<T>(BuildContext c, String title, Widget Function(BuildContext) 
           title,
           style: tx(16, w: w7, c: kBlue),
         ),
+        if (sub.isNotEmpty) Text(sub, style: tx(12.5, c: kMut)),
         const SizedBox(height: 8),
         Flexible(child: SingleChildScrollView(child: body(c))),
       ],
@@ -574,15 +700,28 @@ class EmptyNote extends StatelessWidget {
 
 /// سطر في قائمة: أيقونة، عنوان، وسطر تحته.
 class RowTile extends StatelessWidget {
-  const RowTile({super.key, required this.icon, required this.title, this.sub = '', this.name = '', this.onTap, this.trailing, this.iconColor = kBlue, this.dim = false, this.maxLines = 2});
+  const RowTile({
+    super.key,
+    required this.icon,
+    required this.title,
+    this.sub = '',
+    this.name = '',
+    this.onTap,
+    this.trailing,
+    this.iconColor = kBlue,
+    this.dim = false,
+    this.hit = '',
+    this.value = '',
+  });
   final IconData icon;
   final String title, sub;
-  final String name; // سطر واحد بين العنوان و[sub]، يُختصر إن طال
+  final String name; // بين العنوان و[sub]، كاملاً ولو على أكثر من سطر
+  final String hit; // كلمات البحث، تُبرز في النص
+  final String value; // قيمة قصيرة في آخر السطر
   final VoidCallback? onTap;
   final Widget? trailing;
   final Color iconColor;
   final bool dim;
-  final int maxLines;
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
@@ -600,33 +739,76 @@ class RowTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: tx(14.2, w: w5, c: dim ? kMut : kInk),
-                  maxLines: maxLines,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (name.isNotEmpty)
-                  Text(
-                    name,
-                    style: tx(12.4, c: kInk),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                if (sub.isNotEmpty)
-                  Text(
-                    sub,
-                    style: tx(12, c: kMut),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                HitText(title, hit, tx(14.2, w: w5, c: dim ? kMut : kInk)),
+                if (name.isNotEmpty) HitText(name, hit, tx(12.4, c: kInk)),
+                if (sub.isNotEmpty) HitText(sub, hit, tx(12, c: kMut)),
               ],
             ),
           ),
+          if (value.isNotEmpty)
+            Container(
+              constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.34),
+              padding: const EdgeInsetsDirectional.only(start: 8),
+              child: Text(
+                value,
+                style: tx(12, c: kMut),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           if (trailing != null) ...[const SizedBox(width: 8), trailing!] else if (onTap != null) const Icon(Icons.chevron_right_rounded, color: kDots, size: 22),
         ],
       ),
     ),
+  );
+}
+
+/// نص يُبرز فيه المطابق للبحث.
+class HitText extends StatelessWidget {
+  const HitText(this.text, this.query, this.style, {super.key});
+  final String text, query;
+  final TextStyle style;
+  @override
+  Widget build(BuildContext context) {
+    final r = query.trim().isEmpty ? const <(int, int)>[] : hitRanges(text, query);
+    if (r.isEmpty) return Text(text, style: style);
+    var at = 0;
+    return Text.rich(
+      TextSpan(
+        children: [
+          for (final (a, b) in r) ...[
+            TextSpan(text: text.substring(at, a)),
+            TextSpan(
+              text: text.substring(a, at = b),
+              style: const TextStyle(backgroundColor: Color(0xFFCDF2D8), color: kInk, fontWeight: w7),
+            ),
+          ],
+          TextSpan(text: text.substring(at)),
+        ],
+      ),
+      style: style,
+    );
+  }
+}
+
+/// زر «خيارات» (⋮) في الرأس للإجراءات الثانوية.
+class OptionsBtn extends StatelessWidget {
+  const OptionsBtn(this.items, {super.key});
+  final List<(IconData, String, bool danger, VoidCallback)> items;
+  @override
+  Widget build(BuildContext context) => IconButton(
+    icon: Icon(Icons.more_vert_rounded, color: Look.of(context).headInk),
+    tooltip: 'خيارات',
+    onPressed: () async {
+      final run = await sheet<VoidCallback>(
+        context,
+        'خيارات',
+        (c) => Column(
+          children: [for (final (ic, t, danger, f) in items) RowTile(icon: ic, title: t, iconColor: danger ? kRed : kBlue, trailing: const SizedBox.shrink(), onTap: () => Navigator.pop(c, f))],
+        ),
+      );
+      run?.call();
+    },
   );
 }
 

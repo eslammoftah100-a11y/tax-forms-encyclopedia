@@ -13,34 +13,36 @@ import 'preview.dart';
 
 /// سطر نموذج محفوظ: اسمه، وتحته ما يميزه عن غيره: الممول والفترة وتاريخ آخر حفظ.
 class SavedRow extends StatelessWidget {
-  const SavedRow(this.f, {super.key});
+  const SavedRow(this.f, {super.key, this.hit = ''});
   final SavedForm f;
+  final String hit;
   @override
   Widget build(BuildContext context) => RowTile(
     icon: Icons.task_outlined,
+    hit: hit,
     title: f.title,
     name: f.taxpayer,
-    sub: [if (savedPeriod(f.values) case final p when p.isNotEmpty) 'الفترة $p', dmy(f.updatedAt)].join('، '),
+    sub: [if (hit.trim().isNotEmpty && f.regNo.isNotEmpty) f.regNo, if (savedPeriod(f.values) case final p when p.isNotEmpty) 'الفترة $p', dmy(f.updatedAt)].join('، '),
     onTap: () => push(context, SavedScreen(f.id)),
   );
 }
 
 /// المحفوظات: تبويب «الكل» ثم تبويب لكل نوع محفوظ، والتنقل بينها بالضغط أو بالسحب يميناً ويساراً.
 class SavedTab extends StatefulWidget {
-  const SavedTab({super.key});
+  const SavedTab({super.key, required this.query});
+  final TextEditingController query;
   @override
   State<SavedTab> createState() => _SavedTabState();
 }
 
 class _SavedTabState extends State<SavedTab> with TickerProviderStateMixin {
-  final _q = TextEditingController();
+  TextEditingController get _q => widget.query;
   TabController? _tabs;
   List<CatalogItem> _kinds = const [];
 
   @override
   void dispose() {
     _tabs?.dispose();
-    _q.dispose();
     super.dispose();
   }
 
@@ -122,12 +124,12 @@ class _SavedTabState extends State<SavedTab> with TickerProviderStateMixin {
               return TabBarView(
                 controller: _tabs,
                 children: [
-                  _SavedList(l),
+                  _SavedList(l, q.text),
                   for (final c in _kinds)
                     _SavedList([
                       for (final f in l)
                         if (f.formId == c.def!.id) f,
-                    ]),
+                    ], q.text),
                 ],
               );
             },
@@ -139,12 +141,19 @@ class _SavedTabState extends State<SavedTab> with TickerProviderStateMixin {
 }
 
 class _SavedList extends StatelessWidget {
-  const _SavedList(this.l);
+  const _SavedList(this.l, this.hit);
   final List<SavedForm> l;
+  final String hit;
   @override
   Widget build(BuildContext context) => l.isEmpty
       ? ListView(padding: EdgeInsets.zero, children: const [EmptyNote(Icons.search_off_rounded, 'لا توجد نتائج', 'جرّب جزءاً آخر من الاسم أو الرقم.')])
-      : Mid(ListView.builder(padding: const EdgeInsets.only(bottom: 20), itemCount: l.length, itemBuilder: (_, i) => SavedRow(l[i])));
+      : Mid(
+          ListView.builder(
+            padding: const EdgeInsets.only(bottom: 20),
+            itemCount: l.length,
+            itemBuilder: (_, i) => SavedRow(l[i], hit: hit),
+          ),
+        );
 }
 
 /// نموذج محفوظ: صورته، ثم التعديل والإخراج والحذف.
@@ -160,15 +169,41 @@ class SavedScreen extends StatelessWidget {
       return const Scaffold(body: Column(children: [PageHead('المحفوظات'), EmptyNote(Icons.description_outlined, 'هذا النموذج لم يعد محفوظاً', 'ارجع إلى المحفوظات لاختيار غيره.')]));
     }
     final def = defOf(s, item.def!);
+    Future<void> delete() async {
+      if (!await confirm(context, 'حذف النموذج؟', 'سيُنقل «${f.title}»${f.taxpayer.isEmpty ? '' : ' الخاص بـ«${f.taxpayer}»'} إلى سلة المهملات، ويمكنك استرجاعه خلال 30 يوماً.', 'حذف', danger: true))
+        return;
+      if (!context.mounted) return;
+      final nav = Navigator.of(context);
+      toast(context, 'تم نقل النموذج إلى سلة المهملات');
+      nav.pop();
+      await s.deleteForm(f.id);
+    }
+
     return Scaffold(
       bottomNavigationBar: BottomBar([
         Expanded(
+          child: MainBtn(
+            'تعديل',
+            icon: Icons.edit_outlined,
+            outline: true,
+            onTap: () => startFill(context, def, edit: f),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 2,
           child: MainBtn('عرض ومشاركة وطباعة', icon: Icons.ios_share_rounded, onTap: () => showPreview(context, def, f.values, f.title)),
         ),
       ]),
       body: Column(
         children: [
-          PageHead(f.title, sub: f.taxpayer),
+          PageHead(
+            f.title,
+            sub: f.taxpayer,
+            actions: [
+              OptionsBtn([(Icons.delete_outline_rounded, 'حذف من المحفوظات', true, delete)]),
+            ],
+          ),
           Expanded(
             child: Mid(
               ListView(
@@ -178,25 +213,12 @@ class SavedScreen extends StatelessWidget {
                     color: kWash,
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     child: Center(
-                      child: FormThumb(def: def, values: f.values, width: 230, onTap: () => showPreview(context, def, f.values, f.title)),
+                      child: FormThumb(def: def, values: f.values, width: 270, onTap: () => showPreview(context, def, f.values, f.title)),
                     ),
                   ),
-                  RowTile(
-                    icon: Icons.edit_outlined,
-                    title: 'تعديل البيانات',
-                    sub: 'آخر حفظ ${dmy(f.updatedAt)}',
-                    onTap: () => startFill(context, def, edit: f),
-                  ),
-                  RowTile(
-                    icon: Icons.delete_outline_rounded,
-                    iconColor: kRed,
-                    title: 'حذف من المحفوظات',
-                    onTap: () async {
-                      if (!await confirm(context, 'حذف النموذج؟', 'سيُحذف «${f.title}»${f.taxpayer.isEmpty ? '' : ' الخاص بـ«${f.taxpayer}»'} من جهازك نهائياً.', 'حذف', danger: true)) return;
-                      if (!context.mounted) return;
-                      Navigator.of(context).pop();
-                      await s.deleteForm(f.id);
-                    },
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                    child: Text([if (savedPeriod(f.values) case final p when p.isNotEmpty) 'الفترة $p', 'آخر حفظ ${dmy(f.updatedAt)}'].join('، '), style: tx(13, c: kMut)),
                   ),
                 ],
               ),

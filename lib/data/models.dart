@@ -41,6 +41,22 @@ Map<String, dynamic> _fixed(Map<String, dynamic> v) {
   return v;
 }
 
+/// نموذج أو جهة في سلة المهملات: تُسترجع كما كانت، أو تُحذف نهائياً بعد [kTrashDays] يوماً.
+class TrashItem {
+  TrashItem({required this.isForm, required this.data, required this.at});
+  final bool isForm;
+  final Map<String, dynamic> data;
+  final DateTime at;
+  String get id => _s(data['id']);
+  String get title => isForm ? _s(data['title']) : _s((data['data'] as Map?)?['name']);
+  String get sub => isForm ? _s((data['values'] as Map?)?['taxpayer']) : 'جهة';
+  int daysLeft(DateTime now) => (kTrashDays - now.difference(at).inDays).clamp(0, kTrashDays);
+  Map<String, dynamic> toMap() => {'form': isForm, 'data': data, 'at': at.toIso8601String()};
+  factory TrashItem.fromMap(Map<String, dynamic> m) => TrashItem(isForm: m['form'] != false, data: Map<String, dynamic>.from(m['data'] as Map? ?? {}), at: _d(m['at']));
+}
+
+const kTrashDays = 30;
+
 class SavedForm {
   SavedForm({required this.id, required this.formId, required this.title, required this.values, required this.createdAt, required this.updatedAt});
   final String id, formId, title;

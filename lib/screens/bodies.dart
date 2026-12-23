@@ -70,9 +70,11 @@ class _BodyEditState extends State<BodyEdit> {
   late final _c = {for (final (k, _) in widget.kind.fields) k: TextEditingController(text: widget.edit?.data[k] ?? '')};
   late bool _auto = widget.edit?.auto ?? true;
   String? _err;
+  final _name = FocusNode();
 
   @override
   void dispose() {
+    _name.dispose();
     for (final c in _c.values) {
       c.dispose();
     }
@@ -84,11 +86,16 @@ class _BodyEditState extends State<BodyEdit> {
       for (final e in _c.entries)
         if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
     };
-    if (!data.containsKey('name')) return setState(() => _err = 'اكتب الاسم أولاً');
+    if (!data.containsKey('name')) {
+      setState(() => _err = 'اكتب الاسم أولاً');
+      return _name.requestFocus();
+    }
     final b = Body(id: widget.edit?.id ?? AppStore.newId(), kind: widget.kind, data: data, auto: _auto);
     final nav = Navigator.of(context);
     await context.read<AppStore>().saveBody(b);
-    if (mounted) nav.pop(b);
+    if (!mounted) return;
+    toast(context, 'تم حفظ الجهة');
+    nav.pop(b);
   }
 
   @override
@@ -109,6 +116,7 @@ class _BodyEditState extends State<BodyEdit> {
                       label: l,
                       controller: _c[k]!,
                       error: k == 'name' ? _err : null,
+                      focusNode: k == 'name' ? _name : null,
                       limit: switch (k) {
                         'nationalId' => 14,
                         'phone' => 11,
@@ -136,9 +144,11 @@ class _BodyEditState extends State<BodyEdit> {
                           style: tx(13.5, w: w6, c: kRed),
                         ),
                         onPressed: () async {
-                          if (!await confirm(context, 'حذف الجهة؟', 'ستُحذف «${widget.edit!.name}» من جهاتك. النماذج المحفوظة لا تتغير.', 'حذف', danger: true)) return;
+                          if (!await confirm(context, 'حذف الجهة؟', 'ستُنقل «${widget.edit!.name}» إلى سلة المهملات، ويمكنك استرجاعها خلال 30 يوماً. النماذج المحفوظة لا تتغير.', 'حذف', danger: true))
+                            return;
                           if (!context.mounted) return;
                           final s = context.read<AppStore>();
+                          toast(context, 'تم نقل الجهة إلى سلة المهملات');
                           Navigator.of(context).pop();
                           await s.deleteBody(widget.edit!.id);
                         },
