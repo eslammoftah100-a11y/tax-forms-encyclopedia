@@ -117,6 +117,7 @@ class _W {
     double before = 0,
     String bdr = '',
     String tabs = '',
+    bool keepNext = false,
   }) {
     final bf = before > 0.3 ? _tw(before) : 0;
     // الحد السفلي للفقرة يضيف سُمكه لارتفاعها؛ يُخصم من السطر ليبقى الارتفاع كما في PDF
@@ -125,7 +126,7 @@ class _W {
         ? '<w:spacing w:before="$bf" w:after="0" w:line="${_tw(line)}" w:lineRule="${exact ? 'exact' : 'atLeast'}"/>'
         : '<w:spacing w:before="$bf" w:after="0" w:line="240" w:lineRule="auto"/>';
     final hs = (sizePt * 2).round().clamp(2, 400);
-    return '<w:p><w:pPr>$bdr$tabs${bidi ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}$sp$pPrExtra<w:jc w:val="$jc"/>'
+    return '<w:p><w:pPr>${keepNext ? '<w:keepNext/>' : ''}$bdr$tabs${bidi ? '<w:bidi/>' : '<w:bidi w:val="0"/>'}$sp$pPrExtra<w:jc w:val="$jc"/>'
         '<w:rPr><w:sz w:val="$hs"/><w:szCs w:val="$hs"/></w:rPr></w:pPr>$runs</w:p>';
   }
 
@@ -266,7 +267,7 @@ class _W {
           final (xr, xl) = formFieldSpan(def, pi, e, els, font: mfont);
           final (vs, vb) = formValueStyle(def, pi, e, els, font: mfont);
           nodes.add(
-            _N(_K.field, xl, xr, m.y(e.y), m.y(e.y) + math.max(h(e.size), vs * 1.35) * math.max(1, e.lines), e)
+            _N(_K.field, xl, xr, m.y(e.y), m.y(e.y) + (e.lineGap > 0 && e.lines > 1 ? m.d(e.lineGap) * e.lines : math.max(h(e.size), vs * 1.35) * math.max(1, e.lines)), e)
               ..vs = vs
               ..vb = vb,
           );
@@ -280,7 +281,7 @@ class _W {
           nodes.add(_N(_K.pill, m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e));
         case FRect():
           boxes.add(_N(null, m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e));
-        case FLineE():
+        case FLineE() when !e.pdfOnly:
           lineEls.add((m.x(e.x1), m.y(e.y1), m.x(e.x2), m.y(e.y2), e.style, e.width));
         case FDots():
           lineEls.add((m.x(e.x1), m.y(e.y), m.x(e.x2), m.y(e.y), FLine.dotted, 0.8));
@@ -724,7 +725,8 @@ class _W {
         final bdr = n.dotted && !dotted ? lineUnder(n.uline) : '';
         final String xml;
         double h;
-        if (v.isEmpty) {
+        // الموسوعة: خانة فارغة على أكثر من سطر نقط تُطبع بكل سطورها (كانت تُطبع بسطر واحد)
+        if (v.isEmpty && !(dotted && n.dotYs.length > 1)) {
           final es = fit(e.empty, m.d(e.emptySize ?? e.size), cw);
           xml = dotted
               ? dotPar(e.empty.isEmpty ? '' : run(e.empty, es), cw, sz * 1.0, line: math.max(sz, n.vs) * 1.35, sizePt: es, before: before)
@@ -735,7 +737,7 @@ class _W {
           final ys = [...n.dotYs]..sort();
           final gap = (ys.last - ys.first) / (ys.length - 1);
           final vs = fit(v, n.vs, cw - 4, lines: ys.length, bold: n.vb);
-          final lines = wrapLines(v, vs, cw - 4, bold: n.vb);
+          final lines = v.isEmpty ? const <String>[] : wrapLines(v, vs, cw - 4, bold: n.vb);
           final out = StringBuffer();
           for (var li = 0; li < ys.length; li++) {
             final t = li < lines.length ? lines[li] : '';
@@ -1040,6 +1042,7 @@ class _W {
           line: sz * 1.45,
           sizePt: sz,
           pPrExtra: ind,
+          keepNext: b.underline, // 1.26: عنوان القسم لا يبقى وحده آخر الصفحة
         ));
       }
     }

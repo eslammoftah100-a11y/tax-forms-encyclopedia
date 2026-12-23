@@ -1,8 +1,9 @@
-/// فهرس الموسوعة: 40 نموذجاً في خمس مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
+/// فهرس الموسوعة: 43 نموذجاً في خمس مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
 library;
 
 import 'forms/eta/appeal.dart';
 import 'forms/eta/appeal_notices.dart';
+import 'forms/eta/cessation.dart';
 import 'forms/eta/clearance.dart';
 import 'forms/eta/data_change.dart';
 import 'forms/eta/dispute.dart';
@@ -50,6 +51,7 @@ final List<CatalogItem> catalog = [
   CatalogItem(_r, '6 تسجيل', 'طلب تعديل بيانات تسجيل', '47', def: formDataChange),
   const CatalogItem(_r, '8/1 تسجيل', 'إخطار برفض طلب التسجيل لحين استيفاء البيانات', '45'),
   const CatalogItem(_r, '10 تسجيل', 'إخطار بالمصادقة أو التسجيل الجبري', '46'),
+  CatalogItem(_r, '25 توقف', 'إخطار بالتوقف عن النشاط', '', def: formCessation),
   // ثانياً: الفحص والربط
   const CatalogItem(_u, '4 فحص', 'إخطار بموعد الفحص المكتبي / الميداني', '62'),
   CatalogItem(_u, '1/4 فحص', 'طلب إلغاء / مد تاريخ الزيارة الميدانية', '64', def: formFieldVisit),
