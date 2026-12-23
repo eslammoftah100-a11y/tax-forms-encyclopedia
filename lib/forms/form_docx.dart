@@ -286,10 +286,20 @@ class _W {
         case FField():
           final (xr, xl) = formFieldSpan(def, pi, e, els, font: mfont);
           final (vs, vb) = formValueStyle(def, pi, e, els, font: mfont);
-          final isWords = def.amountWords.any((w) => w.key == e.key);
-          if (isWords || e.fit) {
-            // يصغر خط الكلام وحده حتى يسع مكانه كما في الرسم (0.95: برامج Word تقيس النص أعرض قليلاً)
-            final f = formFitLine(formValueText(values, e.key), vs, (xr - xl) * 0.95 - 3, lines: isWords ? 1 : 2, rowH: m.d(e.lineGap), bold: vb, font: mfont);
+          if (def.amountWords.any((w) => w.key == e.key)) {
+            // المبلغ بالحروف: نفس سطور الرسم (0.95: برامج Word تقيس النص أعرض قليلاً)
+            final f = formWordFit(def, pi, e, els, values, font: mfont);
+            final two = f.lines.length > 1;
+            final t0 = two ? m.y(e.y) + m.d(e.size) * 0.976 - f.pitch * 0.7233 : m.y(e.y);
+            nodes.add(_N(_K.field, xl, xr, t0, t0 + (two ? f.pitch * 2 : vs * 1.35), e)
+              ..vs = f.size * 0.95
+              ..vb = vb
+              ..fitLines = f.lines
+              ..pitch = f.pitch);
+            break;
+          }
+          if (e.fit) {
+            final f = formFitLine(formValueText(values, e.key), vs, (xr - xl) * 0.95 - 3, lines: 2, rowH: m.d(e.lineGap), bold: vb, font: mfont);
             final mid = m.y(e.y) + m.d(e.size) * 0.65;
             final h2 = f.lines.length > 1 ? f.pitch * f.lines.length : vs * 1.35;
             final t0 = f.lines.length > 1 ? mid - h2 / 2 : m.y(e.y);
@@ -1115,7 +1125,7 @@ class _W {
   String build() {
     final body = StringBuffer();
     for (var i = 0; i < def.pages.length; i++) {
-      m = FMap(def, i);
+      m = FMap(def, i)..warp = wordsWarp(def, i, font: mfont);
       final els = def.pages[i];
       final top = collect(i, els);
       final flows = els.whereType<FFlow>().toList();

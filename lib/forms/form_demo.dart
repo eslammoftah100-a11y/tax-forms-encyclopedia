@@ -35,9 +35,9 @@ String _digits(int n, String pattern) {
   return '$b'.substring(0, n);
 }
 
-/// المبلغ الذي تأخذ كتابته بالحروف أطول نص ضمن [n] حرفاً.
+/// المبلغ الذي تأخذ كتابته بالحروف أطول نص ضمن [n] حرفاً، وبحد 999999999.99.
 String longestAmount(int n) => [
-  for (final d in ['8', '7', '4']) ...[d * math.min(n, 12), if (n > 3) '${d * math.min(n - 3, 12)}.${d * 2}'],
+  for (final d in ['8', '7', '4']) ...[d * math.min(n, 9), if (n > 3) '${d * math.min(n - 3, 9)}.${d * 2}'],
 ].reduce((a, b) => amountText(b).length > amountText(a).length ? b : a);
 
 /// قيم طلب تجربة للقالب [def]. [base] بيانات الملف (الملء التلقائي)، و[variant] يغيّر الاختيارات بين الطلبات.

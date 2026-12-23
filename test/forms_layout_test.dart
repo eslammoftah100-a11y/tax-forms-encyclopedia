@@ -4,8 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/audit_notices.dart';
 import 'package:tax_forms_encyclopedia/forms/forms.dart';
-import 'package:tax_forms_encyclopedia/forms/form_paint.dart' show FMap, formTextWidth, formFieldSpan, formValueStyle, formFitLine;
-import 'package:tax_forms_encyclopedia/forms/form_demo.dart' show longestAmount;
+import 'package:tax_forms_encyclopedia/forms/form_paint.dart' show FMap, formTextWidth, formFieldSpan, formValueStyle, formWordFit, wordsWarp;
 
 import 'helper.dart';
 
@@ -81,23 +80,49 @@ void main() {
     }
   });
 
-  test('المبلغ بالحروف سطر واحد في مكانه بأطول مبلغ تقبله الخانة', () {
-    for (final d in newForms) {
+  test('المبلغ بالحروف: مساحة ثابتة لسطرين صغيرين بلا تراكب ولا خروج من الصفحة', () {
+    for (final d in newForms.where((d) => d.amountWords.isNotEmpty)) {
       final lim = formInputLimits(d);
-      for (final w in d.amountWords) {
-        final text = fv(formPrepared(d, {w.amountKey: longestAmount(math.min(lim[w.amountKey]!, 15))}), w.key);
-        for (final (pi, els) in d.pages.indexed) {
-          for (final e in els.whereType<FField>().where((e) => e.key == w.key)) {
-            final (xr, xl) = formFieldSpan(d, pi, e, els);
-            final (vs, vb) = formValueStyle(d, pi, e, els);
-            final f = formFitLine(text, vs, xr - xl, bold: vb);
-            final why = '${d.id} ${w.key} حجم ${f.size.toStringAsFixed(1)} من ${vs.toStringAsFixed(1)} نقطة «$text»';
-            if (Platform.environment['LIST'] != null) print(why);
-            expect(f.lines, hasLength(1), reason: why);
-            expect(formTextWidth(text, f.size, bold: vb), lessThanOrEqualTo(xr - xl), reason: why);
+      for (final (pi, els) in d.pages.indexed) {
+        final m = FMap(d, pi), warp = wordsWarp(d, pi);
+        double at(double y) => warp == null ? y : warp(y);
+        final ys = [for (final e in els) if (_top(e) case final y?) y]..sort();
+        for (var i = 1; i < ys.length; i++) {
+          expect(at(ys[i]), greaterThanOrEqualTo(at(ys[i - 1]) - .01), reason: '${d.id} ترتيب $i');
+        }
+        expect(at(ys.last), lessThanOrEqualTo(m.crop[3] - 14), reason: d.id);
+        for (final e in els.whereType<FField>().where((e) => d.amountWords.any((w) => w.key == e.key))) {
+          final (xr, xl) = formFieldSpan(d, pi, e, els);
+          final (vs, vb) = formValueStyle(d, pi, e, els);
+          var add = 0.0;
+          for (final a in ['4500', '1250000', '8888888', '100000000', '555555555', '888888888.88', '999999999.99']) {
+            expect(a.length, lessThanOrEqualTo(lim[d.amountWords.firstWhere((w) => w.key == e.key).amountKey]!), reason: d.id);
+            final f = formWordFit(d, pi, e, els, formPrepared(d, {for (final w in d.amountWords) w.amountKey: a}));
+            if (Platform.environment['LIST'] != null) print('eta حجم ${d.id} ${e.key} $a: ${f.size.toStringAsFixed(1)} من ${vs.toStringAsFixed(1)}، سطور ${f.lines.length}');
+            for (final l in f.lines) {
+              expect(formTextWidth(l, f.size, bold: vb), lessThanOrEqualTo(xr - xl + .01), reason: '${d.id} $a');
+            }
+            expect(f.lines.length, lessThanOrEqualTo(2), reason: '${d.id} $a');
+            final bottom = at(e.y) + e.size * .976 + f.pitch / m.s + f.size / m.s * .3;
+            for (final y in ys.where((y) => y > e.y + e.size * 1.2)) {
+              expect(at(y) + 2.5, greaterThan(bottom), reason: '${d.id} $a ${e.key} عند $y');
+              add = math.max(add, at(y) - y);
+            }
           }
+          if (Platform.environment['LIST'] != null) print('eta حجم ${d.id} ${e.key} أكبر نزول تحته ${add.toStringAsFixed(1)} بكسل');
         }
       }
     }
   });
 }
+
+double? _top(FE e) => switch (e) {
+  FText() => e.y,
+  FLabeled() => e.y,
+  FField() => e.y,
+  FDots() => e.y,
+  FLineE() when (e.y1 - e.y2).abs() < 1 => e.y1,
+  FMark() => e.y,
+  FSlots() => e.y,
+  _ => null,
+};
