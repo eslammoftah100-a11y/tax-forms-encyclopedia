@@ -312,6 +312,7 @@ class _Painter {
 
   /// حجم الخط ووزنه للقيمة: مثل أقرب نص مطبوع على نفس السطر (عنوان الخانة).
   (double, bool) valueStyle(FField e, List<FE> els) {
+    if (e.own) return (e.size, false);
     double? best;
     var res = (e.size, false);
     final cy = e.y + e.size * 0.6;
@@ -349,7 +350,7 @@ class _Painter {
       final rows = math.max(1, f.lines);
       final h = (f.lineGap > 0 ? f.lineGap : f.size * 1.35) * rows;
       final under = lines
-          .where((ln) => ln.$2 >= f.y - 2 && ln.$2 <= f.y + h + 5)
+          .where((ln) => ln.$2 >= f.y - 2 + (def.dense && rows > 1 && f.lineGap > 0 ? f.lineGap * 0.3 + 2 : 0) && ln.$2 <= f.y + h + 5)
           .where((ln) => math.min(ln.$3, f.x) - math.max(ln.$4, f.x - f.w) > f.w * 0.3)
           .toList()
         ..sort((a, b) => a.$2.compareTo(b.$2));
@@ -373,6 +374,15 @@ class _Painter {
     // الإطارات والظلال أولاً حتى لا تغطي النص
     for (final e in els) {
       if (e is FRect) _rect(e);
+    }
+    for (final e in els.whereType<FShade>()) {
+      c.drawRect(Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h)), Paint()..color = Color.fromARGB(255, e.gray, e.gray, e.gray));
+      for (final r in els.whereType<FRect>()) {
+        // الإطار نفسه يُعاد فوق التظليل
+        if (r.width > 0 && r.radius == 0 && r.style == FLine.solid && r.x <= e.x + 2 && r.y <= e.y + 2 && r.x + r.w >= e.x + e.w - 2 && r.y + r.h >= e.y + e.h - 2) {
+          c.drawRect(Rect.fromLTWH(X(r.x), Y(r.y), D(r.w), D(r.h)), stroke(r.width));
+        }
+      }
     }
     final hidden = filledLines(els);
     for (final e in els) {
@@ -534,6 +544,7 @@ class _Painter {
   }
 
   void _rect(FRect e) {
+    if (e.width <= 0) return; // إطار بلا حدود: يجمع عناصره في Word فقط
     final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h));
     if (e.shadow > 0) {
       final sh = D(e.shadow);

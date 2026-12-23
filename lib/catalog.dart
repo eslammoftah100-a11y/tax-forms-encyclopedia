@@ -3,6 +3,7 @@ library;
 
 import 'forms/eta/appeal.dart';
 import 'forms/eta/appeal_notices.dart';
+import 'forms/eta/audit_notices.dart';
 import 'forms/eta/cessation.dart';
 import 'forms/eta/clearance.dart';
 import 'forms/eta/data_change.dart';
@@ -53,16 +54,16 @@ final List<CatalogItem> catalog = [
   const CatalogItem(_r, '10 تسجيل', 'إخطار بالمصادقة أو التسجيل الجبري', '46'),
   CatalogItem(_r, '25 توقف', 'إخطار بالتوقف عن النشاط', '', def: formCessation),
   // ثانياً: الفحص والربط
-  const CatalogItem(_u, '4 فحص', 'إخطار بموعد الفحص المكتبي / الميداني', '62'),
+  CatalogItem(_u, '4 فحص', 'إخطار بموعد الفحص المكتبي / الميداني', '62', def: formAuditDate),
   CatalogItem(_u, '1/4 فحص', 'طلب إلغاء / مد تاريخ الزيارة الميدانية', '64', def: formFieldVisit),
-  const CatalogItem(_u, '2/4 فحص', 'إخطار نتيجة طلب مد تاريخ الزيارة', '65'),
-  const CatalogItem(_u, '3/4 فحص', 'إخطار تجهيز المستندات', '63'),
-  const CatalogItem(_u, '5/7 فحص', 'إخطار بسداد ضريبة سيارة', '38'),
-  const CatalogItem(_u, '11 فحص', 'مطالبة (فحص حسابات الخصم والتحصيل)', '40'),
-  const CatalogItem(_u, '14 فحص', 'إخطار بتقدير ضريبة القيمة المضافة لعدم تقديم الإقرار', '78'),
-  const CatalogItem(_u, '15 فحص', 'إخطار بتعديل إقرار القيمة المضافة', '79'),
-  const CatalogItem(_u, '1/14 فحص', 'إخطار بعناصر الربط الإضافية (عدم تقديم الإقرار)', '84'),
-  const CatalogItem(_u, '1/15 فحص', 'إخطار بعناصر الربط الإضافية (تقديم الإقرار)', '85'),
+  CatalogItem(_u, '2/4 فحص', 'إخطار نتيجة طلب مد تاريخ الزيارة', '65', def: formVisitResult),
+  CatalogItem(_u, '3/4 فحص', 'إخطار تجهيز المستندات', '63', def: formPrepareDocs),
+  CatalogItem(_u, '5/7 فحص', 'إخطار بسداد ضريبة سيارة', '38', def: formCarTax),
+  CatalogItem(_u, '11 فحص', 'مطالبة (فحص حسابات الخصم والتحصيل)', '40', def: formWithholdingClaim),
+  CatalogItem(_u, '14 فحص', 'إخطار بتقدير ضريبة القيمة المضافة لعدم تقديم الإقرار', '78', def: formVatEstimate),
+  CatalogItem(_u, '15 فحص', 'إخطار بتعديل إقرار القيمة المضافة', '79', def: formVatAdjust),
+  CatalogItem(_u, '1/14 فحص', 'إخطار بعناصر الربط الإضافية (عدم تقديم الإقرار)', '84', def: formVatExtra14),
+  CatalogItem(_u, '1/15 فحص', 'إخطار بعناصر الربط الإضافية (تقديم الإقرار)', '85', def: formVatExtra15),
   const CatalogItem(_u, '19 ضريبة', 'إخطار بعناصر ربط الضريبة وقيمتها', '66–75', pages: 10),
   const CatalogItem(_u, '19 ضريبة مكرر', 'إخطار بعناصر الربط الإضافي', '80–81', pages: 2),
   const CatalogItem(_u, '19 ض دمغة', 'إخطار بعناصر ربط الضريبة وقيمة التعامل وأسس التقدير', '76–77', pages: 2),

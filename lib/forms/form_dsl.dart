@@ -7,6 +7,8 @@
 /// - نفس الوصف يُرسم إلى صورة ثم PDF، ويُكتب إلى Word بأشكال في نفس المواضع (نص قابل للتعديل).
 library;
 
+import 'arabic_words.dart';
+
 enum FAlign { right, center, left }
 
 enum FLine { solid, dotted, dashed }
@@ -98,7 +100,10 @@ class FField extends FE {
     this.empty = '',
     this.emptySize,
     this.centerValue = false,
+    this.own = false,
   });
+  /// القيمة بحجم الخانة [size] ووزن عادي، لا بحجم أقرب نص مطبوع (صفوف جداول الموسوعة الكثيفة).
+  final bool own;
   /// القيمة المكتوبة في منتصف مساحتها بدل اليمين (1.27: «كلياً/جزئياً» في نموذج 25).
   final bool centerValue;
   final String key;
@@ -201,6 +206,13 @@ class FRect extends FE {
   final double x, y, w, h, width, radius;
   final double shadow; // عرض الظل المظلل يمين وأسفل الإطار (إطارات أقسام نماذج التسجيل)
   final FLine style;
+}
+
+/// تظليل رمادي لخلايا جدول كما في الأصل (رأس الجدول، سطر الإجمالي). يُرسم تحت الخطوط والنصوص.
+class FShade extends FE {
+  const FShade(this.x, this.y, this.w, this.h, {this.gray = 0xD9});
+  final double x, y, w, h;
+  final int gray; // 0 أسود .. 255 أبيض
 }
 
 /// شكل بيضاوي بنص في وسطه (مثل «إقرار» على حافة الإطار).
@@ -372,6 +384,12 @@ class FYears {
   final String key, fromKey, toKey;
 }
 
+/// «المبلغ بالحروف» حيث هو في الأصل (الموسوعة، قراره 2026-12-23 19:44): خانة مطبوعة [key] تُحسب من خانة الرقم [amountKey].
+class FWordsOf {
+  const FWordsOf(this.key, this.amountKey);
+  final String key, amountKey;
+}
+
 /// تعريف نموذج.
 class FormDef {
   const FormDef({
@@ -387,7 +405,13 @@ class FormDef {
     this.dotScale = 1,
     this.pageCrops = const {},
     this.years = const [],
+    this.amountWords = const [],
+    this.dense = false,
   });
+  /// نموذج من دفعات الموسوعة: قواعد الجداول الكثيفة في Word والرسم (انظر ENGINE.md). نماذج السايح بدونها كما هي.
+  final bool dense;
+  /// خانات «المبلغ بالحروف» المحسوبة من أرقامها. تُرسم بـ[FField] مفتاحه [FWordsOf.key] و`input: false`.
+  final List<FWordsOf> amountWords;
   /// خانات مطبوعة محسوبة من سنتين «من/إلى» (1.25).
   final List<FYears> years;
   /// قص مختلف لصفحة بعينها (صفحة ممسوحة بمقاس أو إزاحة أخرى)، بالفهرس من 0.
@@ -540,6 +564,10 @@ FValues formPrepared(FormDef def, FValues values) {
     final a = fv(v, y.fromKey), b = fv(v, y.toKey);
     if (a.isEmpty && b.isEmpty) continue; // طلب قديم بخانة الفترة النصية: يبقى كما هو
     v[y.key] = a.isEmpty ? b : (b.isEmpty || b == a ? a : '$a / $b');
+  }
+  for (final w in def.amountWords) {
+    final t = amountText(fv(v, w.amountKey));
+    t.isEmpty ? v.remove(w.key) : v[w.key] = t;
   }
   for (final i in def.inputs) {
     // طلب قديم بلا اختيار (قبل 1.25) يبقى كما حُفظ

@@ -64,6 +64,18 @@ class _W {
   final String mfont; // خط القياس (خط الرسم)
   late FMap m;
   int _id = 1;
+  /// نماذج الموسوعة المضافة (بعد الـ19): قواعد جداولها الكثيفة لا تمس نماذج السايح.
+  bool get tableDef => def.dense;
+  var shades = <(double, double, double, double, int)>[]; // تظليل الصفحة: يسار، يمين، أعلى، أسفل، الدرجة
+
+  /// بادئة تظليل الخلية التي مركزها داخل منطقة مظللة.
+  String shadeAt(double x, double y) {
+    for (final s in shades) {
+      if (x > s.$1 && x < s.$2 && y > s.$3 && y < s.$4) return 'SHD:${(s.$5.toRadixString(16).padLeft(2, '0') * 3).toUpperCase()}';
+    }
+    return '';
+  }
+
 
   double tw(String t, double sizePt, {bool bold = false}) =>
       formTextWidth(t, sizePt, bold: bold, font: mfont);
@@ -200,10 +212,16 @@ class _W {
           vm = bdr.substring(3, k) == 'restart' ? '<w:vMerge w:val="restart"/>' : '<w:vMerge/>';
           bdr = bdr.substring(k + 1);
         }
+        // الموسوعة: خلية مظللة ([FShade])
+        var shd = '';
+        if (bdr.startsWith('SHD:')) {
+          shd = '<w:shd w:val="clear" w:color="auto" w:fill="${bdr.substring(4, 10)}"/>';
+          bdr = bdr.substring(10);
+        }
         b.write(
           '<w:tc><w:tcPr><w:tcW w:w="${_tw(a1 - a0)}" w:type="dxa"/>'
           '${span > 1 ? '<w:gridSpan w:val="$span"/>' : ''}$vm'
-          '${bdr.isEmpty ? '' : '<w:tcBorders>$bdr</w:tcBorders>'}'
+          '${bdr.isEmpty ? '' : '<w:tcBorders>$bdr</w:tcBorders>'}$shd'
           '<w:vAlign w:val="${c.$4}"/></w:tcPr>',
         );
         final content = c.$2.isEmpty ? _tail : c.$2;
@@ -266,6 +284,14 @@ class _W {
         case FField():
           final (xr, xl) = formFieldSpan(def, pi, e, els, font: mfont);
           final (vs, vb) = formValueStyle(def, pi, e, els, font: mfont);
+          if (def.amountWords.any((w) => w.key == e.key)) {
+            // المبلغ بالحروف: أعلاه بحيث يستقر أول سطر على سطر الخانة، وسطره الثاني تحته
+            final t = m.y(e.y) + m.d(e.lineGap) * 0.7233 - vs * 0.976;
+            nodes.add(_N(_K.field, xl, xr, t, t + vs * 1.35, e)
+              ..vs = vs
+              ..vb = vb);
+            break;
+          }
           nodes.add(
             _N(_K.field, xl, xr, m.y(e.y), m.y(e.y) + (e.lineGap > 0 && e.lines > 1 ? m.d(e.lineGap) * e.lines : math.max(h(e.size), vs * 1.35) * math.max(1, e.lines)), e)
               ..vs = vs
@@ -299,6 +325,7 @@ class _W {
       return null;
     }
 
+    shades = [for (final e in els) if (e is FShade) (m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e.gray)];
     final top = <_N>[];
     for (final bx in boxes) {
       _N? parent;
@@ -313,13 +340,30 @@ class _W {
     }
     // خط النقط تحت خانة على نفس السطر يصير حداً سفلياً منقطاً للخانة
     final used = <int>{};
-    for (var i = 0; i < lineEls.length; i++) {
+    // الموسوعة: خط جدول كامل العرض (في إطار فيه أعمدة) لا يُحسب خطاً تحت الخانة التي فوقه، وكذلك خط متصل تحت خانة لها نقطها
+    bool tableLine(_Ln ln) {
+      if (ln.$5 != FLine.solid || !tableDef) return false;
+      for (final bx in boxes) {
+        if (inside(bx, ln.$1, ln.$2) && inside(bx, ln.$3, ln.$4) && (ln.$1 - ln.$3).abs() > (bx.r - bx.l) * 0.12) {
+          if (lineEls.any((v) => v.$5 == FLine.solid && (v.$1 - v.$3).abs() <= 1 && inside(bx, v.$1, v.$2) && inside(bx, v.$3, v.$4))) return true;
+        }
+      }
+      return false;
+    }
+
+    final order = [for (var i = 0; i < lineEls.length; i++) if (lineEls[i].$5 == FLine.dotted) i, for (var i = 0; i < lineEls.length; i++) if (lineEls[i].$5 != FLine.dotted) i];
+    for (final i in tableDef ? order : [for (var i = 0; i < lineEls.length; i++) i]) {
       final ln = lineEls[i];
-      if ((ln.$2 - ln.$4).abs() > 1) continue;
+      if ((ln.$2 - ln.$4).abs() > 1 || tableLine(ln)) continue;
       final y = ln.$2, a = math.min(ln.$1, ln.$3), z = math.max(ln.$1, ln.$3);
       for (final n in nodes) {
         if (n.k != _K.field) continue;
         if (y < n.t - 2 || y > n.b + 5) continue;
+        if (tableDef) {
+          final f = n.el as FField;
+          if (f.lines > 1 && f.lineGap > 0 && y < n.t + m.d(f.lineGap) * 0.3) continue;
+          if (n.dotted && ln.$5 != FLine.dotted) continue;
+        }
         if (math.min(z, n.r) - math.max(a, n.l) < (n.r - n.l) * 0.3) continue;
         n.dotted = true;
         n.uline = switch (ln.$5) {
@@ -751,6 +795,10 @@ class _W {
         } else if (e.lines > 1) {
           final vs = fit(v, n.vs, cw, lines: e.lines, bold: n.vb);
           final k = math.max(1, (tw(v, vs, bold: n.vb) / math.max(1, cw * 0.97)).ceil());
+          if (tableDef && e.lineGap > 0) {
+            final g = math.max(vs * 1.1, m.d(e.lineGap));
+            return (par(run(v, vs, bold: n.vb), jc: e.centerValue ? 'center' : _jcR, line: g, sizePt: vs, exact: true, before: before, bdr: bdr), '', 'top', before + k * g);
+          }
           xml = par(run(v, vs, bold: n.vb), jc: _jcR, line: vs * 1.4, sizePt: vs, exact: true, before: before, bdr: bdr);
           h = k * vs * 1.4;
         } else {
@@ -786,7 +834,7 @@ class _W {
         final sz = m.d(e.size);
         String t;
         if (!parts.any((p) => p.isNotEmpty)) {
-          t = e.placeholder.isNotEmpty ? e.placeholder : List.filled(e.parts, '    ').join(e.sep);
+          t = e.placeholder.isNotEmpty ? e.placeholder : List.filled(e.parts, ' ' * (tableDef && e.sep == '—' ? (cw / e.parts / math.max(0.5, tw('          ', sz) / 10) * 0.7).floor().clamp(4, 30) : 4)).join(e.sep);
         } else {
           // تُقرأ من اليسار لليمين كما في المربع: التاريخ سنة/شهر/يوم، والأرقام بترتيبها
           final ordered = e.kind == FKind.date ? parts.reversed.toList() : parts;
@@ -867,12 +915,14 @@ class _W {
       FLine.solid => 'single',
     };
     final sh = e.shadow > 0 ? w + m.d(e.shadow) * 0.6 : w;
-    final bd = [
-      border('top', val, w),
-      border('left', val, w),
-      border('bottom', val, sh),
-      border('right', val, sh),
-    ].join();
+    final bd = e.width <= 0
+        ? ''
+        : [
+            border('top', val, w),
+            border('left', val, w),
+            border('bottom', val, sh),
+            border('right', val, sh),
+          ].join();
     final br = math.min(bx.r, r), bl = math.max(bx.l, l);
     final gapR = r - br, gapL = bl - l;
     final bh = bx.b - bx.t;
@@ -889,7 +939,7 @@ class _W {
       final (inner, ih) = flowOf(bx.kids, bl + 3, br - 3, bx.t + 2.5);
       final cells = <_Cell>[
         if (gapR > 0.3) (gapR, '', '', 'top'),
-        (br - bl, inner, bd, 'top'),
+        (br - bl, inner, '${shadeAt(bx.cx, bx.cy)}$bd', 'top'),
         if (gapL > 0.3) (gapL, '', '', 'top'),
       ];
       return (table([cells], [bh]), math.max(bh, ih + 2 + (inner.endsWith('</w:tbl>') ? 0.6 : 0)));
@@ -938,7 +988,7 @@ class _W {
         final x0 = xs[j], x1 = xs[j + 1];
         // خلية تكمل خلية فوقها (لا خط بينهما)
         if (!covered(y0, x1, x0)) {
-          cells.add((x0 - x1, '', 'VM:continue|$bd', 'center'));
+          cells.add((x0 - x1, '', 'VM:continue|${shadeAt((x0 + x1) / 2, ym)}$bd', 'center'));
           continue;
         }
         // امتداد الخلية لأسفل حتى أول خط يمر تحتها
@@ -957,7 +1007,8 @@ class _W {
           n.l = math.max(n.l, x1 + 1);
           n.r = math.min(n.r, x0 - 1);
         }
-        final bdx = merged ? 'VM:restart|$bd' : bd;
+        final sh = shadeAt((x0 + x1) / 2, (y0 + yEnd) / 2);
+        final bdx = merged ? 'VM:restart|$sh$bd' : '$sh$bd';
         final single = inCell.length == 1 && !inCell.first.isBox && inCell.first.k != _K.labeled;
         if (single) {
           final c = cellOf(inCell.first, width: x0 - x1 - 2)!;
