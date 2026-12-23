@@ -4,8 +4,6 @@ library;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../logic/trial.dart';
-
 const kBlue = Color(0xFF00408F), kGreen = Color(0xFF00B437);
 const kGreenInk = Color(0xFF007A26); // أخضر للكلام على الأبيض
 const kInk = Color(0xFF0C1F3D), kMut = Color(0xFF55657E), kLine = Color(0xFFD9E1EC), kWash = Color(0xFFF2F6FB);
@@ -114,21 +112,21 @@ const kRightsAr = 'كافة الحقوق محفوظة', kRightsEn = '© 2027 Esl
 
 /// رقم الإصدار من ملف البناء نفسه («1.0.0+1» ← «1.0»)، يُقرأ مرة عند الفتح.
 String appVersion = '';
-String appBuild = '';
 Future<void> loadVersion() async {
-  final m = RegExp(r'^version:\s*(\d+\.\d+)(?:\.(\d+))?(?:\+(\d+))?', multiLine: true).firstMatch(await rootBundle.loadString('pubspec.yaml'));
-  appBuild = m?[3] ?? '';
+  final m = RegExp(r'^version:\s*(\d+\.\d+)(?:\.(\d+))?', multiLine: true).firstMatch(await rootBundle.loadString('pubspec.yaml'));
   if (m != null) appVersion = m[2] == null || m[2] == '0' ? m[1]! : '${m[1]}.${m[2]}';
 }
 
 /// نص في سطر واحد دائماً: يصغر ليتسع، ولا يلتف ولا يُقطع.
 class OneLine extends StatelessWidget {
-  const OneLine(this.text, this.style, {super.key});
+  const OneLine(this.text, this.style, {super.key, this.start = false});
+  final bool start; // من أول السطر بدل المنتصف
   final String text;
   final TextStyle style;
   @override
   Widget build(BuildContext context) => FittedBox(
     fit: BoxFit.scaleDown,
+    alignment: start ? AlignmentDirectional.centerStart : Alignment.center,
     child: Text(text, style: style, maxLines: 1, softWrap: false),
   );
 }
@@ -172,7 +170,7 @@ class RightsLine extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
-      OneLine('الإصدار $appVersion${kTrial ? ' (تجريبي $appBuild)' : ''}', tx(size, c: color)),
+      OneLine('الإصدار $appVersion', tx(size, c: color)),
       FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(

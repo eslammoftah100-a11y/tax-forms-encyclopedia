@@ -14,13 +14,21 @@ import 'package:tax_forms_encyclopedia/logic/session.dart';
 import 'package:tax_forms_encyclopedia/logic/trial.dart';
 import 'package:tax_forms_encyclopedia/main.dart';
 import 'package:tax_forms_encyclopedia/screens/about.dart';
+import 'package:tax_forms_encyclopedia/screens/backup.dart';
 import 'package:tax_forms_encyclopedia/screens/fill.dart';
 import 'package:tax_forms_encyclopedia/screens/form_page.dart';
+import 'package:tax_forms_encyclopedia/screens/guide.dart';
 import 'package:tax_forms_encyclopedia/screens/home.dart';
+import 'package:tax_forms_encyclopedia/screens/intro.dart';
+import 'package:tax_forms_encyclopedia/screens/more.dart';
 import 'package:tax_forms_encyclopedia/screens/saved.dart';
 import 'package:tax_forms_encyclopedia/screens/shell.dart';
 import 'package:tax_forms_encyclopedia/screens/splash.dart';
+import 'package:tax_forms_encyclopedia/screens/trash.dart';
+import 'package:tax_forms_encyclopedia/screens/updates.dart';
+import 'package:tax_forms_encyclopedia/services/update_service.dart';
 import 'package:tax_forms_encyclopedia/ui/look.dart';
+import 'package:tax_forms_encyclopedia/ui/update_sheet.dart';
 
 import 'helper.dart';
 
@@ -44,6 +52,7 @@ void main() {
     await t.runAsync(() async {
       await loadVersion();
       await store.load();
+      if (env['FONT'] != null) await store.setSetting('font', int.parse(env['FONT']!));
       await store.saveBody(Body(id: 'b1', kind: BodyKind.innerCommittee, data: {'name': 'اللجنة الداخلية الأولى', 'seat': 'مقر توضيحي', 'phone': '0300000000'}));
       await store.saveBody(Body(id: 'b2', kind: BodyKind.office, data: {'name': 'مأمورية توضيحية', 'region': 'منطقة توضيحية'}));
     });
@@ -120,6 +129,68 @@ void main() {
           await t.pump();
         },
       );
+      // التعريف: صفحة صفحة
+      for (var i = 0; i < 5; i++) {
+        await shot(
+          '$look-20-intro${i + 1}',
+          IntroScreen(onDone: () {}),
+          act: () async {
+            for (var j = 0; j < i; j++) {
+              await t.tap(find.text('التالي'));
+              await t.pump();
+              await t.pump(const Duration(milliseconds: 400));
+            }
+          },
+        );
+      }
+      await shot('$look-21-whatsnew', WhatsNewScreen(onDone: () {}));
+      await shot(
+        '$look-22-guide',
+        const GuideScreen(),
+        act: () async {
+          await t.tap(find.text('ملء نموذج'));
+          await t.pump();
+        },
+      );
+      await shot('$look-23-updates', const UpdatesScreen());
+      await shot('$look-24-releases', const ReleasesScreen());
+      await shot('$look-25-font', const FontScreen());
+      await shot('$look-26-backup', const BackupScreen());
+      await t.runAsync(() async {
+        await store.saveForm(SavedForm(id: 'del', formId: formAppealSession.id, title: formAppealSession.title, values: v, createdAt: d, updatedAt: d));
+        await store.deleteForm('del');
+      });
+      await shot('$look-27-trash', const TrashScreen());
+      await t.runAsync(store.purgeTrash);
+      await shot(
+        '$look-28-more-end',
+        const Shell(tab: 3),
+        act: () async {
+          await t.drag(find.byType(ListView).last, const Offset(0, -1500));
+          await t.pump();
+        },
+      );
+      // التحديث: الحالات بلا شبكة
+      final info = UpdateInfo(version: '1.2', build: 99, url: '', notes: const ['تسعة نماذج فحص جديدة', 'تحسينات في المعاينة']);
+      final c = UpdateController.I;
+      for (final (n, st) in [('new', UpdStage.idle), ('down', UpdStage.downloading), ('ready', UpdStage.ready), ('failed', UpdStage.failed)]) {
+        await shot(
+          '$look-29-update-$n',
+          const Shell(),
+          act: () async {
+            c
+              ..err = 'توقف التنزيل عند 42%. تأكد من الإنترنت ثم اضغط «استكمال التحديث»، وسيكمل من حيث توقف.'
+              ..debugSet(st, i: info, g: 13000000, t: 31000000);
+            unawaited(showUpdateSheet(t.element(find.byType(HomeTab)), info));
+            await t.pump();
+            await t.pump(const Duration(milliseconds: 400));
+          },
+        );
+      }
+      c.debugSet(UpdStage.downloading, i: info, g: 13000000, t: 31000000);
+      c.setSheetOpen(false);
+      await shot('$look-30-strip', const Shell());
+      c.debugSet(UpdStage.idle);
       if (kTrial) {
         await shot(
           '$look-13-saved-kind',

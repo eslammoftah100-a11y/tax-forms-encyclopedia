@@ -1,4 +1,4 @@
-/// التخزين المحلي: ملف JSON لكل نوع داخل مجلد التطبيق على الجهاز. لا شبكة ولا مزامنة.
+/// التخزين المحلي: ملف JSON لكل نوع داخل مجلد التطبيق على الجهاز. لا مزامنة، ولا يخرج منه شيء إلا نسخة احتياطية يحفظها المستخدم بنفسه.
 library;
 
 import 'dart:async';
@@ -16,6 +16,7 @@ class AppStore extends ChangeNotifier {
 
   final bodies = <Body>[];
   final forms = <SavedForm>[];
+  final trash = <TrashItem>[];
   final settings = <String, dynamic>{};
 
   /// ملفات تعذرت قراءتها عند الفتح (تُحفظ نسخة منها بجوارها ولا تُمسح).
@@ -47,8 +48,17 @@ class AppStore extends ChangeNotifier {
         ..clear()
         ..addAll(Map<String, dynamic>.from(j as Map)),
     );
+    await _read(
+      'trash',
+      (j) => trash
+        ..clear()
+        ..addAll(rows(j).map(TrashItem.fromMap)),
+    );
     _sort();
     notifyListeners();
+    final now = DateTime.now(), n = trash.length;
+    trash.removeWhere((x) => x.daysLeft(now) == 0);
+    if (trash.length != n) await _saveTrash();
   }
 
   File _f(String n, [String ext = 'json']) => File('${dir.path}/$n.$ext');
@@ -95,6 +105,7 @@ class AppStore extends ChangeNotifier {
 
   Future<void> _saveBodies() => _write('bodies', [for (final x in bodies) x.toMap()]);
   Future<void> _saveForms() => _write('forms', [for (final x in forms) x.toMap()]);
+  Future<void> _saveTrash() => _write('trash', [for (final x in trash) x.toMap()]);
 
   void _put<T>(List<T> l, T v, String Function(T) id) {
     final i = l.indexWhere((x) => id(x) == id(v));
@@ -115,10 +126,13 @@ class AppStore extends ChangeNotifier {
     return _saveBodies();
   }
 
-  Future<void> deleteBody(String id) {
-    bodies.removeWhere((x) => x.id == id);
-    notifyListeners();
-    return _saveBodies();
+  /// تُنقل إلى سلة المهملات.
+  Future<void> deleteBody(String id) async {
+    final b = bodies.where((x) => x.id == id).firstOrNull;
+    if (b == null) return;
+    bodies.remove(b);
+    await _toTrash(TrashItem(isForm: false, data: b.toMap(), at: DateTime.now()));
+    await _saveBodies();
   }
 
   Body? autoBody(BodyKind k) => bodies.where((b) => b.kind == k && b.auto).firstOrNull;
@@ -152,10 +166,13 @@ class AppStore extends ChangeNotifier {
     return _saveForms();
   }
 
-  Future<void> deleteForm(String id) {
-    forms.removeWhere((x) => x.id == id);
-    notifyListeners();
-    return _saveForms();
+  /// يُنقل إلى سلة المهملات.
+  Future<void> deleteForm(String id) async {
+    final f = forms.where((x) => x.id == id).firstOrNull;
+    if (f == null) return;
+    forms.remove(f);
+    await _toTrash(TrashItem(isForm: true, data: f.toMap(), at: DateTime.now()));
+    await _saveForms();
   }
 
   /// بحث في المحفوظات بالاسم أو رقم التسجيل أو اسم النموذج.
@@ -166,7 +183,102 @@ class AppStore extends ChangeNotifier {
             if (matches('${f.title} ${f.taxpayer} ${f.regNo}', q)) f,
         ];
 
+  // ---------- سلة المهملات ----------
+
+  /// السلة تُكتب قبل الحذف من مكانه، فلا يضيع شيء لو أُغلق التطبيق في المنتصف.
+  Future<void> _toTrash(TrashItem x) {
+    trash
+      ..removeWhere((y) => y.id == x.id)
+      ..insert(0, x);
+    notifyListeners();
+    return _saveTrash();
+  }
+
+  Future<void> restoreTrash(TrashItem x) async {
+    if (x.isForm) {
+      await saveForm(SavedForm.fromMap(x.data));
+    } else if (Body.fromMap(x.data) case final b?) {
+      await saveBody(b);
+    }
+    trash.remove(x);
+    notifyListeners();
+    await _saveTrash();
+  }
+
+  Future<void> purgeTrash([TrashItem? x]) {
+    x == null ? trash.clear() : trash.remove(x);
+    notifyListeners();
+    return _saveTrash();
+  }
+
+  // ---------- النسخة الاحتياطية ----------
+
+  static const _backupMark = 'tax-forms-encyclopedia';
+  static const _kept = ['look', 'font', 'lawNo', 'lawYear', 'formTypes'];
+
+  /// ملف واحد فيه المحفوظات والجهات والإعدادات. المستخدم وحده يختار مكان حفظه.
+  String backupText(DateTime at) => jsonEncode({
+    'app': _backupMark,
+    'format': 1,
+    'at': at.toIso8601String(),
+    'forms': [for (final x in forms) x.toMap()],
+    'bodies': [for (final x in bodies) x.toMap()],
+    'settings': {
+      for (final k in _kept)
+        if (settings.containsKey(k)) k: settings[k],
+    },
+  });
+
+  /// يقرأ النسخة ويتحقق منها دون تغيير أي شيء. يرجع null لو الملف ليس نسخة من الموسوعة.
+  static ({List<SavedForm> forms, List<Body> bodies, Map<String, dynamic> settings, DateTime? at})? readBackup(String text) {
+    try {
+      final m = jsonDecode(text) as Map<String, dynamic>;
+      if (m['app'] != _backupMark) return null;
+      List<Map<String, dynamic>> rows(Object? j) => [for (final x in (j as List? ?? const [])) Map<String, dynamic>.from(x as Map)];
+      return (
+        forms: [for (final x in rows(m['forms'])) SavedForm.fromMap(x)],
+        bodies: rows(m['bodies']).map(Body.fromMap).nonNulls.toList(),
+        settings: Map<String, dynamic>.from(m['settings'] as Map? ?? {}),
+        at: DateTime.tryParse('${m['at']}'),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// يضيف ما في النسخة إلى الموجود ولا يحذف شيئاً؛ ولو النموذج موجود في الاثنين يبقى الأحدث.
+  Future<void> restoreBackup(({List<SavedForm> forms, List<Body> bodies, Map<String, dynamic> settings, DateTime? at}) b) async {
+    for (final f in b.forms) {
+      final cur = forms.where((x) => x.id == f.id).firstOrNull;
+      if (cur == null || f.updatedAt.isAfter(cur.updatedAt)) _put(forms, f, (x) => x.id);
+    }
+    for (final x in b.bodies) {
+      if (bodies.any((y) => y.id == x.id)) continue;
+      // جهة واحدة من كل نوع تنزل تلقائياً: الموجودة على الجهاز أولى
+      final auto = x.auto && autoBody(x.kind) == null;
+      bodies.add(Body(id: x.id, kind: x.kind, data: x.data, auto: auto));
+    }
+    for (final k in _kept) {
+      if (b.settings[k] != null) settings[k] = k == 'formTypes' ? {...extraFormTypes, for (final t in b.settings[k] as List) '$t'}.toList() : b.settings[k];
+    }
+    _sort();
+    notifyListeners();
+    await _saveForms();
+    await _saveBodies();
+    await _write('settings', settings);
+  }
+
   // ---------- الإعدادات ----------
+
+  /// حجم الخط: أربع درجات فوق إعداد الموبايل.
+  static const fontNames = ['عادي', 'كبير قليلاً', 'كبير', 'أكبر'];
+  static const fontScales = [1.0, 1.08, 1.16, 1.24];
+  int get fontStep => (settings['font'] is int ? settings['font'] as int : 0).clamp(0, fontScales.length - 1);
+  double get fontScale => fontScales[fontStep];
+
+  /// شاشات التعريف تظهر أول مرة، و«ما الجديد» مرة واحدة بعد كل تحديث.
+  bool get introDone => settings['introDone'] == true;
+  int get lastBuild => settings['lastBuild'] is int ? settings['lastBuild'] as int : 0;
 
   bool get blueLook => settings['look'] == 'blue';
 
@@ -180,5 +292,14 @@ class AppStore extends ChangeNotifier {
     v == null ? settings.remove(k) : settings[k] = v;
     notifyListeners();
     return _write('settings', settings);
+  }
+
+  /// شاهد التعريف و«ما الجديد» لهذه النسخة. لو تعذرت الكتابة لا يتوقف التطبيق، وتظهر مرة أخرى فقط.
+  Future<void> markSeen(int build) {
+    settings
+      ..['introDone'] = true
+      ..['lastBuild'] = build;
+    notifyListeners();
+    return _write('settings', settings).catchError((_) {});
   }
 }

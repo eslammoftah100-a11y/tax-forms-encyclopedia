@@ -32,7 +32,9 @@ class FillScreen extends StatefulWidget {
 class _FillScreenState extends State<FillScreen> {
   late final FormSession _s;
   final _c = <String, TextEditingController>{};
-  final _scroll = ScrollController();
+  final _pc = PageController();
+  final _fn = <String, FocusNode>{};
+  final _errs = <String, String>{};
   int _sec = 0;
   late String _saved; // آخر حالة محفوظة، لمعرفة هل يوجد ما لم يُحفظ
 
@@ -49,6 +51,7 @@ class _FillScreenState extends State<FillScreen> {
     for (final i in widget.def.inputs) {
       if (!isTypedKind(i.kind)) continue;
       final c = _c[i.key] = TextEditingController(text: fv(_s.values, i.key));
+      _fn[i.key] = FocusNode();
       c.addListener(() {
         // ما يُلصق أو يُملى بالصوت يُقطع عند حد الخانة على آخر كلمة كاملة
         final lim = _s.limits[i.key];
@@ -60,7 +63,9 @@ class _FillScreenState extends State<FillScreen> {
           );
           return;
         }
+        if (_s.values[i.key] == c.text) return;
         _s.values[i.key] = c.text;
+        if (_errs.remove(i.key) != null) setState(() {});
       });
     }
     _saved = _print();
@@ -74,7 +79,10 @@ class _FillScreenState extends State<FillScreen> {
     for (final c in _c.values) {
       c.dispose();
     }
-    _scroll.dispose();
+    for (final f in _fn.values) {
+      f.dispose();
+    }
+    _pc.dispose();
     super.dispose();
   }
 
@@ -86,10 +94,33 @@ class _FillScreenState extends State<FillScreen> {
     setState(() {});
   }
 
-  void _open(int i) {
+  Future<void> _open(int i) async {
     FocusScope.of(context).unfocus();
-    setState(() => _sec = i);
-    if (_scroll.hasClients) _scroll.jumpTo(0);
+    if ((i - _sec).abs() > 1) {
+      _pc.jumpToPage(i); // القفز البعيد بلا مرور على ما بينهما
+    } else {
+      await _pc.animateToPage(i, duration: const Duration(milliseconds: 220), curve: Curves.easeOut);
+    }
+  }
+
+  /// يفحص المكتوب قبل الحفظ: السبب تحت خانته، والانتقال لأول خطأ.
+  Future<bool> _valid() async {
+    _errs.clear();
+    (int, String)? first;
+    for (final (n, (_, items)) in _s.sections.indexed) {
+      for (final i in items) {
+        if (_s.problem(i) case final p?) {
+          _errs[i.key] = p;
+          first ??= (n, i.key);
+        }
+      }
+    }
+    setState(() {});
+    if (first == null) return true;
+    if (first.$1 != _sec) await _open(first.$1);
+    await WidgetsBinding.instance.endOfFrame;
+    if (mounted) _fn[first.$2]?.requestFocus();
+    return false;
   }
 
   // ---------- الاختيارات ----------
@@ -153,7 +184,7 @@ class _FillScreenState extends State<FillScreen> {
     if (b == null || !mounted) return;
     _s.applyBody(b);
     _sync();
-    toast(context, 'نزلت بيانات «${b.name}»');
+    toast(context, 'تم ملء بيانات «${b.name}»');
   }
 
   // ---------- الإخراج ----------
@@ -185,6 +216,7 @@ class _FillScreenState extends State<FillScreen> {
       toast(context, 'النموذج فارغ. اكتب خانة واحدة على الأقل ليُحفظ.');
       return false;
     }
+    if (!await _valid() || !mounted) return false;
     final now = DateTime.now(), store = context.read<AppStore>();
     final f = SavedForm(id: widget.edit?.id ?? AppStore.newId(), formId: widget.def.id, title: savedTitle(widget.def, v), values: v, createdAt: widget.edit?.createdAt ?? now, updatedAt: now);
     try {
@@ -202,7 +234,7 @@ class _FillScreenState extends State<FillScreen> {
       } else {
         nav.pushReplacement(MaterialPageRoute<void>(builder: (_) => SavedScreen(f.id)));
       }
-      toast(nav.context, widget.edit != null ? 'حُفظ التعديل' : 'حُفظ على جهازك');
+      toast(nav.context, widget.edit != null ? 'تم حفظ التعديل' : 'تم الحفظ على جهازك');
     }
     return true;
   }
@@ -245,6 +277,8 @@ class _FillScreenState extends State<FillScreen> {
           key: ValueKey(i.key),
           label: i.label,
           controller: _c[i.key]!,
+          focusNode: _fn[i.key],
+          error: _errs[i.key],
           limit: _s.limits[i.key],
           rule: inputRule(i),
           long: i.kind == FKind.long,
@@ -254,16 +288,51 @@ class _FillScreenState extends State<FillScreen> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final secs = _s.sections;
-    if (_sec >= secs.length) _sec = secs.length - 1;
-    final (name, items) = secs[_sec];
+  Widget _page(List<(String, List<FInput>)> secs, int at) {
+    final (name, items) = secs[at];
     final kinds = {
       for (final i in items)
         if (i.key != 'office' && i.key != 'committee') ?_s.kindOfKey(i.key),
     };
-    final next = _sec + 1 < secs.length ? secs[_sec + 1].$1 : null;
+    final next = at + 1 < secs.length ? secs[at + 1].$1 : null;
+    return SingleChildScrollView(
+      key: PageStorageKey(name),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 18, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            name,
+            style: tx(18.5, w: w7, c: kBlue),
+          ),
+          const SizedBox(height: 12),
+          if (kTrial) _TrialChip(onTap: _trial),
+          for (final k in kinds) _BodyChip(kind: k, onTap: () => _body(k)),
+          for (final (n, i) in items.indexed) _field(i, n == items.length - 1),
+          if (next != null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () => _open(at + 1),
+                style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4)),
+                iconAlignment: IconAlignment.end,
+                icon: const Icon(Icons.arrow_forward_rounded, size: 19, color: kBlue),
+                label: Text(
+                  'التالي: ${tabName(next)}',
+                  style: tx(14, w: w6, c: kBlue),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final secs = _s.sections;
+    if (_sec >= secs.length) _sec = secs.length - 1;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (did, _) => did ? null : _leave(),
@@ -287,35 +356,15 @@ class _FillScreenState extends State<FillScreen> {
                     Expanded(
                       child: ColoredBox(
                         color: Colors.white,
-                        child: ListView(
-                          key: ValueKey(name),
-                          controller: _scroll,
-                          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                          padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 18, 24),
-                          children: [
-                            Text(
-                              name,
-                              style: tx(18.5, w: w7, c: kBlue),
-                            ),
-                            const SizedBox(height: 12),
-                            if (kTrial) _TrialChip(onTap: _trial),
-                            for (final k in kinds) _BodyChip(kind: k, onTap: () => _body(k)),
-                            for (final (n, i) in items.indexed) _field(i, n == items.length - 1),
-                            if (next != null)
-                              Align(
-                                alignment: AlignmentDirectional.centerStart,
-                                child: TextButton.icon(
-                                  onPressed: () => _open(_sec + 1),
-                                  style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4)),
-                                  iconAlignment: IconAlignment.end,
-                                  icon: const Icon(Icons.arrow_forward_rounded, size: 19, color: kBlue),
-                                  label: Text(
-                                    'التالي: ${tabName(next)}',
-                                    style: tx(14, w: w6, c: kBlue),
-                                  ),
-                                ),
-                              ),
-                          ],
+                        // الأقسام تُقلَّب بالسحب أيضاً: لليمين يذهب للتالي
+                        child: PageView.builder(
+                          controller: _pc,
+                          itemCount: secs.length,
+                          onPageChanged: (i) {
+                            FocusScope.of(context).unfocus();
+                            setState(() => _sec = i);
+                          },
+                          itemBuilder: (_, i) => _page(secs, i),
                         ),
                       ),
                     ),
@@ -331,14 +380,25 @@ class _FillScreenState extends State<FillScreen> {
 }
 
 /// ألسنة الأقسام. تحت الرقم نقطة خضراء حين تُملأ خانات القسم كلها.
-class _Rail extends StatelessWidget {
+class _Rail extends StatefulWidget {
   const _Rail({required this.secs, required this.on, required this.session, required this.onTap});
   final List<(String, List<FInput>)> secs;
   final int on;
   final FormSession session;
   final ValueChanged<int> onTap;
   @override
+  State<_Rail> createState() => _RailState();
+}
+
+class _RailState extends State<_Rail> {
+  final _onKey = GlobalKey();
+  @override
   Widget build(BuildContext context) {
+    final _Rail(:secs, :on, :session, :onTap) = widget;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _onKey.currentContext;
+      if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.5, duration: const Duration(milliseconds: 200));
+    });
     final blue = Look.of(context).blue;
     final off = blue ? const Color(0xFFE3EBF7) : kWash;
     return SizedBox(
@@ -351,6 +411,7 @@ class _Rail extends StatelessWidget {
           children: [
             for (final (i, (g, items)) in secs.indexed)
               Padding(
+                key: i == on ? _onKey : null,
                 padding: EdgeInsetsDirectional.only(bottom: 6, end: i == on ? 0 : 7),
                 child: Semantics(
                   selected: i == on,

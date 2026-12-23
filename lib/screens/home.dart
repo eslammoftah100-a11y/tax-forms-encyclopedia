@@ -18,20 +18,15 @@ List<CatalogItem> itemsOf(FormGroup g) => [
 String noLabel(CatalogItem c) => RegExp(r'^\d').hasMatch(c.no) ? 'نموذج ${c.no}' : c.no;
 
 class HomeTab extends StatefulWidget {
-  const HomeTab({super.key, required this.openSaved, this.active = true});
-  final bool active;
+  const HomeTab({super.key, required this.openSaved, required this.query});
+  final TextEditingController query; // عند الشاشة الأم: الرجوع يمسح البحث أولاً
   final VoidCallback openSaved;
   @override
   State<HomeTab> createState() => _HomeTabState();
 }
 
 class _HomeTabState extends State<HomeTab> {
-  final _q = TextEditingController();
-  @override
-  void dispose() {
-    _q.dispose();
-    super.dispose();
-  }
+  TextEditingController get _q => widget.query;
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +47,7 @@ class _HomeTabState extends State<HomeTab> {
           child: ValueListenableBuilder(
             valueListenable: _q,
             builder: (context, q, _) {
-              // الرجوع أثناء البحث يمسح البحث أولاً: خطوة واحدة
-              if (q.text.trim().isNotEmpty) return PopScope(canPop: !widget.active, onPopInvokedWithResult: (did, _) => did || !widget.active ? null : _q.clear(), child: _Results(q.text));
+              if (q.text.trim().isNotEmpty) return _Results(q.text);
               return Mid(
                 ListView(
                   padding: const EdgeInsets.only(bottom: 20),
@@ -173,13 +167,15 @@ class _GroupRow extends StatelessWidget {
 }
 
 class CatalogRow extends StatelessWidget {
-  const CatalogRow(this.c, {super.key});
+  const CatalogRow(this.c, {super.key, this.hit = ''});
   final CatalogItem c;
+  final String hit;
   @override
   Widget build(BuildContext context) => RowTile(
     icon: c.ready ? Icons.description_outlined : Icons.schedule_rounded,
     title: c.title,
     sub: c.ready ? noLabel(c) : '${noLabel(c)}، غير متاح بعد',
+    hit: hit,
     dim: !c.ready,
     onTap: c.ready ? () => push(context, FormPage(c)) : () => toast(context, 'هذا النموذج سيُضاف في نسخة قادمة'),
     trailing: c.ready ? null : const SizedBox.shrink(),
@@ -196,7 +192,12 @@ class _Results extends StatelessWidget {
         if (matches('${c.no} ${c.title} ${c.group.title} ${noLabel(c)}', q)) c,
     ]..sort((a, b) => (a.ready ? 0 : 1) - (b.ready ? 0 : 1));
     if (hits.isEmpty) return ListView(padding: EdgeInsets.zero, children: const [EmptyNote(Icons.search_off_rounded, 'لا يوجد نموذج بهذا الاسم', 'جرّب رقم النموذج، مثل «2 طعن»، أو كلمة من عنوانه.')]);
-    return Mid(ListView(padding: const EdgeInsets.only(bottom: 20), children: [for (final c in hits) CatalogRow(c)]));
+    return Mid(
+      ListView(
+        padding: const EdgeInsets.only(bottom: 20),
+        children: [for (final c in hits) CatalogRow(c, hit: q)],
+      ),
+    );
   }
 }
 

@@ -6,7 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import 'data/store.dart';
-import 'screens/shell.dart';
+import 'screens/start.dart';
 import 'screens/splash.dart';
 import 'services/output.dart';
 import 'ui/look.dart';
@@ -29,6 +29,7 @@ class EncyclopediaApp extends StatelessWidget {
     child: Builder(
       builder: (context) {
         final look = context.select((AppStore s) => s.blueLook) ? Look.deep : Look.white;
+        final font = context.select((AppStore s) => s.fontScale);
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: (look.blue ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
             statusBarColor: Colors.transparent,
@@ -42,8 +43,15 @@ class EncyclopediaApp extends StatelessWidget {
             locale: const Locale('ar', 'EG'),
             supportedLocales: const [Locale('ar', 'EG')],
             localizationsDelegates: GlobalMaterialLocalizations.delegates,
-            builder: (c, child) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: child!),
-            home: home ?? Splash(ready: warmUpForms(), next: (_) => const Shell()),
+            builder: (c, child) {
+              // «حجم الخط» فوق إعداد الموبايل، بحد أعلى حتى لا تنكسر الشاشات
+              final mq = MediaQuery.of(c), k = (mq.textScaler.scale(100) / 100 * font).clamp(0.85, 1.5);
+              return MediaQuery(
+                data: mq.copyWith(textScaler: TextScaler.linear(k)),
+                child: child!,
+              );
+            },
+            home: home ?? Splash(ready: warmUpForms(), next: (_) => const Start()),
           ),
         );
       },

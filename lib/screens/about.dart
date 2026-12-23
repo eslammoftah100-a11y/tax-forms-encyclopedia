@@ -8,8 +8,9 @@ import '../ui/widgets.dart';
 /// رقم الدعم بالصيغة الدولية لواتساب.
 String get waNumber => '2$kSupport';
 
-class AboutScreen extends StatelessWidget {
-  const AboutScreen({super.key});
+/// الدعم الفني: اتصال أو واتساب، والرقم ظاهر للنسخ.
+class SupportBox extends StatelessWidget {
+  const SupportBox({super.key});
 
   Future<void> _open(BuildContext c, List<Uri> uris) async {
     for (final u in uris) {
@@ -22,6 +23,34 @@ class AboutScreen extends StatelessWidget {
     await Clipboard.setData(const ClipboardData(text: kSupport));
     if (c.mounted) toast(c, 'لا يوجد تطبيق مناسب على الجهاز، فنسخنا لك الرقم');
   }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text('الدعم الفني والتواصل', style: tx(13, c: kMut)),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: MainBtn('اتصال', icon: Icons.call_rounded, onTap: () => _open(context, [Uri.parse('tel:$kSupport')])),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: MainBtn('واتساب', icon: Icons.chat_rounded, color: kGreen, onTap: () => _open(context, [Uri.parse('whatsapp://send?phone=$waNumber'), Uri.parse('https://wa.me/$waNumber')])),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Center(
+        child: SelectableText(kSupport, style: tx(14.5, w: w6)),
+      ),
+    ],
+  );
+}
+
+class AboutScreen extends StatelessWidget {
+  const AboutScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -89,28 +118,7 @@ class AboutScreen extends StatelessWidget {
                         const SizedBox(height: 10),
                         Text(kPrayer, style: tx(14.2, h: 1.85, w: w5)),
                         const SizedBox(height: 20),
-                        Text('الدعم الفني والتواصل', style: tx(13, c: kMut)),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: MainBtn('اتصال', icon: Icons.call_rounded, onTap: () => _open(context, [Uri.parse('tel:$kSupport')])),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: MainBtn(
-                                'واتساب',
-                                icon: Icons.chat_rounded,
-                                color: kGreen,
-                                onTap: () => _open(context, [Uri.parse('whatsapp://send?phone=$waNumber'), Uri.parse('https://wa.me/$waNumber')]),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Center(
-                          child: SelectableText(kSupport, style: tx(14.5, w: w6)),
-                        ),
+                        const SupportBox(),
                         const SizedBox(height: 14),
                         Text(
                           kPersonal,

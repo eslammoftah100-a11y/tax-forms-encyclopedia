@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,15 +7,18 @@ import 'package:tax_forms_encyclopedia/catalog.dart';
 import 'package:tax_forms_encyclopedia/data/models.dart';
 import 'package:tax_forms_encyclopedia/data/store.dart';
 import 'package:tax_forms_encyclopedia/forms/forms.dart';
+import 'package:tax_forms_encyclopedia/logic/search.dart';
 import 'package:tax_forms_encyclopedia/logic/session.dart';
 import 'package:tax_forms_encyclopedia/logic/trial.dart';
 import 'package:tax_forms_encyclopedia/main.dart';
+import 'package:tax_forms_encyclopedia/screens/backup.dart';
 import 'package:tax_forms_encyclopedia/screens/fill.dart';
 import 'package:tax_forms_encyclopedia/screens/form_page.dart';
 import 'package:tax_forms_encyclopedia/screens/preview.dart';
 import 'package:tax_forms_encyclopedia/screens/saved.dart';
 import 'package:tax_forms_encyclopedia/screens/shell.dart';
 import 'package:tax_forms_encyclopedia/screens/splash.dart';
+import 'package:tax_forms_encyclopedia/screens/trash.dart';
 import 'package:tax_forms_encyclopedia/ui/look.dart';
 import 'package:tax_forms_encyclopedia/ui/widgets.dart';
 
@@ -85,7 +89,7 @@ void main() {
     await settle(t);
     expect(find.byType(SavedScreen), findsOneWidget);
     expect(store.forms.single.values, {'taxpayer': 'شركة النموذج', 'sessionHour': '10 صباحاً'});
-    await t.tap(find.text('تعديل البيانات'));
+    await t.tap(find.text('تعديل'));
     await settle(t, 3);
     await t.enterText(field('اسم الممول / المكلف'), 'شركة النموذج الجديدة');
     await t.tap(find.text('حفظ على الجهاز'));
@@ -95,6 +99,38 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await start(t, FillScreen(def: def('eta-2-appeal-session')));
     expect(textOf(t, 'اسم الممول / المكلف'), '');
+  });
+
+  testWidgets('رقم ناقص: السبب تحت خانته والانتقال إليه، ثم يُحفظ بعد التصحيح مرة واحدة', (t) async {
+    await start(t, FillScreen(def: def('eta-2-appeal-session')));
+    await t.enterText(field('رقم التسجيل الضريبي'), '12345');
+    // لمس خانة أخرى يفتحها للكتابة، والسحب من فوقها يقلب القسم
+    await t.tap(field('اسم الممول / المكلف'), warnIfMissed: false);
+    await settle(t, 1);
+    expect(t.widget<TextField>(field('اسم الممول / المكلف')).focusNode!.hasFocus, isTrue);
+    await t.fling(field('العنوان'), const Offset(200, 0), 1200, warnIfMissed: false); // السحب لليمين يذهب للقسم التالي
+    await settle(t, 3);
+    expect(field('رقم التسجيل الضريبي'), findsNothing);
+    await t.tap(find.text('حفظ على الجهاز'));
+    await settle(t, 4);
+    expect(store.forms, isEmpty);
+    expect(find.text('رقم التسجيل 9 أرقام، والمكتوب 5'), findsOneWidget);
+    expect(t.widget<TextField>(field('رقم التسجيل الضريبي')).focusNode!.hasFocus, isTrue);
+    await t.enterText(field('رقم التسجيل الضريبي'), '123456789');
+    await t.pump();
+    expect(find.text('رقم التسجيل 9 أرقام، والمكتوب 5'), findsNothing);
+    await t.tap(find.text('حفظ على الجهاز'));
+    await t.tap(find.text('حفظ على الجهاز')); // ضغطة مزدوجة
+    await settle(t);
+    expect(store.forms.length, 1);
+  });
+
+  test('إبراز المطابق في مكانه من النص كما هو مكتوب', () {
+    String cut(String s, String q) => [for (final (a, b) in hitRanges(s, q)) s.substring(a, b)].join('|');
+    expect(cut('إخطار بالإحالة إلى لجنة الطعن', 'احاله الطعن'), 'إحالة|الطعن');
+    expect(cut('نموذج 2 طعن', '٢ طعن'), '2|طعن');
+    expect(cut('المُصلحة', 'مصل'), 'مُصل');
+    expect(cut('الطعن', 'فحص'), '');
   });
 
   testWidgets('الخروج بلا حفظ يسأل أولاً، وبلا كتابة لا يسأل', (t) async {
@@ -153,7 +189,7 @@ void main() {
     await start(t, const Shell(tab: 3));
     await t.tap(find.text('الأزرق'));
     await settle(t, 3);
-    expect(Look.of(t.element(find.text('شكل التطبيق'))).blue, isTrue);
+    expect(Look.of(t.element(find.text('المظهر'))).blue, isTrue);
     final again = AppStore(dir);
     await t.runAsync(again.load);
     expect(again.blueLook, isTrue);
@@ -188,6 +224,7 @@ void main() {
 
   testWidgets('كل نموذج يفتح للملء بكل أقسامه بلا خطأ، على شاشة صغيرة وخط مكبر', (t) async {
     t.platformDispatcher.textScaleFactorTestValue = 1.3;
+    await t.runAsync(() => store.setSetting('font', 3)); // مع «حجم الخط» الأكبر: 1.5
     addTearDown(t.platformDispatcher.clearAllTestValues);
     for (final d in availableForms) {
       await t.pumpWidget(const SizedBox());
@@ -202,8 +239,8 @@ void main() {
         ),
       );
       await t.pump();
-      while (find.textContaining('التالي: ').evaluate().isNotEmpty || find.byType(Scrollable).evaluate().length > 1) {
-        await t.scrollUntilVisible(find.textContaining('التالي: '), 300, scrollable: find.byType(Scrollable).at(1), maxScrolls: 30).catchError((_) {});
+      while (find.textContaining('التالي: ').evaluate().isNotEmpty || find.byType(Scrollable).evaluate().length > 2) {
+        await t.scrollUntilVisible(find.textContaining('التالي: '), 300, scrollable: find.byType(Scrollable).at(2), maxScrolls: 30).catchError((_) {});
         if (find.textContaining('التالي: ').evaluate().isEmpty) break;
         await t.ensureVisible(find.textContaining('التالي: '));
         await t.pump();
@@ -248,6 +285,113 @@ void main() {
     await settle(t, 2);
     expect(find.text('طلب تسوية أوجه الخلاف'), findsNothing);
     expect(find.byType(Shell), findsOneWidget);
+    // ثم القسم السابق بترتيب الفتح، ثم سؤال الخروج
+    await t.tap(find.text('جهاتي'));
+    await settle(t, 1);
+    await t.tap(find.text('المزيد'));
+    await settle(t, 1);
+    await t.binding.handlePopRoute();
+    await settle(t, 1);
+    expect(find.text('سجّل جهتك مرة واحدة'), findsOneWidget);
+    await t.binding.handlePopRoute();
+    await settle(t, 1);
+    expect(find.text('الخروج من التطبيق؟'), findsNothing);
+    await t.binding.handlePopRoute();
+    await settle(t, 2);
+    expect(find.text('الخروج من التطبيق؟'), findsOneWidget);
+    await t.tap(find.text('إلغاء'));
+    await settle(t, 2);
+    expect(find.byType(Shell), findsOneWidget);
+  });
+
+  testWidgets('الحذف ينقل إلى السلة، والاسترجاع يعيده، والحذف النهائي نهائي', (t) async {
+    final now = DateTime(2026, 12, 23);
+    await t.runAsync(() => store.saveForm(SavedForm(id: 'a', formId: 'eta-2-appeal-session', title: 'إخطار', values: {'taxpayer': 'شركة أ'}, createdAt: now, updatedAt: now)));
+    await t.runAsync(() => store.saveBody(Body(id: 'b', kind: BodyKind.office, data: {'name': 'مأمورية'})));
+    await start(t, const SavedScreen('a'));
+    await t.tap(find.byTooltip('خيارات'));
+    await settle(t, 2);
+    await t.tap(find.text('حذف من المحفوظات'));
+    await settle(t, 2);
+    await t.tap(find.text('حذف'));
+    await settle(t, 3);
+    expect(store.forms, isEmpty);
+    await t.runAsync(() => store.deleteBody('b'));
+    expect(store.bodies, isEmpty);
+    await t.pumpWidget(const SizedBox());
+    final again = AppStore(dir);
+    await t.runAsync(again.load);
+    expect(again.trash.length, 2);
+    store = again;
+    await start(t, const TrashScreen());
+    await t.tap(find.text('إخطار'));
+    await settle(t, 2);
+    await t.tap(find.text('استرجاع'));
+    await settle(t, 3);
+    expect(store.forms.single.taxpayer, 'شركة أ');
+    await t.tap(find.text('مأمورية'));
+    await settle(t, 2);
+    await t.tap(find.text('حذف نهائي'));
+    await settle(t, 2);
+    await t.tap(find.text('حذف نهائي').last);
+    await settle(t, 3);
+    expect(store.trash, isEmpty);
+    expect(find.text('السلة فارغة'), findsOneWidget);
+    await t.pump(const Duration(seconds: 4));
+  });
+
+  testWidgets('النسخة الاحتياطية: تُحفظ وتُسترجع على جهاز آخر، ولا تمسح الأحدث', (t) async {
+    final d1 = DateTime(2026, 12, 1), d2 = DateTime(2026, 12, 20);
+    SavedForm f(String id, String n, DateTime d) => SavedForm(id: id, formId: 'eta-2-appeal-session', title: 'إخطار', values: {'taxpayer': n}, createdAt: d1, updatedAt: d);
+    await t.runAsync(() async {
+      await store.saveForms([f('a', 'قديم', d1), f('b', 'ثاني', d1)]);
+      await store.saveBody(Body(id: 'x', kind: BodyKind.office, data: {'name': 'مأمورية'}));
+      await store.setSetting('formTypes', ['نموذج إضافي']);
+    });
+    late List<int> file;
+    BackupScreen.debugSave = (n, b) async {
+      expect(n, endsWith('.json'));
+      file = b;
+      return true;
+    };
+    addTearDown(() => BackupScreen.debugSave = BackupScreen.debugPick = null);
+    await start(t, const BackupScreen());
+    await t.tap(find.text('حفظ نسخة احتياطية'));
+    await settle(t, 3);
+    await t.pumpWidget(const SizedBox());
+    final dir2 = Directory.systemTemp.createTempSync('flow2');
+    addTearDown(() => dir2.deleteSync(recursive: true));
+    store = AppStore(dir2);
+    await t.runAsync(() => store.saveForm(f('a', 'أحدث', d2)));
+    BackupScreen.debugPick = () async => Uint8List.fromList('{"x":1}'.codeUnits);
+    await start(t, const BackupScreen());
+    await t.tap(find.text('استرجاع من ملف'));
+    await settle(t, 2);
+    expect(find.text('هذا الملف ليس نسخة احتياطية من الموسوعة'), findsOneWidget);
+    BackupScreen.debugPick = () async => Uint8List.fromList(file);
+    await t.pump(const Duration(seconds: 4));
+    await settle(t, 2);
+    await t.tap(find.text('استرجاع من ملف'));
+    await settle(t, 2);
+    await t.tap(find.text('استرجاع'));
+    await settle(t, 3);
+    expect({for (final x in store.forms) x.id: x.taxpayer}, {'a': 'أحدث', 'b': 'ثاني'});
+    expect(store.bodies.single.name, 'مأمورية');
+    expect(store.extraFormTypes, ['نموذج إضافي']);
+    await t.pump(const Duration(seconds: 4));
+  });
+
+  test('ما مر عليه 30 يوماً في السلة يُحذف نهائياً عند الفتح', () async {
+    await store.load();
+    store.trash.addAll([
+      TrashItem(isForm: true, data: {'id': 'old', 'title': 'قديم'}, at: DateTime.now().subtract(const Duration(days: 31))),
+      TrashItem(isForm: true, data: {'id': 'new', 'title': 'جديد'}, at: DateTime.now().subtract(const Duration(days: 29))),
+    ]);
+    await store.purgeTrash(TrashItem(isForm: true, data: {}, at: DateTime(2026)));
+    final again = AppStore(dir);
+    await again.load();
+    expect(again.trash.single.id, 'new');
+    expect(again.trash.single.daysLeft(DateTime.now()), 1);
   });
 
   testWidgets('أدوات التجربة: لا تظهر بلا علامتها، وبياناتها تملأ كل خانة ولا تمس نماذج المستخدم', (t) async {
