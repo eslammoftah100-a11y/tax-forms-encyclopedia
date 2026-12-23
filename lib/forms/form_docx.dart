@@ -1111,7 +1111,7 @@ class _W {
         // الموسوعة: كلام يبدأ من يمين الخلية (بيان الصف أو نص المستخدم) يبقى في مكانه ولا يتوسطها
         bool atRight(_N n) => switch (n.el) {
           FText e => e.align == FAlign.right && n.l - x1 > x0 - n.r + 4,
-          FField e => e.fit && !e.centerValue && n.fitLines.isNotEmpty,
+          FField e => !e.centerValue && (e.fit ? n.fitLines.isNotEmpty : e.kind == FKind.text || e.lines > 1),
           _ => false,
         };
         if (single && !(tableDef && atRight(inCell.first))) {
