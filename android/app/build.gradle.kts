@@ -26,6 +26,8 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // الموبايلات فقط: بلا هذا تدخل مكتبة x86_64 ناقصة
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
 
     buildTypes {
