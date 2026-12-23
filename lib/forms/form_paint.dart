@@ -101,6 +101,31 @@ ui.Paragraph formPara(
 double formTextWidth(String t, double sizePt, {bool bold = false, String font = 'IBMPlexSansArabic'}) =>
     formPara(t, font: font, size: sizePt, bold: bold).maxIntrinsicWidth;
 
+/// كلام يصغر خطه وحده حتى يسع مكانه في السطر (الموسوعة). كل المقاسات بالنقاط.
+/// «المبلغ بالحروف»: سطر واحد في جميع الأحوال مهما طال (قراره 2026-12-23 23:53). [lines] 2 للخانات الضيقة
+/// ([FField.fit]): إن صار السطر الواحد صغيراً فسطران صغيران داخل ارتفاع الصف [rowH].
+({double size, double pitch, List<String> lines}) formFitLine(String t, double size, double width, {int lines = 1, double rowH = 0, bool bold = false, String font = 'IBMPlexSansArabic'}) {
+  double w(String x, double s) => formTextWidth(x, s, bold: bold, font: font);
+  final one = math.min(size, size * width * 0.97 / math.max(1, w(t, size)));
+  if (lines <= 1 || one >= size * 0.8) return (size: one, pitch: 0, lines: [t]);
+  final pitch = math.min(rowH * 0.46, size * 0.95);
+  var s = math.min(size * 0.86, pitch / 1.12);
+  while (s > one) {
+    final out = <String>[''];
+    for (final word in t.split(' ')) {
+      final next = out.last.isEmpty ? word : '${out.last} $word';
+      if (out.last.isNotEmpty && w(next, s) > width * 0.97) {
+        out.add(word);
+      } else {
+        out.last = next;
+      }
+    }
+    if (out.length <= 2 && out.every((x) => w(x, s) <= width * 0.97)) return (size: s, pitch: pitch, lines: out);
+    s *= 0.97;
+  }
+  return (size: one, pitch: 0, lines: [t]);
+}
+
 /// نص قيمة الخانة كما يُطبع. 1.24 (قراره): لا تفقيط في الطلبات؛ المبلغ بالأرقام كما كُتب.
 /// القيمة التي هي «[...]» كاملة (نص توضيحي لم يُستبدل) تُعامل فارغة.
 String formValueText(FValues v, String key, {bool words = false}) {
@@ -440,6 +465,18 @@ class _Painter {
             break;
           }
           final (vs, vb) = valueStyle(e, els);
+          final isWords = def.amountWords.any((w) => w.key == e.key);
+          if (isWords || e.fit) {
+            final f = formFitLine(v, D(vs), xr - xl, lines: isWords ? 1 : 2, rowH: D(e.lineGap), bold: vb, font: style.font);
+            final mid = Y(e.y) + D(e.size) * 0.65;
+            for (final (i, t) in f.lines.indexed) {
+              // سطر واحد: على سطر الجملة نفسه؛ سطران: يتوسطان الصف
+              final base = f.lines.length == 1 ? mid + D(e.size) * 0.326 - (D(e.size) - f.size) * 0.1 : mid + f.size * 0.326 + (i - 0.5) * f.pitch;
+              final wl = para(t, f.size / D(1), bold: vb).maxIntrinsicWidth;
+              drawText(t, e.centerValue ? (xr + xl) / 2 + wl / 2 : xr, base - f.size * 0.976, f.size / D(1), bold: vb, color: style.valueInk);
+            }
+            break;
+          }
           drawValue(
             v,
             xr,
@@ -1056,7 +1093,13 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
         case FField() when (e.input || def.extraInputs.any((x) => x.key == e.key)) && e.kind != FKind.date && e.kind != FKind.choice && e.kind != FKind.multi && e.kind != FKind.dayMonth:
           final (xr, xl) = P.fieldSpan(e, els);
           final (vs, vb) = P.valueStyle(e, els);
-          put(e.key, xr - xl, P.D(vs), vb, lines: e.lines);
+          if (e.fit) {
+            // سطران صغيران داخل الصف ([formFitLine])
+            final pitch = math.min(P.D(e.lineGap) * 0.46, P.D(vs) * 0.95);
+            put(e.key, (xr - xl) * 0.92, math.min(P.D(vs) * 0.86, pitch / 1.12) * 0.92, vb, lines: 2);
+          } else {
+            put(e.key, xr - xl, P.D(vs), vb, lines: e.lines);
+          }
         case FSlots() when e.key.isNotEmpty && e.kind == FKind.text:
           // 1.26: رقم الملف في نموذج 25 (خمس خانات): ما يسعه الإطار كله
           put(e.key, P.D(e.w) - P.D(6), P.D(e.size), false);

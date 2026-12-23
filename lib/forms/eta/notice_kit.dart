@@ -91,8 +91,14 @@ FSlots nReg(double l, double r, double t, double b, {String sep = '—', String 
 
 const kPeriodNames = ['الفترة الأولى', 'الفترة الثانية', 'الفترة الثالثة', 'الفترة الرابعة'];
 
-/// «المبلغ بالحروف» على نقط السطر، يُحسب من خانة الرقم. الطويل ينزل سطراً ثانياً.
-List<FE> nWords(double x, double xl, double c, String key, double size, {double gap = 15}) => [
-  FField(key, 'المبلغ بالحروف', x, c + 0.326 * size - 0.7233 * gap, x - xl, size: size, lines: 2, lineGap: gap, input: false),
-  FDots(x, xl, c + 0.32 * size, step: 3.6, r: 0.7),
+/// «المبلغ بالحروف» على نقط السطر، يُحسب من خانة الرقم: سطر واحد دائماً، ويصغر خطه وحده حتى يسع مكانه.
+List<FE> nWords(double x, double xl, double c, String key, double size, {bool dots = true}) => [
+  FField(key, 'المبلغ بالحروف', x, nTop(c, size), x - xl, size: size, input: false),
+  if (dots) FDots(x, xl, c + 0.32 * size, step: 3.6, r: 0.7),
+];
+
+/// خانة ضيقة لكلام طويل على نقط السطر: يصغر الكلام حتى سطرين داخل ارتفاع الصف [row].
+List<FE> nFit(double x, double xl, double c, String key, String label, double size, {double row = 26, String group = '', FSrc src = FSrc.none, bool dots = true, bool center = false, bool own = false, bool input = true, String hint = ''}) => [
+  FField(key, label, x, nTop(c, size), x - xl, size: size, lineGap: row, fit: true, group: group, src: src, centerValue: center, own: own, input: input, hint: hint),
+  if (dots) FDots(x, xl, c + 0.32 * size, step: 3.6, r: 0.7),
 ];

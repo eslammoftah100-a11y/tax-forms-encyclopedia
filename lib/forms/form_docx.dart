@@ -45,6 +45,8 @@ class _N {
   final dotYs = <double>[]; // سطور النقط تحت خانة متعددة السطور
   double vs = 0; // حجم خط القيمة
   bool vb = false;
+  List<String> fitLines = const []; // خانة ضيقة ([FField.fit]) على سطرين
+  double pitch = 0;
   final kids = <_N>[]; // للإطار
   final lines = <_Ln>[]; // خطوط داخل الإطار
   bool get isBox => k == null;
@@ -284,12 +286,18 @@ class _W {
         case FField():
           final (xr, xl) = formFieldSpan(def, pi, e, els, font: mfont);
           final (vs, vb) = formValueStyle(def, pi, e, els, font: mfont);
-          if (def.amountWords.any((w) => w.key == e.key)) {
-            // المبلغ بالحروف: أعلاه بحيث يستقر أول سطر على سطر الخانة، وسطره الثاني تحته
-            final t = m.y(e.y) + m.d(e.lineGap) * 0.7233 - vs * 0.976;
-            nodes.add(_N(_K.field, xl, xr, t, t + vs * 1.35, e)
-              ..vs = vs
-              ..vb = vb);
+          final isWords = def.amountWords.any((w) => w.key == e.key);
+          if (isWords || e.fit) {
+            // يصغر خط الكلام وحده حتى يسع مكانه كما في الرسم (0.95: برامج Word تقيس النص أعرض قليلاً)
+            final f = formFitLine(formValueText(values, e.key), vs, (xr - xl) * 0.95 - 3, lines: isWords ? 1 : 2, rowH: m.d(e.lineGap), bold: vb, font: mfont);
+            final mid = m.y(e.y) + m.d(e.size) * 0.65;
+            final h2 = f.lines.length > 1 ? f.pitch * f.lines.length : vs * 1.35;
+            final t0 = f.lines.length > 1 ? mid - h2 / 2 : m.y(e.y);
+            nodes.add(_N(_K.field, xl, xr, t0, t0 + h2, e)
+              ..vs = f.size
+              ..vb = vb
+              ..fitLines = f.lines
+              ..pitch = f.pitch);
             break;
           }
           nodes.add(
@@ -770,6 +778,10 @@ class _W {
         final String xml;
         double h;
         // الموسوعة: خانة فارغة على أكثر من سطر نقط تُطبع بكل سطورها (كانت تُطبع بسطر واحد)
+        if (n.fitLines.length > 1) {
+          final out = [for (final (i, t) in n.fitLines.indexed) par(run(t, n.vs, bold: n.vb), jc: e.centerValue ? 'center' : _jcR, line: n.pitch, sizePt: n.vs, exact: true, before: i == 0 ? before : 0)].join();
+          return (out, '', 'top', before + n.pitch * n.fitLines.length);
+        }
         if (v.isEmpty && !(dotted && n.dotYs.length > 1)) {
           final es = fit(e.empty, m.d(e.emptySize ?? e.size), cw);
           xml = dotted

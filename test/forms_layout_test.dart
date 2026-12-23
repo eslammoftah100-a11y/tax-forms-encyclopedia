@@ -4,7 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/audit_notices.dart';
 import 'package:tax_forms_encyclopedia/forms/forms.dart';
-import 'package:tax_forms_encyclopedia/forms/form_paint.dart' show FMap, formTextWidth, formFieldSpan;
+import 'package:tax_forms_encyclopedia/forms/form_paint.dart' show FMap, formTextWidth, formFieldSpan, formValueStyle, formFitLine;
+import 'package:tax_forms_encyclopedia/forms/form_demo.dart' show longestAmount;
 
 import 'helper.dart';
 
@@ -76,6 +77,26 @@ void main() {
         expect(d.inputs.map((i) => i.key), isNot(contains(w.key)), reason: d.id);
         expect(fv(formPrepared(d, {w.amountKey: '1200.50'}), w.key), 'ألف ومائتا جنيه وخمسون قرشاً');
         expect(fv(formPrepared(d, const {}), w.key), '');
+      }
+    }
+  });
+
+  test('المبلغ بالحروف سطر واحد في مكانه بأطول مبلغ تقبله الخانة', () {
+    for (final d in newForms) {
+      final lim = formInputLimits(d);
+      for (final w in d.amountWords) {
+        final text = fv(formPrepared(d, {w.amountKey: longestAmount(math.min(lim[w.amountKey]!, 15))}), w.key);
+        for (final (pi, els) in d.pages.indexed) {
+          for (final e in els.whereType<FField>().where((e) => e.key == w.key)) {
+            final (xr, xl) = formFieldSpan(d, pi, e, els);
+            final (vs, vb) = formValueStyle(d, pi, e, els);
+            final f = formFitLine(text, vs, xr - xl, bold: vb);
+            final why = '${d.id} ${w.key} حجم ${f.size.toStringAsFixed(1)} من ${vs.toStringAsFixed(1)} نقطة «$text»';
+            if (Platform.environment['LIST'] != null) print(why);
+            expect(f.lines, hasLength(1), reason: why);
+            expect(formTextWidth(text, f.size, bold: vb), lessThanOrEqualTo(xr - xl), reason: why);
+          }
+        }
       }
     }
   });
