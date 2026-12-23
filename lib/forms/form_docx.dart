@@ -867,7 +867,8 @@ class _W {
           final pad = ' ' * extra.clamp(1, 12);
           t = ordered.join('$pad${e.sep}$pad');
         }
-        final bd = e.box ? ['top', 'left', 'bottom', 'right'].map((s) => border(s, 'single', 0.9)).join() : '';
+        // الموسوعة: خانة بلا إطار (25 توقف) لها خطها السفلي كالأصل، ولا تختفي وهي فارغة
+        final bd = e.box ? ['top', 'left', 'bottom', 'right'].map((s) => border(s, 'single', 0.9)).join() : border('bottom', 'single', 0.9);
         final ts = fit(t, sz, cw - 4);
         // يتوسط الإطار رأسياً بإزاحة من أعلاه
         final pad = math.max(0.0, (nh - sz * 1.3) / 2);

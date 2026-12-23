@@ -243,7 +243,10 @@ void main() {
   testWidgets('أول فتح: التعريف بالسحب ثم «ابدأ». وبعد تحديث: «ما الجديد» مرة واحدة', (t) async {
     UpdateService.autoChecked = true;
     await start(t, const Start());
-    expect(find.text('أهلاً بك في\n$kAppName'), findsOneWidget);
+    expect(find.text('أهلاً بك في'), findsOneWidget);
+    for (final x in ['إعداد وتصميم', kOwner, kOwnerJob, kOwnerCenter]) {
+      expect(find.text(x), findsOneWidget);
+    }
     for (var i = 0; i < 4; i++) {
       await t.fling(find.byType(PageView), const Offset(300, 0), 1500); // من اليمين لليسار: العربية تتقدم بالسحب يميناً
       await settle(t, 3);

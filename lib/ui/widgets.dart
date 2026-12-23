@@ -262,12 +262,14 @@ class LineField extends StatefulWidget {
     this.focusNode,
     this.next = true,
     this.mic = true,
+    this.echo,
   });
   final String label, hint;
   final TextEditingController controller;
   final int? limit;
   final FInputRule rule;
   final bool long, next;
+  final String Function(String)? echo; // سطر يُحسب من المكتوب (المبلغ بالحروف)، ويظهر بعد مغادرة الخانة فقط
   final bool mic; // زر الكتابة بالصوت في خانات الكلام، وليس الأرقام
   final String? error;
   final FocusNode? focusNode;
@@ -370,6 +372,22 @@ class _LineFieldState extends State<LineField> {
             height: 3,
             child: CustomPaint(painter: DotLine(widget.error != null ? kRed : (on ? kBlue : kDots), solid: on || widget.error != null)),
           ),
+          if (widget.echo != null && !on)
+            ValueListenableBuilder(
+              valueListenable: widget.controller,
+              builder: (_, v, _) {
+                final t = widget.echo!(v.text);
+                return t.isEmpty
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Text(
+                          t,
+                          style: tx(12.8, w: w5, c: kGreenInk, h: 1.6),
+                        ),
+                      );
+              },
+            ),
           if (widget.error != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),

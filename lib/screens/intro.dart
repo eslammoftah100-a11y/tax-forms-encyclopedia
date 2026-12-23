@@ -27,27 +27,12 @@ class _IntroScreenState extends State<IntroScreen> {
   Widget build(BuildContext context) {
     final l = Look.of(context), ready = catalog.where((c) => c.ready).length;
     final pages = [
+      const _First(),
       _Page(
-        art: SizedBox(
-          width: 132,
-          height: 132,
-          child: CustomPaint(
-            painter: l.blue ? const VolumeLogo() : const VolumeLogo(page: kBlue, ink: Colors.white, tabs: Color(0xFF7FA3D4)),
-          ),
-        ),
-        title: 'أهلاً بك في\n$kAppName',
-        text: 'نماذج قانون الإجراءات الضريبية الموحد في مكان واحد، تملؤها من موبايلك وتخرج بشكلها الرسمي.',
-        points: [
-          (Icons.description_outlined, '$ready نموذجاً جاهزاً الآن من ${catalog.length}، والباقي ينزل مع التحديثات'),
-          (Icons.groups_outlined, 'للزملاء بالمصلحة، والمحاسبين القانونيين، والمتعاملين معها'),
-        ],
-        foot: 'اسحب لتتعرف على التطبيق',
-      ),
-      const _Page(
         icon: Icons.menu_book_rounded,
         title: 'المجموعات والبحث',
-        text: 'خمس مجموعات حسب نوع العمل',
-        points: [
+        text: '$ready نموذجاً جاهزاً من ${catalog.length}، في خمس مجموعات',
+        points: const [
           (Icons.format_list_numbered_rounded, 'الحصر والتسجيل، والفحص والربط، والطعن، والسداد والتحصيل، وحسابات الممولين'),
           (Icons.search_rounded, 'ابحث برقم النموذج مثل «2 طعن»، أو بأي كلمة من اسمه'),
           (Icons.print_outlined, 'افتح أي نموذج فارغاً، واطبعه كما هو'),
@@ -140,11 +125,74 @@ class _IntroScreenState extends State<IntroScreen> {
   }
 }
 
-/// صفحة تعريف: رسم أو أيقونة في دائرة، عنوان وسطر، ثم نقاط في كروت بأيقونات.
+/// أول صفحة: الترحيب، ثم «إعداد وتصميم» وبياناته ثابتة كاملة دائماً (طلبه 2026-12-24 00:04).
+/// ما فوقها يصغر ليتسع على الشاشة الصغيرة أو الخط الكبير، وهي لا تُقص ولا تلتف.
+class _First extends StatelessWidget {
+  const _First();
+  @override
+  Widget build(BuildContext context) {
+    final l = Look.of(context);
+    return LayoutBuilder(
+      builder: (context, box) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+        child: Column(
+          children: [
+            Expanded(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SizedBox(
+                  width: box.maxWidth - 48,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 128,
+                        height: 128,
+                        child: CustomPaint(
+                          painter: l.blue ? const VolumeLogo() : const VolumeLogo(page: kBlue, ink: Colors.white, tabs: Color(0xFF7FA3D4)),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      OneLine('أهلاً بك في', tx(20.5, w: w7, c: l.headTitle, h: 1.45)),
+                      OneLine(kAppName, tx(20.5, w: w7, c: l.headTitle, h: 1.45)),
+                      const SizedBox(height: 8),
+                      Text(
+                        'نماذج قانون الإجراءات الضريبية الموحد في مكان واحد، تملؤها من موبايلك وتخرج بشكلها الرسمي.',
+                        style: tx(14, c: l.headMut, h: 1.7),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+              decoration: BoxDecoration(
+                color: l.blue ? const Color(0x1AFFFFFF) : kWash,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: kGreen, width: 1.4),
+              ),
+              child: MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.2,
+                child: OwnerBlock(ink: l.headInk, mut: l.headMut),
+              ),
+            ),
+            const SizedBox(height: 10),
+            OneLine('اسحب لتتعرف على التطبيق', tx(12.5, c: l.headMut, h: 1.6)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// صفحة تعريف: أيقونة في دائرة، عنوان وسطر، ثم نقاط في كروت بأيقونات.
 class _Page extends StatelessWidget {
-  const _Page({this.art, this.icon, required this.title, required this.text, required this.points, this.foot = ''});
-  final Widget? art;
-  final IconData? icon;
+  const _Page({required this.icon, required this.title, required this.text, required this.points, this.foot = ''});
+  final IconData icon;
   final String title, text, foot;
   final List<(IconData, String)> points;
   @override
@@ -158,17 +206,16 @@ class _Page extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              art ??
-                  Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(
-                      color: card,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: kGreen, width: 1.6),
-                    ),
-                    child: Icon(icon, size: 44, color: l.blue ? Colors.white : kBlue),
-                  ),
+              Container(
+                width: 96,
+                height: 96,
+                decoration: BoxDecoration(
+                  color: card,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: kGreen, width: 1.6),
+                ),
+                child: Icon(icon, size: 44, color: l.blue ? Colors.white : kBlue),
+              ),
               const SizedBox(height: 20),
               Text(
                 title,

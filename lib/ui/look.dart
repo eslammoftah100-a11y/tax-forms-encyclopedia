@@ -161,6 +161,25 @@ class NameTm extends StatelessWidget {
   }
 }
 
+/// «إعداد وتصميم» ثم بياناته في ثلاثة سطور لا يلتف أي منها، بنفس خطوط «عن الموسوعة».
+class OwnerBlock extends StatelessWidget {
+  const OwnerBlock({super.key, required this.ink, required this.mut});
+  final Color ink, mut;
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Text('إعداد وتصميم', style: tx(13.5, c: mut)),
+      const SizedBox(height: 5),
+      OneLine(kOwner, tx(17, w: w6, c: ink, h: 1.4)),
+      const SizedBox(height: 4),
+      OneLine(kOwnerJob, tx(17, w: w6, c: ink, h: 1.4)),
+      const SizedBox(height: 4),
+      OneLine(kOwnerCenter, tx(14.5, c: mut, h: 1.4)),
+    ],
+  );
+}
+
 /// الإصدار والحقوق. الجزء الإنجليزي معزول الاتجاه حتى لا يختلط بالعربي.
 class RightsLine extends StatelessWidget {
   const RightsLine({super.key, required this.color, this.size = 11});

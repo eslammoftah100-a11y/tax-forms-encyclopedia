@@ -70,41 +70,45 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                           ),
                         ),
                       ),
-                    Center(
-                      child: Opacity(
-                        opacity: at(0.1, 0.7),
+                    Positioned.fill(
+                      top: MediaQuery.paddingOf(context).top + 74,
+                      bottom: MediaQuery.paddingOf(context).bottom + 18,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 26),
                         child: Column(
-                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            SizedBox(
-                              width: 150,
-                              height: 150,
-                              child: CustomPaint(
-                                painter: l.blue ? const VolumeLogo() : const VolumeLogo(page: kBlue, ink: Colors.white, tabs: Color(0xFF7FA3D4)),
+                            Expanded(
+                              child: Opacity(
+                                opacity: at(0.1, 0.7),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      SizedBox(
+                                        width: 150,
+                                        height: 150,
+                                        child: CustomPaint(
+                                          painter: l.blue ? const VolumeLogo() : const VolumeLogo(page: kBlue, ink: Colors.white, tabs: Color(0xFF7FA3D4)),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 14),
+                                      Text(
+                                        'موسوعة',
+                                        style: tx(40, w: w7, c: l.headTitle, h: 1.2),
+                                      ),
+                                      NameTm('النماذج الضريبية', tx(25, w: w5, c: l.headInk, h: 1.3)),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 14),
-                            Text(
-                              'موسوعة',
-                              style: tx(40, w: w7, c: l.headTitle, h: 1.2),
-                            ),
-                            NameTm('النماذج الضريبية', tx(25, w: w5, c: l.headInk, h: 1.3)),
-                            const SizedBox(height: 60),
+                            const SizedBox(height: 12),
+                            OwnerBlock(ink: l.headInk, mut: l.headMut),
+                            const SizedBox(height: 16),
+                            RightsLine(color: l.headMut, size: 10.5),
                           ],
                         ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: MediaQuery.paddingOf(context).bottom + 22,
-                      child: Column(
-                        children: [
-                          Text('إعداد وتصميم', style: tx(13, c: l.headMut)),
-                          OneLine(kOwner, tx(16.5, w: w6, c: l.headInk, h: 1.6)),
-                          const SizedBox(height: 16),
-                          RightsLine(color: l.headMut, size: 10.5),
-                        ],
                       ),
                     ),
                   ],

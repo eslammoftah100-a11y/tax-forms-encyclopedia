@@ -125,6 +125,28 @@ void main() {
     expect(store.forms.length, 1);
   });
 
+  testWidgets('المبلغ بالحروف: يظهر بعد مغادرة خانة الرقم فقط، والمؤشر لا ينتقل وحده', (t) async {
+    final d = availableForms.firstWhere((d) => d.amountWords.isNotEmpty);
+    final key = d.amountWords.first.amountKey, i = d.inputs.firstWhere((i) => i.key == key);
+    await start(t, FillScreen(def: d));
+    final secs = FormSession(d).sections, at = secs.indexWhere((s) => s.$2.any((x) => x.key == key));
+    if (at > 0) {
+      await t.ensureVisible(find.text(tabName(secs[at].$1)).first);
+      await t.tap(find.text(tabName(secs[at].$1)).first);
+      await settle(t, 3);
+    }
+    final f = find.byKey(ValueKey(key)), box = find.descendant(of: f, matching: find.byType(TextField));
+    await t.ensureVisible(f);
+    await t.enterText(box, '1250.5');
+    await settle(t, 2);
+    expect(find.textContaining('ألف ومائتا'), findsNothing);
+    expect(t.widget<TextField>(box).focusNode!.hasFocus, isTrue, reason: i.label);
+    FocusManager.instance.primaryFocus!.unfocus();
+    await settle(t, 2);
+    expect(find.textContaining('ألف ومائتا'), findsOneWidget);
+    expect(find.textContaining('قرش'), findsOneWidget);
+  });
+
   test('إبراز المطابق في مكانه من النص كما هو مكتوب', () {
     String cut(String s, String q) => [for (final (a, b) in hitRanges(s, q)) s.substring(a, b)].join('|');
     expect(cut('إخطار بالإحالة إلى لجنة الطعن', 'احاله الطعن'), 'إحالة|الطعن');

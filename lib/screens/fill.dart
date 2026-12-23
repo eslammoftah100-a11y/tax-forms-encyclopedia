@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
+import '../forms/arabic_words.dart' show amountText;
 import '../forms/forms.dart';
 import '../logic/session.dart';
 import '../logic/trial.dart';
@@ -279,6 +280,7 @@ class _FillScreenState extends State<FillScreen> {
           controller: _c[i.key]!,
           focusNode: _fn[i.key],
           error: _errs[i.key],
+          echo: widget.def.amountWords.any((w) => w.amountKey == i.key) ? amountText : null,
           limit: _s.limits[i.key],
           rule: inputRule(i),
           long: i.kind == FKind.long,
