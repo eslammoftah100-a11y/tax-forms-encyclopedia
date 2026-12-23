@@ -33,6 +33,11 @@ class FormPage extends StatelessWidget {
         if (f.formId == def.id) f,
     ];
     return Scaffold(
+      bottomNavigationBar: BottomBar([
+        Expanded(
+          child: MainBtn('املأ النموذج', icon: Icons.edit_outlined, onTap: () => startFill(context, def)),
+        ),
+      ]),
       body: Column(
         children: [
           PageHead(item.title, sub: noLabel(item)),
@@ -60,11 +65,6 @@ class FormPage extends StatelessWidget {
               ),
             ),
           ),
-          BottomBar([
-            Expanded(
-              child: MainBtn('املأ النموذج', icon: Icons.edit_outlined, onTap: () => startFill(context, def)),
-            ),
-          ]),
         ],
       ),
     );

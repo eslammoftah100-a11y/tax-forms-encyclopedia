@@ -99,7 +99,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                     child: Column(
                       children: [
                         Text('إعداد وتصميم', style: tx(13, c: l.headMut)),
-                        OneLine(kOwner, nameStyle(25, l.headInk)),
+                        OneLine(kOwner, tx(16.5, w: w6, c: l.headInk, h: 1.6)),
                         const SizedBox(height: 16),
                         RightsLine(color: l.headMut, size: 10.5),
                       ],

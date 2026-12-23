@@ -117,9 +117,6 @@ Future<void> loadVersion() async {
   if (m != null) appVersion = m[2] == null || m[2] == '0' ? m[1]! : '${m[1]}.${m[2]}';
 }
 
-/// اسم صاحب التطبيق بخط نسخ كلاسيكي.
-TextStyle nameStyle(double s, Color c) => TextStyle(fontFamily: 'Amiri', fontSize: s, fontWeight: w7, color: c, height: 1.45);
-
 /// نص في سطر واحد دائماً: يصغر ليتسع، ولا يلتف ولا يُقطع.
 class OneLine extends StatelessWidget {
   const OneLine(this.text, this.style, {super.key});

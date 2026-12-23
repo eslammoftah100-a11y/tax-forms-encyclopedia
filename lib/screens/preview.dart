@@ -88,6 +88,16 @@ class _PreviewScreenState extends State<PreviewScreen> {
     final imgs = widget.pages.images;
     return Scaffold(
       backgroundColor: const Color(0xFFDDE4EE),
+      bottomNavigationBar: BottomBar([
+        Expanded(
+          flex: 3,
+          child: MainBtn('مشاركة PDF', icon: Icons.ios_share_rounded, onTap: () => _do('جارٍ تجهيز PDF…', _pdfBytes, (b) => shareBytes('${widget.name}.pdf', b))),
+        ),
+        const SizedBox(width: 10),
+        Expanded(flex: 2, child: MainBtn('Word', outline: true, onTap: _word)),
+        const SizedBox(width: 10),
+        Expanded(flex: 2, child: MainBtn('طباعة', outline: true, onTap: () => _do('جارٍ تجهيز الطباعة…', _pdfBytes, (b) => printPdf(widget.name, b)))),
+      ]),
       body: Column(
         children: [
           PageHead(widget.name, sub: imgs.length > 1 ? 'صفحة ${_i + 1} من ${imgs.length}' : widget.def.formNo, showEmblem: false),
@@ -109,16 +119,6 @@ class _PreviewScreenState extends State<PreviewScreen> {
               ),
             ),
           ),
-          BottomBar([
-            Expanded(
-              flex: 3,
-              child: MainBtn('مشاركة PDF', icon: Icons.ios_share_rounded, onTap: () => _do('جارٍ تجهيز PDF…', _pdfBytes, (b) => shareBytes('${widget.name}.pdf', b))),
-            ),
-            const SizedBox(width: 10),
-            Expanded(flex: 2, child: MainBtn('Word', outline: true, onTap: _word)),
-            const SizedBox(width: 10),
-            Expanded(flex: 2, child: MainBtn('طباعة', outline: true, onTap: () => _do('جارٍ تجهيز الطباعة…', _pdfBytes, (b) => printPdf(widget.name, b)))),
-          ]),
         ],
       ),
     );

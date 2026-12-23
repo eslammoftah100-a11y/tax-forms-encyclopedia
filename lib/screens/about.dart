@@ -61,11 +61,13 @@ class AboutScreen extends StatelessWidget {
                                 child: Image.asset('assets/images/about_portrait.jpg', fit: BoxFit.cover, filterQuality: FilterQuality.medium, semanticLabel: 'صورة $kOwner'),
                               ),
                             ),
-                            const SizedBox(height: 12),
-                            // ثلاثة سطور لا يلتف أي منها
-                            OneLine(kOwner, nameStyle(37, Colors.white)),
-                            OneLine(kOwnerJob, tx(17, w: w6, c: Colors.white, h: 1.6)),
-                            OneLine(kOwnerCenter, tx(14.5, c: kPale, h: 1.7)),
+                            const SizedBox(height: 16),
+                            // ثلاثة سطور لا يلتف أي منها، والاسم والوظيفة بنفس الخط والحجم
+                            OneLine(kOwner, tx(17, w: w6, c: Colors.white, h: 1.4)),
+                            const SizedBox(height: 5),
+                            OneLine(kOwnerJob, tx(17, w: w6, c: Colors.white, h: 1.4)),
+                            const SizedBox(height: 5),
+                            OneLine(kOwnerCenter, tx(14.5, c: kPale, h: 1.4)),
                           ],
                         ),
                       ),

@@ -93,6 +93,7 @@ class _BodyEditState extends State<BodyEdit> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    bottomNavigationBar: BottomBar([Expanded(child: MainBtn('حفظ', onTap: _save))]),
     body: Column(
       children: [
         PageHead(widget.kind.title, sub: widget.edit == null ? 'جهة جديدة' : 'تعديل'),
@@ -148,7 +149,6 @@ class _BodyEditState extends State<BodyEdit> {
             ),
           ),
         ),
-        BottomBar([Expanded(child: MainBtn('حفظ', onTap: _save))]),
       ],
     ),
   );

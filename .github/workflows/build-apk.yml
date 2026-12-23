@@ -1,0 +1,41 @@
+name: بناء نسخة أندرويد تجريبية
+
+# يعمل فقط عند رفع فرع release/… حتى لا تُستهلك دقائق البناء. الاختبارات تُشغَّل محلياً قبله.
+on:
+  push:
+    branches: ['release/**']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+      - name: بناء APK
+        run: |
+          flutter pub get --enforce-lockfile
+          flutter build apk --release --target-platform android-arm,android-arm64
+          mkdir out
+          cp build/app/outputs/flutter-apk/app-release.apk out/app.apk
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          cp "$BT/lib/apksigner.jar" out/
+          "$BT/aapt2" dump badging out/app.apk > out/badging.txt
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml out/app.apk > out/manifest.txt
+          "$BT/zipalign" -c -P 16 -v 4 out/app.apk | tail -1 | tee out/align.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: out
+          retention-days: 3
+          compression-level: 0

@@ -79,6 +79,11 @@ class SavedScreen extends StatelessWidget {
     }
     final def = defOf(s, item.def!);
     return Scaffold(
+      bottomNavigationBar: BottomBar([
+        Expanded(
+          child: MainBtn('عرض ومشاركة وطباعة', icon: Icons.ios_share_rounded, onTap: () => showPreview(context, def, f.values, f.title)),
+        ),
+      ]),
       body: Column(
         children: [
           PageHead(f.title, sub: f.taxpayer),
@@ -115,11 +120,6 @@ class SavedScreen extends StatelessWidget {
               ),
             ),
           ),
-          BottomBar([
-            Expanded(
-              child: MainBtn('عرض ومشاركة وطباعة', icon: Icons.ios_share_rounded, onTap: () => showPreview(context, def, f.values, f.title)),
-            ),
-          ]),
         ],
       ),
     );

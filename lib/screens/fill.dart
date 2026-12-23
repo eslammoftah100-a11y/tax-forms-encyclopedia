@@ -252,6 +252,13 @@ class _FillScreenState extends State<FillScreen> {
       canPop: false,
       onPopInvokedWithResult: (did, _) => did ? null : _leave(),
       child: Scaffold(
+        bottomNavigationBar: BottomBar([
+          Expanded(
+            child: MainBtn('معاينة', icon: Icons.visibility_outlined, outline: true, onTap: _preview),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: MainBtn('حفظ على الجهاز', onTap: _save)),
+        ]),
         body: Column(
           children: [
             PageHead(widget.def.title, sub: widget.edit == null ? widget.def.formNo : 'تعديل نموذج محفوظ', showEmblem: false),
@@ -299,14 +306,6 @@ class _FillScreenState extends State<FillScreen> {
                 ),
               ),
             ),
-            if (MediaQuery.viewInsetsOf(context).bottom == 0)
-              BottomBar([
-                Expanded(
-                  child: MainBtn('معاينة', icon: Icons.visibility_outlined, outline: true, onTap: _preview),
-                ),
-                const SizedBox(width: 12),
-                Expanded(child: MainBtn('حفظ على الجهاز', onTap: _save)),
-              ]),
           ],
         ),
       ),

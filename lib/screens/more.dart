@@ -176,6 +176,7 @@ class _LawScreenState extends State<LawScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    bottomNavigationBar: BottomBar([Expanded(child: MainBtn('حفظ', onTap: _save))]),
     body: Column(
       children: [
         const PageHead('قانون إنهاء المنازعات', sub: 'يُطبع في عنوان طلب إنهاء المنازعة'),
@@ -191,7 +192,6 @@ class _LawScreenState extends State<LawScreen> {
             ),
           ),
         ),
-        BottomBar([Expanded(child: MainBtn('حفظ', onTap: _save))]),
       ],
     ),
   );
@@ -203,6 +203,18 @@ class FormTypesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppStore>(), extra = s.extraFormTypes;
     return Scaffold(
+      bottomNavigationBar: BottomBar([
+        Expanded(
+          child: MainBtn(
+            'إضافة نموذج',
+            icon: Icons.add_rounded,
+            onTap: () async {
+              final t = await askText(context, 'نموذج ربط جديد', label: 'رقم النموذج واسمه');
+              if (t != null && !extra.contains(t) && !kAppealFormTypes.contains(t)) await s.setSetting('formTypes', [...extra, t]);
+            },
+          ),
+        ),
+      ]),
       body: Column(
         children: [
           const PageHead('نماذج الربط المطعون عليها', sub: 'قائمة «على النموذج رقم» في صحيفة الطعن'),
@@ -230,18 +242,6 @@ class FormTypesScreen extends StatelessWidget {
               ),
             ),
           ),
-          BottomBar([
-            Expanded(
-              child: MainBtn(
-                'إضافة نموذج',
-                icon: Icons.add_rounded,
-                onTap: () async {
-                  final t = await askText(context, 'نموذج ربط جديد', label: 'رقم النموذج واسمه');
-                  if (t != null && !extra.contains(t) && !kAppealFormTypes.contains(t)) await s.setSetting('formTypes', [...extra, t]);
-                },
-              ),
-            ),
-          ]),
         ],
       ),
     );
