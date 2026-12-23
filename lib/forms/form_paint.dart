@@ -607,7 +607,7 @@ class _Painter {
           _line(Offset(X(e.x1), Y(e.y1)), Offset(X(e.x2), Y(e.y2)), e.width, e.style);
         case FPill():
           final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h));
-          final rr = RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
+          final rr = def.dense ? RRect.fromRectXY(r, r.width / 2, r.height / 2) : RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
           c.drawRRect(rr, white);
           c.drawRRect(rr, stroke(e.width));
           final p = para(e.text, e.size, bold: true);

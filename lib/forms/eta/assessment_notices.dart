@@ -644,7 +644,7 @@ const _gBox38 = 'بيانات الجهة والصادر';
 Map<String, String> _pay(FValues v) => _derive(v);
 
 List<FE> _double(double l, double r, double t, double b) => [
-  FRect(l, t, r - l, b - t, width: 1.1),
+  FRect(l, t, r - l, b - t, width: 1.1, doubled: true),
   FLineE(l + 3, t + 3, r - 3, t + 3, width: 0.9, pdfOnly: true),
   FLineE(l + 3, b - 3, r - 3, b - 3, width: 0.9, pdfOnly: true),
   FLineE(l + 3, t + 3, l + 3, b - 3, width: 0.9, pdfOnly: true),

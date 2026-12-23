@@ -152,6 +152,7 @@ List<FE> nDebt(double l, double r, double t, double h1, double hb, double b, dou
           e[k] - e[k + 1] - (k == 0 ? 10 : 3),
           size: k == 0 ? 12.6 : (k == 1 || k == 2 ? 8.4 : (k == 4 ? 10.4 : 9.6)),
           kind: const [0, 1, 2, 4].contains(k) ? FKind.text : FKind.amount,
+          limit: const [0, 1, 2, 4].contains(k) ? null : 10,
           group: 'بيان الضريبة ${kRowNames[i]}',
           own: true,
           fit: k == 0 || k == 4,
@@ -160,7 +161,7 @@ List<FE> nDebt(double l, double r, double t, double h1, double hb, double b, dou
           hint: k == 4 ? 'إقرار، قرار لجنة طعن، اتفاق لجنة داخلية، حكم محكمة، عدم طعن' : (k == 1 || k == 2 ? 'سنة أو شهر/سنة' : ''),
         ),
     nc((xs[7] + (corner ?? r)) / 2, (b + bt) / 2, 'الإجمـــــــالي', size + 0.6),
-    FField(totalKey, 'الإجمالي', xs[7] - 1.5, nTop((b + bt) / 2, 10.4), xs[7] - l - 3, size: 10.4, kind: FKind.amount, group: 'الإجمالي', own: true, centerValue: true),
+    FField(totalKey, 'الإجمالي', xs[7] - 1.5, nTop((b + bt) / 2, 10.4), xs[7] - l - 3, size: 10.4, kind: FKind.amount, group: 'الإجمالي', own: true, centerValue: true, limit: 12),
   ];
 }
 

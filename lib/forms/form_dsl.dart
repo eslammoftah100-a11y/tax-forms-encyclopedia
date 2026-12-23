@@ -208,7 +208,10 @@ class FRect extends FE {
     this.radius = 0,
     this.shadow = 0,
     this.style = FLine.solid,
+    this.doubled = false,
   });
+  /// إطار مزدوج: في Word حد مزدوج، وفي الرسم يُضاف خطه الداخلي بـ[FLineE.pdfOnly].
+  final bool doubled;
   final double x, y, w, h, width, radius;
   final double shadow; // عرض الظل المظلل يمين وأسفل الإطار (إطارات أقسام نماذج التسجيل)
   final FLine style;
