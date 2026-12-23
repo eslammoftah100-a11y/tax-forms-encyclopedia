@@ -9,7 +9,7 @@ import 'notice_kit.dart';
 
 const _bodyKinds = ['عام', 'خاص', 'أعمال', 'حكومة', 'نقابة', 'نادي', 'فرع أجنبي', 'هيئة', 'أخرى'];
 const _bodyX = [1266.0, 1237.7, 1200.2, 1160.9, 1118.1, 1085.0, 1052.1, 993.5, 960.7]; // يمين كل كلمة
-const _gBody = 'بيانات الجهة المبلِّغة';
+const _gBody = gTaxpayerN; // الجهة المبلِّغة: أول قسم في شاشة الملء كباقي النماذج
 const _srcTop = 517.0, _srcRow = 23.8;
 
 final formSourceData = FormDef(
