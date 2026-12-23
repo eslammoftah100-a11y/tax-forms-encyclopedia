@@ -146,10 +146,10 @@ class _W {
 
   /// فقرة فاصلة بارتفاع ثابت (المسافة الرأسية بين الصفوف كما في النموذج).
   /// [force]: لازمة بين جدولين (وإلا يدمجهما Word جدولاً واحداً).
-  String spacer(double gapPt, {bool pageBreak = false, bool force = false}) {
+  String spacer(double gapPt, {bool pageBreak = false, bool force = false, bool keepNext = false}) {
     if (gapPt < 0.6 && !pageBreak && !force) return '';
     final g = math.max(0.6, gapPt);
-    return '<w:p><w:pPr>${pageBreak ? '<w:pageBreakBefore/>' : ''}'
+    return '<w:p><w:pPr>${keepNext ? '<w:keepNext/>' : ''}${pageBreak ? '<w:pageBreakBefore/>' : ''}'
         '<w:spacing w:before="0" w:after="0" w:line="${_tw(g)}" w:lineRule="exact"/>'
         '<w:rPr><w:sz w:val="2"/><w:szCs w:val="2"/></w:rPr></w:pPr></w:p>';
   }
@@ -360,7 +360,7 @@ class _W {
     final used = <int>{};
     // الموسوعة: خط جدول كامل العرض (في إطار فيه أعمدة) لا يُحسب خطاً تحت الخانة التي فوقه، وكذلك خط متصل تحت خانة لها نقطها
     bool tableLine(_Ln ln) {
-      if (ln.$5 != FLine.solid || !tableDef) return false;
+      if (ln.$5 != FLine.solid) return false;
       for (final bx in boxes) {
         if (inside(bx, ln.$1, ln.$2) && inside(bx, ln.$3, ln.$4) && (ln.$1 - ln.$3).abs() > (bx.r - bx.l) * 0.12) {
           if (lineEls.any((v) => v.$5 == FLine.solid && (v.$1 - v.$3).abs() <= 1 && inside(bx, v.$1, v.$2) && inside(bx, v.$3, v.$4))) return true;
@@ -792,7 +792,7 @@ class _W {
           final out = [for (final (i, t) in n.fitLines.indexed) par(run(t, n.vs, bold: n.vb), jc: e.centerValue ? 'center' : _jcR, line: n.pitch, sizePt: n.vs, exact: true, before: i == 0 ? before : 0)].join();
           return (out, '', 'top', before + n.pitch * n.fitLines.length);
         }
-        if (v.isEmpty && !(dotted && n.dotYs.length > 1)) {
+        if (v.isEmpty && !(dotted && n.dotYs.length > 1 && e.empty.isEmpty)) {
           final es = fit(e.empty, m.d(e.emptySize ?? e.size), cw);
           xml = dotted
               ? dotPar(e.empty.isEmpty ? '' : run(e.empty, es), cw, sz * 1.0, line: math.max(sz, n.vs) * 1.35, sizePt: es, before: before)
@@ -1057,12 +1057,14 @@ class _W {
     final out = StringBuffer();
     final fr = m.x(f.x1), fl = m.x(f.x2);
     final width = fr - fl;
+    var head = false; // السابق عنوان قسم: الفاصل بعده يتبعه أيضاً فلا يبقى العنوان وحده آخر الصفحة
     for (final b in f.blocks) {
       final t = flowBlockText(b, values);
       if (t == null) continue;
       final sz = m.d(b.size);
       final ind = '<w:ind w:left="${_tw(math.max(0, fl - l))}" w:right="${_tw(math.max(0, r - fr) + m.d(b.indent))}"/>';
-      out.write(spacer(m.d(b.before)));
+      out.write(spacer(m.d(b.before), keepNext: head));
+      head = b.underline;
       if (b.rule) {
         out.write(par(
           '',

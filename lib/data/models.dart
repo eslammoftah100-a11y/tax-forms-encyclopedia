@@ -38,6 +38,10 @@ class Body {
 Map<String, dynamic> _fixed(Map<String, dynamic> v) {
   final r = v['referralReason'];
   if (r is String) v['referralReason'] = r.replaceFirst('يمثلكم قانونا ', 'يمثلكم قانوناً ');
+  final t = v['taxTypes'];
+  String tax(String x) => x.replaceFirst('على ارباح ', 'على أرباح ');
+  if (t is String) v['taxTypes'] = tax(t);
+  if (t is List) v['taxTypes'] = [for (final x in t) x is String ? tax(x) : x];
   return v;
 }
 
