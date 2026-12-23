@@ -99,5 +99,9 @@ final List<CatalogItem> catalog = [
   CatalogItem(_m, '3 حسابات ممولين', 'شهادة براءة الذمة', '93', def: formClearanceCertificate),
 ];
 
+/// «43 نموذجاً في خمس مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
+final bool allReady = catalog.every((c) => c.ready);
+String get catalogLine => allReady ? '${catalog.length} نموذجاً في خمس مجموعات' : '${catalog.where((c) => c.ready).length} نموذجاً جاهزاً من ${catalog.length}، في خمس مجموعات';
+
 /// تعريفات النماذج المتاحة.
 final List<FormDef> availableForms = [for (final c in catalog) if (c.def != null) c.def!];

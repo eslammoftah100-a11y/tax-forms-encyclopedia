@@ -28,10 +28,9 @@ class _HomeTabState extends State<HomeTab> {
   @override
   Widget build(BuildContext context) {
     final recent = context.watch<AppStore>().forms.take(3).toList();
-    final ready = catalog.where((c) => c.ready).length;
     return Column(
       children: [
-        PageHead(kAppName, sub: '$ready نموذجاً جاهزاً من ${catalog.length}، في خمس مجموعات', back: false, tm: true),
+        PageHead(kAppName, sub: catalogLine, back: false, tm: true),
         HeadBack(
           child: Mid(
             Padding(
@@ -93,14 +92,14 @@ class _HomeTabState extends State<HomeTab> {
   }
 }
 
-/// سطر مجموعة بلسانها على الحافة. الأخضر للمجموعة التي اكتملت نماذجها.
+/// سطر مجموعة بلسانها على الحافة. حين تكتمل كل النماذج يبقى اللسان الثالث وحده بالأخضر، كالتصميم المعتمد.
 class _GroupRow extends StatelessWidget {
   const _GroupRow(this.i, this.g);
   final int i;
   final FormGroup g;
   @override
   Widget build(BuildContext context) {
-    final items = itemsOf(g), ready = items.where((c) => c.ready).length, full = ready == items.length;
+    final items = itemsOf(g), ready = items.where((c) => c.ready).length, done = ready == items.length, full = allReady ? i == 2 : done;
     return InkWell(
       onTap: () => push(context, GroupScreen(g)),
       child: Container(
@@ -136,7 +135,7 @@ class _GroupRow extends StatelessWidget {
                           children: [
                             Text(g.title, style: tx(16.5, w: w6)),
                             const SizedBox(height: 1),
-                            Text(ready == 0 ? 'في نسخة قادمة' : (full ? 'كل نماذجها جاهزة' : 'جاهز منها $ready'), style: tx(12.2, c: full ? kGreenInk : kMut)),
+                            Text(allReady ? g.about : (ready == 0 ? 'في نسخة قادمة' : (done ? 'كل نماذجها جاهزة' : 'جاهز منها $ready')), style: tx(12.2, c: done && !allReady ? kGreenInk : kMut)),
                           ],
                         ),
                       ),

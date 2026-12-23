@@ -25,13 +25,13 @@ class _IntroScreenState extends State<IntroScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context), ready = catalog.where((c) => c.ready).length;
+    final l = Look.of(context);
     final pages = [
       const _First(),
       _Page(
         icon: Icons.menu_book_rounded,
         title: 'المجموعات والبحث',
-        text: '$ready نموذجاً جاهزاً من ${catalog.length}، في خمس مجموعات',
+        text: catalogLine,
         points: const [
           (Icons.format_list_numbered_rounded, 'الحصر والتسجيل، والفحص والربط، والطعن، والسداد والتحصيل، وحسابات الممولين'),
           (Icons.search_rounded, 'ابحث برقم النموذج مثل «2 طعن»، أو بأي كلمة من اسمه'),

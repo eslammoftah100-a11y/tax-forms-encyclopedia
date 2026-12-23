@@ -243,8 +243,13 @@ void main() {
     expect((LookColor.of('blue'), LookMode.of(null)), (LookColor.blue, LookMode.day));
   });
 
-  testWidgets('البحث في الموسوعة، والنموذج غير المتاح لا يفتح', (t) async {
+  testWidgets('الموسوعة: 43 نموذجاً كلها متاحة، والبحث يفتح أي نموذج', (t) async {
+    expect(catalog.length, 43);
+    expect(allReady, isTrue);
+    expect({for (final c in catalog) c.def!.id}.length, 43);
     await start(t, const Shell());
+    expect(find.text('43 نموذجاً في خمس مجموعات'), findsOneWidget);
+    expect(find.textContaining('قادمة'), findsNothing);
     await t.enterText(find.byType(TextField).first, '٢ طعن');
     await settle(t, 2);
     expect(find.text('نموذج 2 طعن'), findsOneWidget);
@@ -252,7 +257,7 @@ void main() {
     await settle(t, 2);
     await t.tap(find.textContaining('عقار مملوك').last);
     await settle(t, 2);
-    expect(find.byType(FormPage), findsNothing);
+    expect(find.byType(FormPage), findsOneWidget);
     await t.pump(const Duration(seconds: 4));
   });
 

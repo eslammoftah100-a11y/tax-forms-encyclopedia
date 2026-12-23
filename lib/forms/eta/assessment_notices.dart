@@ -153,7 +153,7 @@ List<FE> _payer(List<double> c, double boxT, double boxB, {bool period = false})
 List<FE> _webBar(double l, double r, double t, double b, double c, double xSite, double xMail, double size) => [
   FRect(l, t, r - l, b - t, width: 6),
   nt(xSite, c, 'موقع المصلحة : WWW.incometax.gov.eg', size, b: true),
-  nt(xMail, c, 'البريد الإلكتروني : tpservece@incometax.gov.eg', size, b: true),
+  nt(xMail, c, 'البريد الإلكتروني : tpservice@incometax.gov.eg', size, b: true),
 ];
 
 // ---------------- نموذج 19 ضريبة (ص 66–75) ----------------
