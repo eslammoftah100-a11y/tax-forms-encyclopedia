@@ -209,7 +209,10 @@ class FRect extends FE {
     this.shadow = 0,
     this.style = FLine.solid,
     this.doubled = false,
+    this.pdfOnly = false,
   });
+  /// خط إطار ثانٍ مزاح يُرسم على الشاشة وفي PDF فقط، بلا تعبئة (ظل إطار «إرشادات» في 38).
+  final bool pdfOnly;
   /// إطار مزدوج: في Word حد مزدوج، وفي الرسم يُضاف خطه الداخلي بـ[FLineE.pdfOnly].
   final bool doubled;
   final double x, y, w, h, width, radius;

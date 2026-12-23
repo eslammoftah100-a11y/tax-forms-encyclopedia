@@ -567,7 +567,7 @@ class _Painter {
           final (xr, xl) = fieldSpan(e, els);
           if (v.isEmpty) {
             // «/ / ٢٠م» المطبوعة في جملة عريضة عريضة مثلها (نماذج الموسوعة)
-            final eb = def.dense && e.kind == FKind.date && !e.own && valueStyle(e, els).$2;
+            final eb = def.dense && e.kind == FKind.date && !e.own && e.empty.contains('/') && valueStyle(e, els).$2;
             if (e.empty.isNotEmpty) drawText(e.empty, xr, Y(e.y), e.emptySize ?? e.size, bold: eb);
             break;
           }
@@ -730,7 +730,7 @@ class _Painter {
       c.drawRect(Rect.fromLTWH(r.right, r.top + sh, sh, r.height), g);
       c.drawRect(Rect.fromLTWH(r.left + sh, r.bottom, r.width, sh), g);
     }
-    c.drawRect(r, Paint()..color = const Color(0xFFFFFFFF));
+    if (!e.pdfOnly) c.drawRect(r, Paint()..color = const Color(0xFFFFFFFF));
     if (e.radius > 0) {
       c.drawRRect(
         RRect.fromRectAndRadius(r, Radius.circular(D(e.radius))),

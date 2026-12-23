@@ -365,6 +365,8 @@ class _W {
           nodes.add(_N(_K.emblem, m.x(e.x), m.x(e.x + e.d), m.y(e.y), m.y(e.y + e.d), e));
         case FPill():
           nodes.add(_N(_K.pill, m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e));
+        case FRect(pdfOnly: true):
+          break;
         case FRect():
           boxes.add(_N(null, m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e));
         case FLineE() when !e.pdfOnly:
@@ -835,10 +837,11 @@ class _W {
           return (out, '', 'top', before + n.pitch * n.fitLines.length);
         }
         if (v.isEmpty && !(dotted && n.dotYs.length > 1)) {
-          final es = fit(e.empty, m.d(e.emptySize ?? e.size), cw);
+          final eb = tableDef && e.kind == FKind.date && !e.own && n.vb && e.empty.contains('/');
+          final es = fit(e.empty, m.d(e.emptySize ?? e.size), cw, bold: eb);
           xml = dotted
               ? dotPar(e.empty.isEmpty ? '' : run(e.empty, es), cw, sz * 1.0, line: math.max(sz, n.vs) * 1.35, sizePt: es, before: before)
-              : par(run(e.empty, es, bold: tableDef && e.kind == FKind.date && !e.own && n.vb), line: math.max(sz, n.vs) * 1.35, sizePt: es, exact: true, before: before, bdr: bdr);
+              : par(run(e.empty, es, bold: eb), line: math.max(sz, n.vs) * 1.35, sizePt: es, exact: true, before: before, bdr: bdr);
           h = math.max(sz, n.vs) * 1.35;
         } else if (dotted && n.dotYs.length > 1) {
           // سطور نقط كالنموذج: النص يلتف عليها، وكل سطر يُكمل بالنقط حتى نهايته
