@@ -102,7 +102,10 @@ class FField extends FE {
     this.centerValue = false,
     this.own = false,
     this.fit = false,
+    this.limit,
   });
+  /// حد أدنى لعدد الحروف المسموح به في خانة ضيقة: ما زاد عن عرضها يصغر خطه (مبالغ أعمدة السنوات).
+  final int? limit;
   /// خانة ضيقة لكلام طويل (اسم أو عنوان على نقط قصيرة): يصغر الكلام حتى سطرين داخل ارتفاع الصف [lineGap] (الموسوعة).
   final bool fit;
   /// القيمة بحجم الخانة [size] ووزن عادي، لا بحجم أقرب نص مطبوع (صفوف جداول الموسوعة الكثيفة).
@@ -297,6 +300,12 @@ class FEmblem extends FE {
   final double x, y, d;
 }
 
+/// علامة «➢» (انظر خلفه في نماذج 19 دمغة): يسارها [x] وأعلاها [y].
+class FArrow extends FE {
+  const FArrow(this.x, this.y, this.w, this.h);
+  final double x, y, w, h;
+}
+
 /// منطقة نص متدفق (صحيفة الطعن): فقرات تبدأ من [y] وتتابع على صفحات تالية إن طالت.
 class FFlow extends FE {
   const FFlow(this.y, this.blocks, {this.x1 = 0, this.x2 = 0});
@@ -398,7 +407,9 @@ class FYears {
 
 /// «المبلغ بالحروف» حيث هو في الأصل (الموسوعة، قراره 2026-12-23 19:44): خانة مطبوعة [key] تُحسب من خانة الرقم [amountKey].
 class FWordsOf {
-  const FWordsOf(this.key, this.amountKey, {this.bare = false});
+  const FWordsOf(this.key, this.amountKey, {this.bare = false, this.boxed = false});
+  /// الخانة داخل مربع يسع السطرين: السطر الواحد يتوسط المربع رأسياً.
+  final bool boxed;
   /// كلمة «جنيه» مطبوعة بعد الخانة في الأصل: العدد وحده بلا «جنيه» (والقروش «و٥٠/١٠٠»).
   final bool bare;
   final String key, amountKey;
@@ -452,7 +463,9 @@ class FormDef {
   double get srcH => crop[3] - crop[1];
 
   /// خانات الإدخال بترتيب ظهورها، بلا تكرار.
-  List<FInput> get inputs {
+  List<FInput> get inputs => _inputs[this] ??= _collect();
+  static final _inputs = Expando<List<FInput>>(); // نموذج 19 ضريبة أكثر من ألف خانة: تُجمع مرة واحدة
+  List<FInput> _collect() {
     final out = <FInput>[];
     final seen = <String>{};
     void add(FInput i) {

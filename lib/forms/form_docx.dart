@@ -310,7 +310,8 @@ class _W {
             // المبلغ بالحروف: نفس سطور الرسم (0.95: برامج Word تقيس النص أعرض قليلاً)
             final f = formWordFit(def, pi, e, els, values, font: mfont);
             final two = f.lines.length > 1;
-            final t0 = two ? m.y(e.y) + m.d(e.size) * 0.976 - f.pitch * 0.7233 : m.y(e.y);
+            final boxed = def.amountWords.any((w) => w.key == e.key && w.boxed) ? vs * kWordsSize * kWordsPitch / 2 : 0.0;
+            final t0 = two ? m.y(e.y) + m.d(e.size) * 0.976 - f.pitch * 0.7233 : m.y(e.y) + boxed;
             nodes.add(_N(_K.field, xl, xr, t0, t0 + (two ? f.pitch * 2 : vs * 1.35), e)
               ..vs = f.size * 0.95
               ..vb = vb
@@ -339,6 +340,9 @@ class _W {
           nodes.add(_N(_K.mark, m.x(e.x), m.x(e.x + e.d), m.y(e.y), m.y(e.y + (e.h ?? e.d)), e));
         case FSlots():
           nodes.add(_N(_K.slots, m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e));
+        case FArrow():
+          final a = FText(e.x + e.w, e.y, '➢', size: 14);
+          nodes.add(_N(_K.text, m.x(e.x) - 3, m.x(e.x + e.w) + 3, m.y(e.y) - 2, m.y(e.y) - 2 + h(14), a));
         case FEmblem():
           nodes.add(_N(_K.emblem, m.x(e.x), m.x(e.x + e.d), m.y(e.y), m.y(e.y + e.d), e));
         case FPill():
@@ -888,7 +892,7 @@ class _W {
           t = ordered.join('$pad${e.sep}$pad');
         }
         // الموسوعة: خانة بلا إطار (25 توقف) لها خطها السفلي كالأصل، ولا تختفي وهي فارغة
-        final bd = e.box ? ['top', 'left', 'bottom', 'right'].map((s) => border(s, 'single', 0.9)).join() : border('bottom', 'single', 0.9);
+        final bd = e.box ? ['top', 'left', 'bottom', 'right'].map((s) => border(s, 'single', 0.9)).join() : (e.placeholder.isEmpty ? border('bottom', 'single', 0.9) : '');
         final ts = fit(t, sz, cw - 4);
         // يتوسط الإطار رأسياً بإزاحة من أعلاه
         final pad = math.max(0.0, (nh - sz * 1.3) / 2);

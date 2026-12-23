@@ -150,6 +150,7 @@ const kWordsSize = 0.8, kWordsMin = 0.74, kWordsPitch = 1.24;
   FSlots() => (e.y, e.y + e.h),
   FPill() => (e.y, e.y + e.h),
   FEmblem() => (e.y, e.y + e.d),
+  FArrow() => (e.y, e.y + e.h),
   _ => null,
 };
 
@@ -572,8 +573,9 @@ class _Painter {
           if (def.amountWords.any((w) => w.key == e.key)) {
             // السطر الأول على سطر الجملة، والثاني تحته في مساحته الثابتة ([wordsWarp])
             final f = formWordLines(v, D(vs), xr - xl, bold: vb, font: style.font);
+            final mid = f.lines.length == 1 && def.amountWords.any((w) => w.key == e.key && w.boxed) ? D(vs) * kWordsSize * kWordsPitch / 2 : 0.0;
             for (final (i, t) in f.lines.indexed) {
-              drawText(t, xr, Y(e.y) + D(e.size) * 0.976 + i * f.pitch - f.size * 0.976, f.size / D(1), bold: vb, color: style.valueInk);
+              drawText(t, xr, Y(e.y) + mid + D(e.size) * 0.976 + i * f.pitch - f.size * 0.976, f.size / D(1), bold: vb, color: style.valueInk);
             }
             break;
           }
@@ -657,6 +659,10 @@ class _Painter {
           }
         case FSlots():
           _slots(e);
+        case FArrow():
+          final a = Offset(X(e.x), Y(e.y)), t = Offset(X(e.x + e.w), Y(e.y + e.h / 2)), b2 = Offset(X(e.x), Y(e.y + e.h)), n = Offset(X(e.x + e.w * 0.32), Y(e.y + e.h / 2));
+          c.drawPath(Path()..addPolygon([a, t, b2, n], true), stroke(0.8));
+          c.drawPath(Path()..addPolygon([n, t, b2], true), Paint()..color = const Color(0xFF111111));
         case FEmblem():
           final img = style.emblem;
           if (img == null) break;
@@ -1219,9 +1225,10 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
     return formTextWidth(t, sizePt, bold: bold, font: font) / t.length;
   }
 
+  final byKey = {for (final i in def.inputs) i.key: i};
   void put(String key, double availPt, double sizePt, bool bold, {int lines = 1}) {
     if (key.isEmpty || availPt <= 0) return;
-    final input = def.inputs.where((x) => x.key == key).firstOrNull;
+    final input = byKey[key];
     final rule = input == null ? const FInputRule() : inputRule(input);
     final n = ((availPt * 0.96 / avg(sizePt, bold, rule.digits)).floor()) * lines;
     var lim = math.max(3, n);
@@ -1248,6 +1255,7 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
           } else {
             put(e.key, xr - xl, P.D(vs), vb, lines: e.lines);
           }
+          if (e.limit != null && out.containsKey(e.key)) out[e.key] = math.max(out[e.key]!, e.limit!);
         case FSlots() when e.key.isNotEmpty && e.kind == FKind.text:
           // 1.26: رقم الملف في نموذج 25 (خمس خانات): ما يسعه الإطار كله
           put(e.key, P.D(e.w) - P.D(6), P.D(e.size), false);

@@ -21,8 +21,8 @@ FText nc(double cx, double c, String t, double size, {bool b = true, bool u = fa
 FText nr(double x, double c, String t, double size, {bool b = false, bool u = false}) => FText(x, nTop(c, size), t, size: size, bold: b, underline: u, align: FAlign.left);
 
 /// «عنوان: ......» حتى [xl].
-FLabeled nl(double x, double c, String label, String key, double xl, double size, {bool b = false, FKind kind = FKind.text, FSrc src = FSrc.none, String? name, String group = '', bool input = true, String hint = ''}) =>
-    FLabeled(x, nTop(c, size), label, key, xl, size: size, bold: b, kind: kind, src: src, inputLabel: name, group: group, input: input, hint: hint);
+FLabeled nl(double x, double c, String label, String key, double xl, double size, {bool b = false, FKind kind = FKind.text, FSrc src = FSrc.none, String? name, String group = '', bool input = true, String hint = '', bool dots = true}) =>
+    FLabeled(x, nTop(c, size), label, key, xl, dots: dots, size: size, bold: b, kind: kind, src: src, inputLabel: name, group: group, input: input, hint: hint);
 
 const kDot = 0.272; // عرض النقطة نسبة من حجم الخط
 
@@ -86,8 +86,8 @@ List<FE> nSeal(double cx, double cy, double d, {double size = 13, String l1 = '�
 ];
 
 /// خانات رقم التسجيل في مربع بفاصل «-» أو «/».
-FSlots nReg(double l, double r, double t, double b, {String sep = '—', String placeholder = '', double size = 15}) =>
-    FSlots(l, t, r - l, b - t, key: 'regNo', src: FSrc.regNo, sep: sep, placeholder: placeholder, size: size, sepSize: placeholder.isEmpty ? 11 : 13.4, group: gTaxpayerN);
+FSlots nReg(double l, double r, double t, double b, {String sep = '—', String placeholder = '', double size = 15, bool box = true}) =>
+    FSlots(l, t, r - l, b - t, key: 'regNo', box: box, src: FSrc.regNo, sep: sep, placeholder: placeholder, size: size, sepSize: placeholder.isEmpty ? 11 : 13.4, group: gTaxpayerN);
 
 const kPeriodNames = ['الفترة الأولى', 'الفترة الثانية', 'الفترة الثالثة', 'الفترة الرابعة'];
 
