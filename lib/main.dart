@@ -19,22 +19,66 @@ Future<void> main() async {
   runApp(EncyclopediaApp(store: store));
 }
 
-class EncyclopediaApp extends StatelessWidget {
+class EncyclopediaApp extends StatefulWidget {
   const EncyclopediaApp({super.key, required this.store, this.home});
   final AppStore store;
   final Widget? home; // للاختبار
   @override
+  State<EncyclopediaApp> createState() => _EncyclopediaAppState();
+}
+
+class _EncyclopediaAppState extends State<EncyclopediaApp> with WidgetsBindingObserver {
+  Look _pick() => LookColor.of(widget.store.lookId).at(LookMode.of(widget.store.modeId).dark(WidgetsBinding.instance.platformDispatcher.platformBrightness));
+
+  @override
+  void initState() {
+    super.initState();
+    Look.cur = _pick();
+    _native();
+    widget.store.addListener(_look);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    widget.store.removeListener(_look);
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// وضع «حسب الموبايل» يتغير معه فوراً والتطبيق مفتوح.
+  @override
+  void didChangePlatformBrightness() => _look();
+
+  void _look() {
+    final l = _pick();
+    if (identical(l, Look.cur) || !mounted) return;
+    Look.cur = l;
+    _native();
+    // الألوان تُقرأ من الشكل الظاهر لا من السياق، فتُبنى كل الشاشات المفتوحة من جديد، ومكان المستخدم فيها كما هو
+    void again(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(again);
+    }
+
+    setState(() {});
+    (context as Element).visitChildren(again);
+  }
+
+  /// شاشة أندرويد القصيرة قبل فتح التطبيق: داكنة في الوضع الليلي (أندرويد 12 فأحدث).
+  void _native() => const MethodChannel('taxforms/app').invokeMethod<void>('night', Look.cur.night).catchError((_) {});
+
+  @override
   Widget build(BuildContext context) => ChangeNotifierProvider.value(
-    value: store,
+    value: widget.store,
     child: Builder(
       builder: (context) {
-        final look = context.select((AppStore s) => s.blueLook) ? Look.deep : Look.white;
-        final font = context.select((AppStore s) => s.fontScale);
+        final look = Look.cur, font = context.select((AppStore s) => s.fontScale);
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          value: (look.blue ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
+          value: (look.solid || look.night ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark).copyWith(
             statusBarColor: Colors.transparent,
-            systemNavigationBarColor: Colors.white,
-            systemNavigationBarIconBrightness: Brightness.dark,
+            systemNavigationBarColor: look.card,
+            systemNavigationBarIconBrightness: look.night ? Brightness.light : Brightness.dark,
           ),
           child: MaterialApp(
             title: kAppName,
@@ -51,7 +95,7 @@ class EncyclopediaApp extends StatelessWidget {
                 child: child!,
               );
             },
-            home: home ?? Splash(ready: warmUpForms(), next: (_) => const Start()),
+            home: widget.home ?? Splash(ready: warmUpForms(), next: (_) => const Start()),
           ),
         );
       },

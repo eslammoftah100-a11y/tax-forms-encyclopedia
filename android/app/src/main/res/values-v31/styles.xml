@@ -6,6 +6,10 @@
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
         <item name="android:forceDarkAllowed">false</item>
     </style>
+    <!-- الوضع الليلي في التطبيق (MainActivity، «night») -->
+    <style name="LaunchNight" parent="LaunchTheme">
+        <item name="android:windowSplashScreenBackground">@color/night_launch</item>
+    </style>
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@android:color/white</item>
         <item name="android:forceDarkAllowed">false</item>

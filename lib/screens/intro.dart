@@ -103,7 +103,7 @@ class _IntroScreenState extends State<IntroScreen> {
                           margin: const EdgeInsets.symmetric(horizontal: 3),
                           width: i == _page ? 24 : 8,
                           height: 8,
-                          decoration: BoxDecoration(color: i == _page ? kGreen : (l.blue ? const Color(0x55FFFFFF) : kLine), borderRadius: BorderRadius.circular(9)),
+                          decoration: BoxDecoration(color: i == _page ? kGreen : (l.solid ? const Color(0x55FFFFFF) : kLine), borderRadius: BorderRadius.circular(9)),
                         ),
                     ],
                   ),
@@ -112,7 +112,7 @@ class _IntroScreenState extends State<IntroScreen> {
                   padding: const EdgeInsets.fromLTRB(22, 16, 22, 16),
                   child: MainBtn(
                     last ? 'ابدأ' : 'التالي',
-                    color: l.blue ? kGreen : kBlue,
+                    color: l.headBtn,
                     onTap: () => last ? widget.onDone() : _pc.nextPage(duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
                   ),
                 ),
@@ -145,13 +145,7 @@ class _First extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(
-                        width: 128,
-                        height: 128,
-                        child: CustomPaint(
-                          painter: l.blue ? const VolumeLogo() : const VolumeLogo(page: kBlue, ink: Colors.white, tabs: Color(0xFF7FA3D4)),
-                        ),
-                      ),
+                      SizedBox(width: 128, height: 128, child: CustomPaint(painter: VolumeLogo.onHead(l))),
                       const SizedBox(height: 16),
                       OneLine('أهلاً بك في', tx(20.5, w: w7, c: l.headTitle, h: 1.45)),
                       OneLine(kAppName, tx(20.5, w: w7, c: l.headTitle, h: 1.45)),
@@ -171,7 +165,7 @@ class _First extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
               decoration: BoxDecoration(
-                color: l.blue ? const Color(0x1AFFFFFF) : kWash,
+                color: l.headTile,
                 borderRadius: BorderRadius.circular(14),
                 border: Border.all(color: kGreen, width: 1.4),
               ),
@@ -197,7 +191,7 @@ class _Page extends StatelessWidget {
   final List<(IconData, String)> points;
   @override
   Widget build(BuildContext context) {
-    final l = Look.of(context), card = l.blue ? const Color(0x1AFFFFFF) : kWash;
+    final l = Look.of(context), card = l.headTile;
     return LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 4, 24, 12),
@@ -214,7 +208,7 @@ class _Page extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: kGreen, width: 1.6),
                 ),
-                child: Icon(icon, size: 44, color: l.blue ? Colors.white : kBlue),
+                child: Icon(icon, size: 44, color: l.headIcon),
               ),
               const SizedBox(height: 20),
               Text(
@@ -236,7 +230,7 @@ class _Page extends StatelessWidget {
                   decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(14)),
                   child: Row(
                     children: [
-                      Icon(ic, size: 22, color: l.blue ? Colors.white : kBlue),
+                      Icon(ic, size: 22, color: l.headIcon),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(t, style: tx(13.6, c: l.headInk, h: 1.65)),

@@ -37,7 +37,7 @@ class SupportBox extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: MainBtn('واتساب', icon: Icons.chat_rounded, color: kGreen, onTap: () => _open(context, [Uri.parse('whatsapp://send?phone=$waNumber'), Uri.parse('https://wa.me/$waNumber')])),
+            child: MainBtn('واتساب', icon: Icons.chat_rounded, color: kGreenFill, onTap: () => _open(context, [Uri.parse('whatsapp://send?phone=$waNumber'), Uri.parse('https://wa.me/$waNumber')])),
           ),
         ],
       ),
@@ -54,9 +54,9 @@ class AboutScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final blue = Look.of(context).blue;
+    final l = Look.of(context);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: kCard,
       body: Column(
         children: [
           const PageHead('عن الموسوعة'),
@@ -67,9 +67,9 @@ class AboutScreen extends StatelessWidget {
                 Stack(
                   children: [
                     Positioned.fill(
-                      top: blue ? 0 : 128,
-                      child: const ColoredBox(
-                        color: kBlue,
+                      top: l.solid ? 0 : 128,
+                      child: ColoredBox(
+                        color: l.hero,
                         child: CustomPaint(painter: FormGrid()),
                       ),
                     ),
@@ -96,7 +96,7 @@ class AboutScreen extends StatelessWidget {
                             const SizedBox(height: 5),
                             OneLine(kOwnerJob, tx(17, w: w6, c: Colors.white, h: 1.4)),
                             const SizedBox(height: 5),
-                            OneLine(kOwnerCenter, tx(14.5, c: kPale, h: 1.4)),
+                            OneLine(kOwnerCenter, tx(14.5, c: l.heroMut, h: 1.4)),
                           ],
                         ),
                       ),
@@ -126,7 +126,7 @@ class AboutScreen extends StatelessWidget {
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 12),
-                        const RightsLine(color: kMut),
+                        RightsLine(color: kMut),
                       ],
                     ),
                   ),

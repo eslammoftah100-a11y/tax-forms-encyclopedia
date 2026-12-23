@@ -41,7 +41,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
 
   Widget _action() {
     final c = UpdateController.I;
-    if (c.ready) return MainBtn('التحديث ${c.info?.version ?? ''} جاهز للتثبيت', icon: Icons.install_mobile_rounded, color: kGreen, onTap: () => installUpdate(context));
+    if (c.ready) return MainBtn('التحديث ${c.info?.version ?? ''} جاهز للتثبيت', icon: Icons.install_mobile_rounded, color: kGreenFill, onTap: () => installUpdate(context));
     if (c.downloading) return MainBtn('متابعة التحديث ${c.info?.version ?? ''}', icon: Icons.downloading_rounded, outline: true, onTap: () => showUpdateSheet(context, c.info!));
     if (_busy) return const MainBtn('جاري البحث…', onTap: null);
     if (_new != null) return MainBtn('تحديث الآن', icon: Icons.download_rounded, onTap: () => showUpdateSheet(context, _new!));
@@ -59,14 +59,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
               padding: const EdgeInsets.only(bottom: 24),
               children: [
                 const SizedBox(height: 24),
-                const Center(
-                  child: SizedBox(
-                    width: 92,
-                    height: 92,
-                    child: CustomPaint(
-                      painter: VolumeLogo(page: kBlue, ink: Colors.white, tabs: Color(0xFF7FA3D4)),
-                    ),
-                  ),
+                Center(
+                  child: SizedBox(width: 92, height: 92, child: CustomPaint(painter: VolumeLogo.onPage(Look.cur))),
                 ),
                 const SizedBox(height: 12),
                 Padding(
@@ -82,7 +76,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                   margin: const EdgeInsets.fromLTRB(20, 20, 20, 22),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: kCard,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: kLine, width: 1.2),
                   ),
@@ -114,10 +108,10 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: kLine),
+                Divider(height: 1, color: kLine),
                 RowTile(icon: Icons.new_releases_outlined, title: 'ما الجديد', sub: 'كل الإصدارات من الأحدث', onTap: () => push(context, const ReleasesScreen())),
                 const Padding(padding: EdgeInsets.fromLTRB(20, 20, 20, 0), child: SupportBox()),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(20, 20, 20, 0),
                   child: RightsLine(color: kMut),
                 ),

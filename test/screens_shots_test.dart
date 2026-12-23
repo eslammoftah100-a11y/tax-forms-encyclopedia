@@ -22,6 +22,8 @@ import 'package:tax_forms_encyclopedia/screens/home.dart';
 import 'package:tax_forms_encyclopedia/screens/intro.dart';
 import 'package:tax_forms_encyclopedia/screens/more.dart';
 import 'package:tax_forms_encyclopedia/screens/saved.dart';
+import 'package:tax_forms_encyclopedia/screens/bodies.dart';
+import 'package:tax_forms_encyclopedia/ui/widgets.dart';
 import 'package:tax_forms_encyclopedia/screens/shell.dart';
 import 'package:tax_forms_encyclopedia/screens/splash.dart';
 import 'package:tax_forms_encyclopedia/screens/trash.dart';
@@ -72,6 +74,10 @@ void main() {
     final d = DateTime(2026, 12, 23);
     final f = SavedForm(id: 'f1', formId: formAppealSession.id, title: formAppealSession.title, values: v, createdAt: d, updatedAt: d);
     await t.runAsync(() => store.saveForm(f));
+    await t.runAsync(() async {
+      await store.saveForm(SavedForm(id: 'del', formId: f.formId, title: f.title, values: const {'taxpayer': 'شركة محذوفة'}, createdAt: d, updatedAt: d));
+      await store.deleteForm('del');
+    });
     final item = catalog.firstWhere((c) => c.def?.id == formAppealSession.id);
 
     Future<void> shot(String name, Widget home, {Future<void> Function()? act}) async {
@@ -100,9 +106,11 @@ void main() {
       });
     }
 
-    for (final look in ['white', 'blue']) {
+    // LOOKS=white,blue-night … (الافتراضي: الشكلان الأصليان نهاراً)
+    for (final look in (env['LOOKS'] ?? 'white,blue').split(',')) {
       if (kTrial) await t.runAsync(() => store.saveForms(trialForms((d) => d, d)));
-      await t.runAsync(() => store.setSetting('look', look == 'blue' ? 'blue' : null));
+      final color = look.split('-').first;
+      await t.runAsync(() => store.setSettings({'look': color == 'white' ? null : color, 'mode': look.endsWith('-night') ? 'night' : null}));
       await shot('$look-1-splash', Splash(ready: Completer<void>().future, next: (_) => const SizedBox()));
       await shot('$look-2-home', const Shell());
       await shot('$look-3-group', const GroupScreen(FormGroup.registration));
@@ -113,6 +121,33 @@ void main() {
       await shot('$look-8-bodies', const Shell(tab: 2));
       await shot('$look-9-more', const Shell(tab: 3));
       await shot('$look-10-savedform', const SavedScreen('f1'));
+      await shot('$look-14-font', const FontScreen());
+      await shot('$look-15-trash', const TrashScreen());
+      await shot('$look-16-body', const BodyEdit(kind: BodyKind.innerCommittee));
+      await shot(
+        '$look-17-confirm',
+        const Shell(tab: 1),
+        act: () async {
+          await t.tap(find.byTooltip('حذف النموذج').first);
+          await t.pump();
+        },
+      );
+      await shot(
+        '$look-18-saved-toast',
+        const Shell(tab: 1),
+        act: () async {
+          toast(t.element(find.byType(SavedTab)), 'تم الحفظ على جهازك');
+          await t.pump();
+        },
+      );
+      await shot(
+        '$look-19-date',
+        FillScreen(def: item.def!, edit: f),
+        act: () async {
+          unawaited(showDatePicker(context: t.element(find.byType(FillScreen)), initialDate: d, firstDate: DateTime(2020), lastDate: DateTime(2030)));
+          await t.pump();
+        },
+      );
       await shot(
         '$look-11-about-end',
         const AboutScreen(),

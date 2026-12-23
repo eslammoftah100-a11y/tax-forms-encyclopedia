@@ -313,7 +313,7 @@ class _FillScreenState extends State<FillScreen> {
                 onPressed: () => _open(at + 1),
                 style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4)),
                 iconAlignment: IconAlignment.end,
-                icon: const Icon(Icons.arrow_forward_rounded, size: 19, color: kBlue),
+                icon: Icon(Icons.arrow_forward_rounded, size: 19, color: kBlue),
                 label: Text(
                   'التالي: ${tabName(next)}',
                   style: tx(14, w: w6, c: kBlue),
@@ -351,7 +351,7 @@ class _FillScreenState extends State<FillScreen> {
                     _Rail(secs: secs, on: _sec, session: _s, onTap: _open),
                     Expanded(
                       child: ColoredBox(
-                        color: Colors.white,
+                        color: kCard,
                         // الأقسام تُقلَّب بالسحب أيضاً: لليمين يذهب للتالي
                         child: PageView.builder(
                           controller: _pc,
@@ -395,8 +395,7 @@ class _RailState extends State<_Rail> {
       final c = _onKey.currentContext;
       if (c != null && c.mounted) Scrollable.ensureVisible(c, alignment: 0.5, duration: const Duration(milliseconds: 200));
     });
-    final blue = Look.of(context).blue;
-    final off = blue ? const Color(0xFFE3EBF7) : kWash;
+    final off = Look.of(context).rail, onBlue = onFill(kBlue);
     return SizedBox(
       width: 66,
       // اللسان ضيق: خطه لا يكبر إلا قليلاً حتى لا تنقسم الكلمة
@@ -430,18 +429,18 @@ class _RailState extends State<_Rail> {
                                 children: [
                                   Text(
                                     '${i + 1}',
-                                    style: tx(16.5, w: w7, c: i == on ? Colors.white : kBlue, h: 1.2),
+                                    style: tx(16.5, w: w7, c: i == on ? onBlue : kBlue, h: 1.2),
                                   ),
                                   if (session.filledIn(items) == items.length)
-                                    const Padding(
+                                    Padding(
                                       padding: EdgeInsetsDirectional.only(start: 3),
-                                      child: Icon(Icons.check_circle_rounded, size: 13, color: kGreen),
+                                      child: Icon(Icons.check_circle_rounded, size: 13, color: i == on ? onBlue : kGreen),
                                     ),
                                 ],
                               ),
                               Text(
                                 tabName(g),
-                                style: tx(10.3, c: i == on ? Colors.white : kMut, h: 1.3),
+                                style: tx(10.3, c: i == on ? onBlue : kMut, h: 1.3),
                                 textAlign: TextAlign.center,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
@@ -473,10 +472,10 @@ class _TrialChip extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         alignment: AlignmentDirectional.centerStart,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        side: const BorderSide(color: kDots),
+        side: BorderSide(color: kDots),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
-      icon: const Icon(Icons.science_outlined, size: 20, color: kMut),
+      icon: Icon(Icons.science_outlined, size: 20, color: kMut),
       label: Text(
         'تجربة: املأ النموذج كله ببيانات وهمية',
         style: tx(12.6, w: w5, c: kMut),
@@ -496,7 +495,7 @@ class _BodyChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Material(
-        color: const Color(0xFFE7F7EC),
+        color: kSoft,
         borderRadius: BorderRadius.circular(10),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

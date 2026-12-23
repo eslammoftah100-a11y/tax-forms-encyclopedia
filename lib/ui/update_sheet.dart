@@ -33,7 +33,7 @@ Future<void> installUpdate(BuildContext context) async {
 
 Widget _bar(double? v, double h) => ClipRRect(
   borderRadius: BorderRadius.circular(9),
-  child: LinearProgressIndicator(value: v, minHeight: h, color: kGreen, backgroundColor: const Color(0xFFD5EFDD)),
+  child: LinearProgressIndicator(value: v, minHeight: h, color: kGreen, backgroundColor: kLine),
 );
 
 /// شريط أخضر فوق شريط الأقسام أثناء التنزيل في الخلفية، ثم «التحديث جاهز للتثبيت».
@@ -47,7 +47,7 @@ class UpdateStrip extends StatelessWidget {
       builder: (context, _) {
         if (c.sheetOpen || !(c.downloading || c.ready)) return const SizedBox.shrink();
         return Material(
-          color: const Color(0xFFE7F7EC),
+          color: kSoft,
           child: InkWell(
             onTap: () => c.ready ? installUpdate(context) : showUpdateSheet(context, c.info!),
             child: Mid(
@@ -168,10 +168,10 @@ class _Two extends StatelessWidget {
 
 /// سطر بعلامة ✓ خضراء.
 class CheckLine extends StatelessWidget {
-  const CheckLine(this.text, {super.key, this.size = 13, this.color = kInk, this.tick = kGreen});
+  const CheckLine(this.text, {super.key, this.size = 13, this.color, this.tick});
   final String text;
   final double size;
-  final Color color, tick;
+  final Color? color, tick;
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 3.5),
@@ -180,7 +180,7 @@ class CheckLine extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 3),
-          child: Icon(Icons.check_rounded, size: 17, color: tick),
+          child: Icon(Icons.check_rounded, size: 17, color: tick ?? kGreen),
         ),
         const SizedBox(width: 8),
         Expanded(

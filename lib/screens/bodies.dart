@@ -128,7 +128,7 @@ class _BodyEditState extends State<BodyEdit> {
           PageHead(widget.kind.title, sub: widget.edit == null ? 'جهة جديدة' : 'تعديل'),
           Expanded(
             child: Material(
-              color: Colors.white,
+              color: kCard,
               child: Mid(
                 ListView(
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -160,7 +160,7 @@ class _BodyEditState extends State<BodyEdit> {
                       Align(
                         alignment: AlignmentDirectional.centerStart,
                         child: TextButton.icon(
-                          icon: const Icon(Icons.delete_outline_rounded, color: kRed, size: 20),
+                          icon: Icon(Icons.delete_outline_rounded, color: kRed, size: 20),
                           label: Text(
                             'حذف هذه الجهة',
                             style: tx(13.5, w: w6, c: kRed),

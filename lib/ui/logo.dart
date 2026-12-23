@@ -4,7 +4,11 @@ import 'look.dart';
 
 /// شعار «المجلد المفهرس»: كتاب مفتوح، صفحته اليمنى نموذج بخاناته، وعلى حافته خمسة ألسنة للمجموعات الخمس.
 class VolumeLogo extends CustomPainter {
-  const VolumeLogo({this.page = Colors.white, this.ink = kBlue, this.tab = kGreen, this.tabs = const Color(0xFF9DB9DF)});
+  // ألوان اللوجو ثابتة في كل الأشكال: كتاب أزرق على الفاتح، وأبيض على الملون والليلي
+  const VolumeLogo({this.page = Colors.white, this.ink = const Color(0xFF00408F), this.tab = const Color(0xFF00B437), this.tabs = const Color(0xFF9DB9DF)});
+  static const onLight = VolumeLogo(page: Color(0xFF00408F), ink: Colors.white, tabs: Color(0xFF7FA3D4));
+  static VolumeLogo onHead(Look l) => l.solid || l.night ? const VolumeLogo() : onLight;
+  static VolumeLogo onPage(Look l) => l.night ? const VolumeLogo() : onLight;
   final Color page, ink, tab, tabs;
   @override
   void paint(Canvas c, Size s) {
@@ -62,5 +66,5 @@ class VolumeLogo extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter o) => false;
+  bool shouldRepaint(VolumeLogo o) => o.page != page || o.ink != ink;
 }

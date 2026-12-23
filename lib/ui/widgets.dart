@@ -40,9 +40,9 @@ void _toast(ScaffoldMessengerState m, String t) {
         content: Row(
           children: [
             if (t.startsWith('تم '))
-              const Padding(
+              Padding(
                 padding: EdgeInsetsDirectional.only(end: 9),
-                child: Icon(Icons.check_circle_rounded, color: kGreen, size: 21),
+                child: Icon(Icons.check_circle_rounded, color: Look.cur.night ? const Color(0xFF00862B) : const Color(0xFF3CCB66), size: 21),
               ),
             Expanded(child: Text(t)),
           ],
@@ -122,12 +122,12 @@ class PageHead extends StatelessWidget {
 
 /// زر أساسي. ضغطة ثانية قبل انتهاء الأولى لا تفعل شيئاً، فلا يتكرر الحفظ.
 class MainBtn extends StatefulWidget {
-  const MainBtn(this.label, {super.key, required this.onTap, this.icon, this.outline = false, this.color = kBlue});
+  const MainBtn(this.label, {super.key, required this.onTap, this.icon, this.outline = false, this.color});
   final String label;
   final VoidCallback? onTap;
   final IconData? icon;
   final bool outline;
-  final Color color;
+  final Color? color;
   @override
   State<MainBtn> createState() => _MainBtnState();
 }
@@ -148,12 +148,13 @@ class _MainBtnState extends State<MainBtn> {
 
   @override
   Widget build(BuildContext context) {
-    final MainBtn(:label, :onTap, :icon, :outline, :color) = widget;
-    final fg = outline ? color : Colors.white;
+    final MainBtn(:label, :onTap, :icon, :outline) = widget;
+    final color = widget.color ?? kBlue, back = outline ? kCard : (onTap == null ? kDots : color);
+    final fg = outline ? color : onFill(back);
     return SizedBox(
       height: 50,
       child: Material(
-        color: outline ? Colors.white : (onTap == null ? kDots : color),
+        color: back,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: outline ? BorderSide(color: color, width: 1.4) : BorderSide.none,
@@ -192,8 +193,8 @@ class BottomBar extends StatelessWidget {
   final List<Widget> children;
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: const BoxDecoration(
-      color: Colors.white,
+    decoration: BoxDecoration(
+      color: kCard,
       border: Border(top: BorderSide(color: kLine)),
     ),
     child: SafeArea(
@@ -374,7 +375,7 @@ class _LineFieldState extends State<LineField> {
                         counterText: '',
                         contentPadding: const EdgeInsets.symmetric(vertical: 7),
                         hintText: widget.hint.isEmpty ? null : widget.hint,
-                        hintStyle: tx(13, c: kDots),
+                        hintStyle: tx(13, c: kMut),
                         hintTextDirection: TextDirection.rtl,
                       ),
                     ),
@@ -455,9 +456,9 @@ class MicButton extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: live ? kRed : Colors.transparent,
                     shape: BoxShape.circle,
-                    boxShadow: live ? [BoxShadow(color: const Color(0x44B3261E), spreadRadius: 3 + 7 * lv)] : const [],
+                    boxShadow: live ? [BoxShadow(color: kRed.withValues(alpha: 0.27), spreadRadius: 3 + 7 * lv)] : const [],
                   ),
-                  child: Icon(Icons.mic_none_rounded, size: 21, color: live ? Colors.white : kBlue),
+                  child: Icon(Icons.mic_none_rounded, size: 21, color: live ? onFill(kRed) : kBlue),
                 ),
               ),
             ),
@@ -497,7 +498,7 @@ class PickField extends StatelessWidget {
                 if (value.isNotEmpty && onClear != null)
                   IconButton(
                     onPressed: onClear,
-                    icon: const Icon(Icons.close_rounded, size: 19, color: kMut),
+                    icon: Icon(Icons.close_rounded, size: 19, color: kMut),
                     tooltip: 'مسح',
                     visualDensity: VisualDensity.compact,
                   ),
@@ -505,7 +506,7 @@ class PickField extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 3, child: CustomPaint(painter: DotLine(kDots))),
+          SizedBox(height: 3, child: CustomPaint(painter: DotLine(kDots))),
         ],
       ),
     ),
@@ -519,23 +520,28 @@ Future<T?> sheet<T>(BuildContext c, String title, Widget Function(BuildContext) 
   enableDrag: dismissible,
   isScrollControlled: true,
   useSafeArea: true,
-  backgroundColor: Colors.white,
+  backgroundColor: Colors.transparent, // السطح من الداخل، فيتبع الشكل ولو تغير والورقة مفتوحة
+  elevation: 0,
   constraints: const BoxConstraints(maxWidth: kMaxWidth),
-  shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
-  builder: (c) => Padding(
-    padding: EdgeInsets.fromLTRB(20, 18, 20, 16 + MediaQuery.viewInsetsOf(c).bottom),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          title,
-          style: tx(16, w: w7, c: kBlue),
-        ),
-        if (sub.isNotEmpty) Text(sub, style: tx(12.5, c: kMut)),
-        const SizedBox(height: 8),
-        Flexible(child: SingleChildScrollView(child: body(c))),
-      ],
+  builder: (c) => Material(
+    color: kCard,
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(18))),
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(20, 18, 20, 16 + MediaQuery.viewInsetsOf(c).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            title,
+            style: tx(16, w: w7, c: kBlue),
+          ),
+          if (sub.isNotEmpty) Text(sub, style: tx(12.5, c: kMut)),
+          const SizedBox(height: 8),
+          Flexible(child: SingleChildScrollView(child: body(c))),
+        ],
+      ),
     ),
   ),
 );
@@ -696,14 +702,14 @@ Future<T?> busy<T>(BuildContext context, String msg, Future<T> Function() job) a
       canPop: false,
       child: Center(
         child: Material(
-          color: Colors.white,
+          color: kCard,
           borderRadius: BorderRadius.circular(14),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 22),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const CircularProgressIndicator(color: kBlue, strokeWidth: 3),
+                CircularProgressIndicator(color: kBlue, strokeWidth: 3),
                 const SizedBox(height: 14),
                 Text(msg, style: tx(13.5)),
               ],
@@ -752,19 +758,7 @@ class EmptyNote extends StatelessWidget {
 
 /// سطر في قائمة: أيقونة، عنوان، وسطر تحته.
 class RowTile extends StatelessWidget {
-  const RowTile({
-    super.key,
-    required this.icon,
-    required this.title,
-    this.sub = '',
-    this.name = '',
-    this.onTap,
-    this.trailing,
-    this.iconColor = kBlue,
-    this.dim = false,
-    this.hit = '',
-    this.value = '',
-  });
+  const RowTile({super.key, required this.icon, required this.title, this.sub = '', this.name = '', this.onTap, this.trailing, this.iconColor, this.dim = false, this.hit = '', this.value = ''});
   final IconData icon;
   final String title, sub;
   final String name; // بين العنوان و[sub]، كاملاً ولو على أكثر من سطر
@@ -772,20 +766,20 @@ class RowTile extends StatelessWidget {
   final String value; // قيمة قصيرة في آخر السطر
   final VoidCallback? onTap;
   final Widget? trailing;
-  final Color iconColor;
+  final Color? iconColor;
   final bool dim;
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     child: Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
+      decoration: BoxDecoration(
+        color: kCard,
         border: Border(bottom: BorderSide(color: kLine)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
       child: Row(
         children: [
-          Icon(icon, color: dim ? kDots : iconColor, size: 25),
+          Icon(icon, color: dim ? kDots : iconColor ?? kBlue, size: 25),
           const SizedBox(width: 13),
           Expanded(
             child: Column(
@@ -808,7 +802,7 @@ class RowTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-          if (trailing != null) ...[const SizedBox(width: 8), trailing!] else if (onTap != null) const Icon(Icons.chevron_right_rounded, color: kDots, size: 22),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!] else if (onTap != null) Icon(Icons.chevron_right_rounded, color: kDots, size: 22),
         ],
       ),
     ),
@@ -832,7 +826,7 @@ class HitText extends StatelessWidget {
             TextSpan(text: text.substring(at, a)),
             TextSpan(
               text: text.substring(a, at = b),
-              style: const TextStyle(backgroundColor: Color(0xFFCDF2D8), color: kInk, fontWeight: w7),
+              style: TextStyle(backgroundColor: kHit, color: kInk, fontWeight: w7),
             ),
           ],
           TextSpan(text: text.substring(at)),
@@ -845,13 +839,13 @@ class HitText extends StatelessWidget {
 
 /// زر الحذف: سلة في آخر سطر القائمة أو أعلى الشاشة، ولا يحذف قبل [confirm]. (لا حذف بالسحب: السحب ينقل بين الأقسام.)
 class DeleteBtn extends StatelessWidget {
-  const DeleteBtn(this.tip, {super.key, required this.onTap, this.color = kMut});
+  const DeleteBtn(this.tip, {super.key, required this.onTap, this.color});
   final String tip;
   final VoidCallback onTap;
-  final Color color;
+  final Color? color;
   @override
   Widget build(BuildContext context) => IconButton(
-    icon: Icon(Icons.delete_outline_rounded, color: color, size: 23),
+    icon: Icon(Icons.delete_outline_rounded, color: color ?? kMut, size: 23),
     tooltip: tip,
     onPressed: onTap,
   );
@@ -869,7 +863,7 @@ class SearchBox extends StatelessWidget {
     decoration: BoxDecoration(color: Look.of(context).search, borderRadius: BorderRadius.circular(12)),
     child: Row(
       children: [
-        const Icon(Icons.search_rounded, color: kBlue, size: 22),
+        Icon(Icons.search_rounded, color: kBlue, size: 22),
         const SizedBox(width: 10),
         Expanded(
           child: TextField(
@@ -890,7 +884,7 @@ class SearchBox extends StatelessWidget {
               ? const SizedBox(width: 8)
               : IconButton(
                   onPressed: controller.clear,
-                  icon: const Icon(Icons.close_rounded, size: 20, color: kMut),
+                  icon: Icon(Icons.close_rounded, size: 20, color: kMut),
                   tooltip: 'مسح البحث',
                 ),
         ),

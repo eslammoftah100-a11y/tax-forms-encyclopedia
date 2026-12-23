@@ -36,14 +36,14 @@ final formCessation = FormDef(
       const FText(541, 97, 'إخطــــار', size: 30, bold: true, align: FAlign.center),
       const FText(541, 138, 'بالتوقف عن النشاط', size: 31, bold: true, align: FAlign.center),
       const FLineE(-18, 190, 1099, 190, width: 2.2),
-      const FText(1032, 220, 'يمكنكم الإخطار بالتوقف عن طريق الاتصال الإلكترونى بالمـأمورية المختصة .', size: 25.5, bold: true),
+      const FText(1032, 220, 'يمكنكم الإخطار بالتوقف عن طريق الاتصال الإلكتروني بالمـأمورية المختصة .', size: 25.5, bold: true),
       // بيانات الممول
       const FRect(47, 269, 987, 150, width: 1.6),
       const FText(1012, 293, 'اسم الممول :', size: 22.1),
       ..._bracket(543, 901, 286, 318),
       // 1.27: قيم الإطار والمأمورية مرفوعة عن خطوطها وعلى سطر عناوينها
       const FField('taxpayer', 'اسم الممول', 893, 289, 342, size: 22.1, src: FSrc.taxpayer, group: _g),
-      const FText(537, 293, 'رقم الملف الضريبى', size: 22.1),
+      const FText(537, 293, 'رقم الملف الضريبي', size: 22.1),
       ..._bracket(64, 374, 285, 318, cuts: [115, 179, 248, 311], bottomInWord: false),
       const FSlots(64, 285, 310, 33, key: 'fileNo', label: 'رقم الملف الضريبي', kind: FKind.text, src: FSrc.fileNo, box: false, sep: '', sepAt: [0.203, 0.406, 0.629, 0.835], parts: 5, size: 20.8, group: _g),
       const FText(1012, 337, 'العـــــنوان :', size: 22.1),
@@ -52,7 +52,7 @@ final formCessation = FormDef(
       const FText(1012, 381, 'النشـــــاط :', size: 22.1),
       ..._bracket(492, 901, 377, 411),
       const FField('activity', 'النشاط', 893, 378, 393, size: 22.1, src: FSrc.activity, group: _g),
-      const FText(478, 381, 'رقم التسجيل الضريبى', size: 22.1),
+      const FText(478, 381, 'رقم التسجيل الضريبي', size: 22.1),
       // رقم التسجيل 9 أرقام في 3 خانات (الأصل القديم 4 خانات لا تقسم 9 أرقام)
       ..._bracket(64, 296, 378, 411, cuts: [141, 219], bottomInWord: false),
       const FSlots(64, 378, 232, 33, key: 'regNo', label: 'رقم التسجيل الضريبي', src: FSrc.regNo, box: false, sep: '', size: 20.8, group: _g),
@@ -71,9 +71,9 @@ final formCessation = FormDef(
       const FText(558, 542, 'سنة', size: 16.9, align: FAlign.center),
       ..._bracket(513, 751, 565, 593, cuts: [613, 684], bottomInWord: false),
       const FSlots(513, 565, 238, 28, key: 'stopDate', label: 'تاريخ التوقف', kind: FKind.date, box: false, sep: '', sepAt: [0.2815, 0.5798], size: 20.8, group: _s),
-      // 1.27: العنوان يتبع الاختيار؛ الفارغ و«جزئياً» بنص الأصل، و«كلياً» = «الكلى»
-      const FText(495, 561, 'وأن التوقف الجزئى عن :', size: 21.4, showIf: '!stopType=كلياً'),
-      const FText(495, 561, 'وأن التوقف الكلى عن :', size: 21.4, showIf: 'stopType=كلياً'),
+      // 1.27: العنوان يتبع الاختيار؛ الفارغ و«جزئياً» بنص الأصل، و«كلياً» = «الكلي»
+      const FText(495, 561, 'وأن التوقف الجزئي عن :', size: 21.4, showIf: '!stopType=كلياً'),
+      const FText(495, 561, 'وأن التوقف الكلي عن :', size: 21.4, showIf: 'stopType=كلياً'),
       for (final y in [643.0, 688.0, 732.0, 777.0, 822.0, 866.0, 909.0]) FDots(1032, 48, y, step: 4.6, r: 0.9),
       const FField('partial', 'التوقف عن (الجزئي أو الكلي)', 1032, 624, 984, size: 22.1, kind: FKind.long, lines: 7, lineGap: 44.4, group: _s),
       const FText(1032, 946, 'وأن سبب التوقف هو :', size: 21.4),
@@ -84,7 +84,7 @@ final formCessation = FormDef(
       const FDots(313, 116, 1387, step: 4.2, r: 0.8),
       // التذييل
       const FText(1035, 1496, 'موقع المصلحة: www.incometax.gov.eg', size: 20.8),
-      const FText(432, 1496, 'البريد الإليكترونى: tpservice@incometax.gov.eg', size: 20.8),
+      const FText(432, 1496, 'البريد الإلكتروني: tpservice@incometax.gov.eg', size: 20.8),
     ],
   ],
 );

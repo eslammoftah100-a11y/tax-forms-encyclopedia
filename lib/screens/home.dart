@@ -53,7 +53,7 @@ class _HomeTabState extends State<HomeTab> {
                       padding: const EdgeInsets.fromLTRB(20, 11, 20, 9),
                       child: Row(
                         children: [
-                          const Icon(Icons.verified_outlined, size: 18, color: kGreenInk),
+                          Icon(Icons.verified_outlined, size: 18, color: kGreenInk),
                           const SizedBox(width: 7),
                           Expanded(
                             child: Text('جميع النماذج تُطبع بنفس شكل النموذج الرسمي المعتمد.', style: tx(12, c: kGreenInk)),
@@ -104,8 +104,8 @@ class _GroupRow extends StatelessWidget {
     return InkWell(
       onTap: () => push(context, GroupScreen(g)),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: kCard,
           border: Border(bottom: BorderSide(color: kLine)),
         ),
         child: IntrinsicHeight(
@@ -117,12 +117,12 @@ class _GroupRow extends StatelessWidget {
                 margin: const EdgeInsets.symmetric(vertical: 7),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: full ? kGreen : kBlue,
+                  color: full ? kGreenFill : kBlue,
                   borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(12)),
                 ),
                 child: Text(
                   '${i + 1}',
-                  style: tx(21, w: w7, c: Colors.white, h: 1),
+                  style: tx(21, w: w7, c: onFill(full ? kGreenFill : kBlue), h: 1),
                 ),
               ),
               Expanded(

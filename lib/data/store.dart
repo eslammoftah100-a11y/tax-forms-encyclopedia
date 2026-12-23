@@ -229,7 +229,7 @@ class AppStore extends ChangeNotifier {
   // ---------- النسخة الاحتياطية ----------
 
   static const _backupMark = 'tax-forms-encyclopedia';
-  static const _kept = ['look', 'font', 'lawNo', 'lawYear', 'formTypes'];
+  static const _kept = ['look', 'mode', 'font', 'lawNo', 'lawYear', 'formTypes'];
 
   /// ملف واحد فيه المحفوظات والجهات والإعدادات. المستخدم وحده يختار مكان حفظه.
   String backupText(DateTime at) => jsonEncode({
@@ -295,7 +295,9 @@ class AppStore extends ChangeNotifier {
   bool get introDone => settings['introDone'] == true;
   int get lastBuild => settings['lastBuild'] is int ? settings['lastBuild'] as int : 0;
 
-  bool get blueLook => settings['look'] == 'blue';
+  /// اللون والوضع كما حُفظا؛ معناهما في look.dart.
+  Object? get lookId => settings['look'];
+  Object? get modeId => settings['mode'];
 
   String get lawNo => '${settings['lawNo'] ?? '152'}';
   String get lawYear => '${settings['lawYear'] ?? '2026'}';

@@ -17,9 +17,9 @@ import 'updates.dart';
 class MoreTab extends StatelessWidget {
   const MoreTab({super.key});
 
-  Future<void> _look(BuildContext context, AppStore s, String? v) async {
-    if (s.blueLook == (v == 'blue')) return;
-    await act(context, () => s.setSetting('look', v), done: v == null ? 'تم اختيار الشكل الأبيض' : 'تم اختيار الشكل الأزرق', failed: 'لم يتغير الشكل');
+  Future<void> _set(BuildContext context, AppStore s, String key, String? v, String done) async {
+    if (s.settings[key] == v) return;
+    await act(context, () => s.setSetting(key, v), done: done, failed: 'لم يتغير المظهر');
   }
 
   @override
@@ -35,20 +35,46 @@ class MoreTab extends StatelessWidget {
               children: [
                 const _Title('المظهر', top: 14),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-                  child: Row(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: _LookCard('الأبيض', Look.white, on: !s.blueLook, onTap: () => _look(context, s, null)),
+                      Text('اللون', style: tx(13, c: kMut)),
+                      const SizedBox(height: 7),
+                      Row(
+                        children: [
+                          for (final c in LookColor.values) ...[
+                            if (c.index > 0) const SizedBox(width: 10),
+                            Expanded(
+                              child: _LookCard(c.label, c.at(Look.cur.night), on: c == LookColor.of(s.lookId), onTap: () => _set(context, s, 'look', c.id, 'تم اختيار اللون ال${c.label}')),
+                            ),
+                          ],
+                        ],
                       ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: _LookCard('الأزرق', Look.deep, on: s.blueLook, onTap: () => _look(context, s, 'blue')),
+                      const SizedBox(height: 15),
+                      Text('الوضع', style: tx(13, c: kMut)),
+                      const SizedBox(height: 7),
+                      IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (final m in LookMode.values) ...[
+                              if (m.index > 0) const SizedBox(width: 10),
+                              Expanded(
+                                child: _ModeCard(
+                                  m,
+                                  on: m == LookMode.of(s.modeId),
+                                  onTap: () => _set(context, s, 'mode', m.id, m == LookMode.auto ? 'تم اختيار وضع الموبايل' : 'تم اختيار الوضع ال${m.label}'),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const Divider(height: 1, color: kLine),
+                Divider(height: 1, color: kLine),
                 RowTile(icon: Icons.format_size_rounded, title: 'حجم الخط', value: AppStore.fontNames[s.fontStep], onTap: () => push(context, const FontScreen())),
                 const _Title('النماذج'),
                 RowTile(icon: Icons.gavel_rounded, title: 'قانون إنهاء المنازعات', value: '${s.lawNo} لسنة ${s.lawYear}', onTap: () => push(context, const LawScreen())),
@@ -79,7 +105,7 @@ class MoreTab extends StatelessWidget {
                     style: tx(12.5, c: kMut, h: 1.7),
                   ),
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(20, 20, 20, 0),
                   child: RightsLine(color: kMut),
                 ),
@@ -176,7 +202,7 @@ class _TrialRows extends StatelessWidget {
   }
 }
 
-/// صورة مصغرة لكل شكل يختار منها المستخدم.
+/// عينة صغيرة من كل لون، كما يظهر في الوضع الحالي، وتحتها اسمه.
 class _LookCard extends StatelessWidget {
   const _LookCard(this.name, this.look, {required this.on, required this.onTap});
   final String name;
@@ -189,49 +215,49 @@ class _LookCard extends StatelessWidget {
     button: true,
     child: InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(12),
       child: Column(
         children: [
           Container(
-            height: 118,
+            height: 84,
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: look.page,
-              borderRadius: BorderRadius.circular(14),
+            foregroundDecoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: on ? kGreen : kLine, width: on ? 2.4 : 1.2),
             ),
+            decoration: BoxDecoration(color: look.page, borderRadius: BorderRadius.circular(12)),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  height: 40,
+                  height: 29,
                   color: look.head,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
                   alignment: AlignmentDirectional.centerStart,
                   child: Container(
-                    width: 62,
-                    height: 7,
+                    width: 34,
+                    height: 6,
                     decoration: BoxDecoration(color: look.headTitle, borderRadius: BorderRadius.circular(4)),
                   ),
                 ),
                 for (var i = 0; i < 3; i++)
                   Padding(
-                    padding: const EdgeInsets.only(top: 6),
+                    padding: const EdgeInsets.only(top: 5),
                     child: Row(
                       children: [
                         Container(
-                          width: 18,
-                          height: 17,
+                          width: 13,
+                          height: 11,
                           decoration: BoxDecoration(
-                            color: i == 2 ? kGreen : kBlue,
-                            borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(5)),
+                            color: i == 1 ? look.spark : look.main,
+                            borderRadius: const BorderRadiusDirectional.horizontal(end: Radius.circular(4)),
                           ),
                         ),
-                        const SizedBox(width: 8),
+                        const SizedBox(width: 6),
                         Container(
-                          width: 54.0 - i * 9,
-                          height: 5,
-                          decoration: BoxDecoration(color: kDots, borderRadius: BorderRadius.circular(3)),
+                          width: 32.0 - i * 5,
+                          height: 4,
+                          decoration: BoxDecoration(color: look.dots, borderRadius: BorderRadius.circular(3)),
                         ),
                       ],
                     ),
@@ -239,19 +265,64 @@ class _LookCard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 7),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          const SizedBox(height: 6),
+          _Picked(name, on: on),
+        ],
+      ),
+    ),
+  );
+}
+
+/// الاسم، وعلامة ✓ قبله للمختار. في سطر واحد دائماً.
+class _Picked extends StatelessWidget {
+  const _Picked(this.name, {required this.on});
+  final String name;
+  final bool on;
+  @override
+  Widget build(BuildContext context) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (on)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 4),
+            child: Icon(Icons.check_circle_rounded, size: 16, color: kGreen),
+          ),
+        Text(name, style: tx(13, w: on ? w6 : FontWeight.w400)),
+      ],
+    ),
+  );
+}
+
+class _ModeCard extends StatelessWidget {
+  const _ModeCard(this.mode, {required this.on, required this.onTap});
+  final LookMode mode;
+  final bool on;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    selected: on,
+    button: true,
+    child: Material(
+      color: on ? kSoft : kWash,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: on ? kGreen : kLine, width: on ? 1.8 : 1.2),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          child: Column(
             children: [
-              if (on)
-                const Padding(
-                  padding: EdgeInsetsDirectional.only(end: 5),
-                  child: Icon(Icons.check_circle_rounded, size: 17, color: kGreen),
-                ),
-              Text(name, style: tx(13.5, w: on ? w6 : FontWeight.w400)),
+              Icon(mode.icon, size: 22, color: on ? kGreenInk : kMut),
+              const SizedBox(height: 5),
+              _Picked(mode.label, on: on),
             ],
           ),
-        ],
+        ),
       ),
     ),
   );

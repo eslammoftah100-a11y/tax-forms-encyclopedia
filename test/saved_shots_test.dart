@@ -41,8 +41,9 @@ void main() {
             SavedForm(id: '$i', formId: f.id, title: savedTitle(f, const {}), values: {'taxpayer': names[i % 4]}, createdAt: DateTime(y, m, d), updatedAt: DateTime(y, m, d)),
       ]);
     });
-    for (final look in ['white', 'blue']) {
-      await t.runAsync(() => store.setSetting('look', look == 'blue' ? 'blue' : null));
+    for (final look in (env['LOOKS'] ?? 'white,blue').split(',')) {
+      final color = look.split('-').first;
+      await t.runAsync(() => store.setSettings({'look': color == 'white' ? null : color, 'mode': look.endsWith('-night') ? 'night' : null}));
       Future<void> shot(String name, {void Function(SavedFilter f)? set, double drag = 0}) async {
         final key = GlobalKey(), f = SavedFilter(clock: () => DateTime(2026, 12, 24, 10));
         await t.pumpWidget(

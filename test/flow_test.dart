@@ -212,14 +212,35 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('تبديل الشكل من «المزيد» يُحفظ', (t) async {
+  testWidgets('اللون والوضع من «المزيد»: يتغيران فوراً ويُحفظان، و«حسب الموبايل» يتبعه مباشرة', (t) async {
+    addTearDown(t.platformDispatcher.clearAllTestValues);
     await start(t, const Shell(tab: 3));
-    await t.tap(find.text('الأزرق'));
-    await settle(t, 3);
-    expect(Look.of(t.element(find.text('المظهر'))).blue, isTrue);
+    expect(Look.cur, Look.white);
+    Future<void> pick(String name, Look want, String msg) async {
+      await t.tap(find.text(name).hitTestable());
+      await settle(t, 6);
+      expect(Look.of(t.element(find.text('المظهر'))), want, reason: name);
+      // الشاشات المبنية قبل التغيير أخذت الألوان الجديدة
+      expect(t.widget<Text>(find.text('المظهر')).style!.color, want.main);
+      expect(find.text(msg), findsOneWidget);
+      await t.pump(const Duration(seconds: 5));
+    }
+
+    await pick('أخضر', Look.green, 'تم اختيار اللون الأخضر');
+    await pick('ليلي', Look.greenNight, 'تم اختيار الوضع الليلي');
+    await pick('رملي', Look.sandNight, 'تم اختيار اللون الرملي');
+    await pick('حسب الموبايل', Look.sand, 'تم اختيار وضع الموبايل');
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await settle(t, 1);
+    expect(t.widget<Text>(find.text('المظهر')).style!.color, Look.sandNight.main);
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    await settle(t, 1);
+    expect(t.widget<Text>(find.text('المظهر')).style!.color, Look.sand.main);
     final again = AppStore(dir);
     await t.runAsync(again.load);
-    expect(again.blueLook, isTrue);
+    expect((LookColor.of(again.lookId), LookMode.of(again.modeId)), (LookColor.sand, LookMode.auto));
+    // من نسخة 1.1: لونه كما هو، ونهاري
+    expect((LookColor.of('blue'), LookMode.of(null)), (LookColor.blue, LookMode.day));
   });
 
   testWidgets('البحث في الموسوعة، والنموذج غير المتاح لا يفتح', (t) async {
@@ -697,9 +718,9 @@ void main() {
     await t.pump(const Duration(seconds: 5));
     await t.pumpWidget(const SizedBox());
     await start(t, const Shell(tab: 3));
-    await t.tap(find.text('الأزرق'));
+    await t.tap(find.text('أزرق'));
     await settle(t, 6);
-    expect(find.text('تم اختيار الشكل الأزرق'), findsOneWidget);
+    expect(find.text('تم اختيار اللون الأزرق'), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
   });
 

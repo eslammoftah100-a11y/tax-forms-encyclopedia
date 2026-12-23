@@ -27,8 +27,8 @@ class WhatsNewScreen extends StatelessWidget {
                         child: Container(
                           width: 88,
                           height: 88,
-                          decoration: BoxDecoration(color: l.blue ? const Color(0x1FFFFFFF) : kWash, shape: BoxShape.circle),
-                          child: Icon(Icons.auto_awesome_rounded, size: 40, color: l.blue ? Colors.white : kBlue),
+                          decoration: BoxDecoration(color: l.headTile, shape: BoxShape.circle),
+                          child: Icon(Icons.auto_awesome_rounded, size: 40, color: l.headIcon),
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -45,9 +45,9 @@ class WhatsNewScreen extends StatelessWidget {
                       const SizedBox(height: 18),
                       Container(
                         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                        decoration: BoxDecoration(color: l.blue ? const Color(0x1AFFFFFF) : kWash, borderRadius: BorderRadius.circular(14)),
+                        decoration: BoxDecoration(color: l.headTile, borderRadius: BorderRadius.circular(14)),
                         child: Column(
-                          children: [for (final t in r.items) CheckLine(t, color: l.headInk, tick: l.blue ? Colors.white : kGreen)],
+                          children: [for (final t in r.items) CheckLine(t, color: l.headInk, tick: l.solid ? Colors.white : kGreen)],
                         ),
                       ),
                     ],
@@ -55,7 +55,7 @@ class WhatsNewScreen extends StatelessWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
-                  child: MainBtn('تمام', color: l.blue ? kGreen : kBlue, onTap: onDone),
+                  child: MainBtn('تمام', color: l.headBtn, onTap: onDone),
                 ),
               ],
             ),
@@ -84,7 +84,7 @@ class ReleasesScreen extends StatelessWidget {
                     margin: const EdgeInsets.only(bottom: 14),
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: kCard,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: kLine, width: 1.2),
                     ),
@@ -101,7 +101,7 @@ class ReleasesScreen extends StatelessWidget {
                               Container(
                                 margin: const EdgeInsetsDirectional.only(start: 10),
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
-                                decoration: BoxDecoration(color: const Color(0xFFE7F7EC), borderRadius: BorderRadius.circular(20)),
+                                decoration: BoxDecoration(color: kSoft, borderRadius: BorderRadius.circular(20)),
                                 child: Text(
                                   'الحالي',
                                   style: tx(11.5, w: w6, c: kGreenInk),
@@ -177,7 +177,11 @@ const kGuide = <GuideSection>[
     'لو سجلت أكثر من جهة، اختر منها داخل النموذج من الشريط الأخضر.',
     'جهة واحدة من كل نوع تنزل تلقائياً، وتقدر توقف ذلك من شاشة الجهة.',
   ]),
-  GuideSection(Icons.palette_outlined, 'الشكل وحجم الخط', ['من «المزيد» اختر الشكل الأبيض أو الأزرق.', '«حجم الخط» أربع درجات لكلام التطبيق، ولا تغير النماذج المطبوعة.']),
+  GuideSection(Icons.palette_outlined, 'اللون والوضع وحجم الخط', [
+    'من «المزيد» اختر اللون: أبيض أو أزرق أو أخضر أو رملي.',
+    'والوضع: نهاري، أو ليلي، أو «حسب الموبايل» فيتغير مع إعداد جهازك. ورقة النموذج تبقى بيضاء دائماً.',
+    '«حجم الخط» أربع درجات لكلام التطبيق، ولا تغير النماذج المطبوعة.',
+  ]),
   GuideSection(Icons.save_alt_rounded, 'النسخة الاحتياطية', [
     'من «المزيد» ثم «النسخة الاحتياطية»: ملف واحد فيه محفوظاتك وجهاتك، تحفظه حيث تختار.',
     'على موبايل جديد أو بعد إعادة التثبيت اضغط «استرجاع من ملف» واختره. لا يُحذف شيء من الموجود.',
@@ -214,7 +218,7 @@ class GuideScreen extends StatelessWidget {
                       border: Border.all(color: kLine, width: 1.2),
                     ),
                     child: Material(
-                      color: Colors.white,
+                      color: kCard,
                       child: ExpansionTile(
                         shape: const Border(),
                         collapsedShape: const Border(),
@@ -235,7 +239,7 @@ class GuideScreen extends StatelessWidget {
                                     width: 25,
                                     height: 25,
                                     alignment: Alignment.center,
-                                    decoration: const BoxDecoration(color: kWash, shape: BoxShape.circle),
+                                    decoration: BoxDecoration(color: kWash, shape: BoxShape.circle),
                                     child: Text(
                                       '${i + 1}',
                                       style: tx(12, w: w7, c: kBlue, h: 1.1),

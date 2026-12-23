@@ -65,7 +65,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                           width: i == 2 ? 16 : 9,
                           height: box.maxHeight * 0.068,
                           decoration: BoxDecoration(
-                            color: i == 2 ? kGreen : (l.blue ? const Color(0xFF7FA3D4) : kBlue),
+                            color: i == 2 ? kGreen : l.headTab,
                             borderRadius: const BorderRadius.horizontal(left: Radius.circular(7)),
                           ),
                         ),
@@ -85,13 +85,7 @@ class _SplashState extends State<Splash> with SingleTickerProviderStateMixin {
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      SizedBox(
-                                        width: 150,
-                                        height: 150,
-                                        child: CustomPaint(
-                                          painter: l.blue ? const VolumeLogo() : const VolumeLogo(page: kBlue, ink: Colors.white, tabs: Color(0xFF7FA3D4)),
-                                        ),
-                                      ),
+                                      SizedBox(width: 150, height: 150, child: CustomPaint(painter: VolumeLogo.onHead(l))),
                                       const SizedBox(height: 14),
                                       Text(
                                         'موسوعة',

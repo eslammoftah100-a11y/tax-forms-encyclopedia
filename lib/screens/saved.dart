@@ -185,11 +185,12 @@ class _FilterRow extends StatelessWidget {
         _chip(context, FilterList.period, 'الفترة', f.period.label, !f.period.isAll, wrap),
         _chip(context, FilterList.sort, 'الترتيب', f.sort.label, f.sort != SavedSort.newest, wrap),
       ];
-      if (wrap)
+      if (wrap) {
         return SizedBox(
           width: double.infinity,
           child: Wrap(spacing: 7, runSpacing: 7, children: l),
         );
+      }
       return Row(
         children: [
           for (final (i, w) in l.indexed) ...[if (i > 0) const SizedBox(width: 7), Expanded(child: w)],
@@ -211,7 +212,7 @@ class _FilterRow extends StatelessWidget {
       expanded: open,
       label: name,
       child: Material(
-        color: on ? const Color(0xFFE6F8EB) : Look.of(context).search,
+        color: on ? kSoft : Look.of(context).search,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(11),
           side: BorderSide(color: mark ? kGreen : kLine, width: mark ? 1.5 : 1),
@@ -418,7 +419,7 @@ class _PeriodListState extends State<_PeriodList> {
       selected: on,
       button: true,
       child: Material(
-        color: on ? const Color(0xFFE6F8EB) : kWash,
+        color: on ? kSoft : kWash,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
           side: BorderSide(color: on ? kGreen : kLine, width: on ? 1.5 : 1),
@@ -463,7 +464,7 @@ class _PickList extends StatelessWidget {
   final List<Widget> rows;
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: Colors.white,
+    color: kCard,
     child: Mid(ListView.builder(padding: const EdgeInsets.only(bottom: 20), itemCount: rows.length, itemBuilder: (_, i) => rows[i])),
   );
 }
@@ -488,7 +489,7 @@ class _PickRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
         decoration: BoxDecoration(
           color: on ? kGreen.withValues(alpha: 0.10) : null,
-          border: const Border(bottom: BorderSide(color: kLine)),
+          border: Border(bottom: BorderSide(color: kLine)),
         ),
         child: Row(
           children: [
@@ -510,12 +511,12 @@ class _PickRow extends StatelessWidget {
                 child: Text(
                   '$count',
                   textAlign: TextAlign.center,
-                  style: tx(12.5, w: w6, c: Colors.white),
+                  style: tx(12.5, w: w6, c: onFill(kBlue)),
                 ),
               ),
             ],
             if (on)
-              const Padding(
+              Padding(
                 padding: EdgeInsetsDirectional.only(start: 10),
                 child: Icon(Icons.check_rounded, size: 21, color: kGreenInk),
               ),

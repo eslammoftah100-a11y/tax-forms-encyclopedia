@@ -172,8 +172,8 @@ class _ShellState extends State<Shell> {
         children: [
           const UpdateStrip(),
           DecoratedBox(
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: kCard,
               border: Border(top: BorderSide(color: kLine)),
             ),
             child: SafeArea(

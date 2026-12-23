@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../forms/forms.dart';
 import '../logic/session.dart';
 import '../services/output.dart';
+import '../ui/look.dart';
 import '../ui/widgets.dart';
 
 /// معاينة نموذج: صفحاته المرسومة تظهر مباشرة، وPDF وWord يُبنيان عند طلبهما فقط.
@@ -88,7 +89,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
   Widget build(BuildContext context) {
     final imgs = widget.pages.images;
     return Scaffold(
-      backgroundColor: const Color(0xFFDDE4EE),
+      backgroundColor: Look.of(context).mat,
       bottomNavigationBar: BottomBar([
         Expanded(
           flex: 3,
