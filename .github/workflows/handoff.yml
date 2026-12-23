@@ -1,0 +1,26 @@
+name: تسليم ملف البناء عبر فرع مؤقت
+
+# رفع فرع handoff/<رقم التشغيل> ينقل ناتج ذلك البناء إلى فرع apk-out ليُسحب بـ git،
+# ثم يُفرَّغ apk-out بعد السحب. لا يبني شيئاً من جديد.
+on:
+  push:
+    branches: ['handoff/**']
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  handoff:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: نقل الناتج
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.ref_name }}
+        run: |
+          mkdir out && gh run download "${RUN#handoff/}" -R "$GITHUB_REPOSITORY" -n apk -D out
+          cd out && git init -q -b apk-out && git add -A
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "ناتج البناء ${RUN#handoff/}"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" apk-out
