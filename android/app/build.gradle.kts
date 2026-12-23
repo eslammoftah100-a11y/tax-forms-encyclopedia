@@ -30,6 +30,9 @@ android {
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
 
+    // مكتبة إضافية تدخل بمعالج الكمبيوتر وحدها فتبدو الحزمة ناقصة: تُستبعد
+    packaging { jniLibs { excludes += "lib/x86_64/**" } }
+
     buildTypes {
         release {
             // البناء على GitHub يوقَّع بمفتاح مؤقت، ثم يُعاد توقيعه بالمفتاح الثابت خارج المستودع.
