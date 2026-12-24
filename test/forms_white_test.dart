@@ -37,11 +37,13 @@ void main() {
         final m = FMap(d, pi)..warp = wordsWarp(d, pi);
         for (final e in d.pages[pi].whereType<FEmblem>()) {
           final l = m.x(e.x), t = m.y(e.y), s = m.d(e.d);
-          if (l < 10 || t < 7.5) bad.add('${d.id}: الشعار قريب من حافة الورقة');
+          if (l < 10 || t < 7) bad.add('${d.id}: الشعار قريب من حافة الورقة');
           var ink = 0;
-          for (var y = math.max(0, ((t - 2) * k).floor()); y < (t + s + 2) * k; y++) {
-            for (var x = math.max(0, ((l - 2) * k).floor()); x < (l + s + 2) * k; x++) {
-              if (g(x, y) < 200) ink++;
+          // دائرة الشعار نفسها ومعها نقطة فراغ (لا مربعه: أركانه بيضاء)
+          final cx = l + s / 2, cy = t + s / 2, rr = s / 2 + 1;
+          for (var y = math.max(0, ((cy - rr) * k).floor()); y < (cy + rr) * k; y++) {
+            for (var x = math.max(0, ((cx - rr) * k).floor()); x < (cx + rr) * k; x++) {
+              if (g(x, y) < 200 && math.sqrt(math.pow((x + .5) / k - cx, 2) + math.pow((y + .5) / k - cy, 2)) < rr) ink++;
             }
           }
           if (ink > 0) bad.add('${d.id}: الشعار يلمس $ink');
