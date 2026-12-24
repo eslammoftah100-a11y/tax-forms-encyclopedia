@@ -13,6 +13,7 @@ import 'forms/eta/clearance.dart';
 import 'forms/eta/data_change.dart';
 import 'forms/eta/dispute.dart';
 import 'forms/eta/field_visit.dart';
+import 'forms/eta/installments.dart';
 import 'forms/eta/legal_entities.dart';
 import 'forms/eta/natural_persons.dart';
 import 'forms/eta/renew.dart';
@@ -96,6 +97,11 @@ final List<CatalogItem> catalog = [
   CatalogItem(_c, '4 تحصيل جبري', 'محضر حجز إداري على منقولات لدى المدين', '87–88', pages: 2, def: formMovablesSeizure),
   CatalogItem(_c, '3/3 تحصيل جبري', 'محضر حجز إداري على عقار مملوك للمدين', '89–90', pages: 2, def: formPropertySeizure),
   CatalogItem(_c, '5 تحصيل جبري', 'محضر حجز ما للمدين لدى الغير', '91', def: formThirdPartySeizure),
+  CatalogItem(_c, 'قرار تقسيط', 'قرار تقسيط الضريبة المستحقة', '', def: formInstallmentDecision),
+  CatalogItem(_c, '1 تقسيط', 'مذكرة تقسيط أو تعديل تقسيط', '', def: formInstallmentMemo),
+  CatalogItem(_c, '3 تقسيط', 'محضر اتفاق بالسداد على أقساط', '', def: formInstallmentAgreement),
+  CatalogItem(_c, '5 تقسيط', 'إنذار بإلغاء اتفاق تقسيط', '', def: formInstallmentWarning),
+  CatalogItem(_c, '7 تقسيط', 'قرار إلغاء اتفاق تقسيط', '', def: formInstallmentCancel),
   // خامساً: حسابات الممولين
   CatalogItem(_m, '1 حسابات ممولين', 'طلب إصدار شهادة الموقف الضريبي / براءة الذمة', '131', def: formClearance),
   CatalogItem(_m, '3 حسابات ممولين', 'شهادة براءة الذمة', '93', def: formClearanceCertificate),

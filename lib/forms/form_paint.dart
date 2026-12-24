@@ -446,6 +446,7 @@ class _Painter {
   /// حجم الخط ووزنه للقيمة: مثل أقرب نص مطبوع على نفس السطر (عنوان الخانة).
   (double, bool) valueStyle(FField e, List<FE> els) {
     if (e.own) return (e.size, false);
+    if (e.bold) return (e.size, true);
     double? best;
     var res = (e.size, false);
     final cy = e.y + e.size * 0.6;

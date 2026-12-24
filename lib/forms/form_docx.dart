@@ -43,6 +43,7 @@ class _N {
   bool dotted = false; // خانة فوق خط نقط (أو خط متصل)
   String uline = 'dotted';
   final dotYs = <double>[]; // سطور النقط تحت خانة متعددة السطور
+  final ruleYs = <double>[]; // سطور متصلة أو شرط تحت خانة [FField.ruled] (نماذج التقسيط)
   double vs = 0; // حجم خط القيمة
   bool vb = false;
   List<String> fitLines = const []; // خانة ضيقة ([FField.fit]) على سطرين
@@ -424,7 +425,7 @@ class _W {
         if (tableDef) {
           final f = n.el as FField;
           if (f.lines > 1 && f.lineGap > 0 && y < n.t + m.d(f.lineGap) * 0.3) continue;
-          if (n.dotted && ln.$5 != FLine.dotted) continue;
+          if (n.dotted && ln.$5 != FLine.dotted && !f.ruled) continue;
         }
         if (math.min(z, n.r) - math.max(a, n.l) < (n.r - n.l) * 0.3) continue;
         n.dotted = true;
@@ -435,6 +436,7 @@ class _W {
         };
         if (ln.$5 == FLine.dotted) n.l = math.min(n.l, a);
         if (ln.$5 == FLine.dotted) n.dotYs.add(y);
+        if (ln.$5 != FLine.dotted && (n.el as FField).ruled) n.ruleYs.add(y);
         n.b = math.max(n.b, y + 1);
         used.add(i);
       }
@@ -836,6 +838,18 @@ class _W {
         if (n.fitLines.length > 1) {
           final out = [for (final (i, t) in n.fitLines.indexed) par(run(t, n.vs, bold: n.vb), jc: e.centerValue ? 'center' : _jcR, line: n.pitch, sizePt: n.vs, exact: true, before: i == 0 ? before : 0)].join();
           return (out, '', 'top', before + n.pitch * n.fitLines.length);
+        }
+        if (n.ruleYs.length > 1) {
+          // سطور متصلة أو شرط: كل سطر فقرة بحدها السفلي؛ اللون يتبدل بلا فرق مرئي حتى لا يدمج Word حدود الفقرات المتتالية
+          final ys = [...n.ruleYs]..sort();
+          final gap = (ys.last - ys.first) / (ys.length - 1);
+          final vs = fit(v, n.vs, cw - 4, lines: ys.length, bold: n.vb);
+          final lines = v.isEmpty ? const <String>[] : wrapLines(v, vs, cw - 4, bold: n.vb);
+          final out = [
+            for (var li = 0; li < ys.length; li++)
+              par(run(li < lines.length ? lines[li] : '', vs, bold: n.vb), jc: _jcR, line: gap - 1.2, sizePt: vs, exact: true, before: li == 0 ? math.max(0.0, before + ys.first - n.t - gap) : 1.2, bdr: lineUnder(n.uline).replaceAll('000000', li.isEven ? '000000' : '000001')),
+          ].join();
+          return (out, '', 'top', before + ys.last - n.t);
         }
         if (v.isEmpty && !(dotted && n.dotYs.length > 1 && e.empty.isEmpty)) {
           final eb = tableDef && e.kind == FKind.date && !e.own && n.vb && e.empty.contains('/');
