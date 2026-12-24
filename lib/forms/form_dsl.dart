@@ -66,8 +66,10 @@ class FText extends FE {
     this.lineH = 1.35,
     this.gray = false,
     this.showIf = '',
+    this.color,
   });
-  /// لون النص المطبوع كما في الأصل (0xRRGGBB)، و0 = أسود النموذج (رؤوس نموذج 4 دفعات مقدمة الزرقاء).
+  /// لون النص المطبوع كما في الأصل (0xRRGGBB)؛ null = أسود النموذج (رؤوس نماذج الدمغة البيضاء).
+  final int? color;
   /// يُطبع فقط لو الخانة [showIf] مملوءة (عنوان صغير داخل مربع مثل «كود الفرع»؛ المربع الفارغ يبقى فارغاً).
   /// 1.27: أو «مفتاح=قيمة» / «!مفتاح=قيمة» (عنوان يتبع اختياراً، مثل «التوقف الجزئى/الكلى عن»).
   final String showIf;
@@ -204,9 +206,12 @@ class FLineE extends FE {
     this.pdfOnly = false,
     this.cell = false,
     this.under = false,
+    this.color,
   });
   /// في Word: [cell] حد خلية لا يُحسب خطاً تحت الخانة التي فوقه، و[under] تسطير للجملة التي فوقه كلها (نماذج الإعفاءات والإسقاط).
   final bool cell, under;
+  /// لون الخط (0xRRGGBB)؛ null = أسود.
+  final int? color;
   final double x1, y1, x2, y2, width;
   final FLine style;
   /// يُرسم في PDF فقط (1.26: جوانب خانات نموذج 25 المفتوحة من أعلى؛ Word يكتفي بالخط السفلي).
@@ -227,8 +232,14 @@ class FRect extends FE {
     this.pdfOnly = false,
     this.comb = const [],
     this.exact = false,
+    this.color,
+    this.fill,
+    this.openTop = false,
   });
-  /// تعبئة رمادية لإطار مستدير الأركان (6 إعفاءات)؛ null = أبيض.
+  /// لون الحدود ولون التعبئة (0xRRGGBB) في النماذج الملونة (الدمغة)؛ null = أسود وأبيض.
+  final int? color, fill;
+  /// إطار مفتوح من أعلى: جانبان وقاعدة فقط.
+  final bool openTop;
   /// جدول بعض خطوطه أسمك من بعض (الإسقاط): في Word كل حد بسُمك خطه هو.
   final bool exact;
   /// خانات مشطية مفتوحة من أعلى (4 دفعات مقدمة): فواصلها (بُعدها عن يسار الإطار، وهل هي بكامل الارتفاع).
@@ -241,6 +252,14 @@ class FRect extends FE {
   final double x, y, w, h, width, radius;
   final double shadow; // عرض الظل المظلل يمين وأسفل الإطار (إطارات أقسام نماذج التسجيل)
   final FLine style;
+}
+
+/// خلفية ملونة خلف كل عناصر الصفحة (لون الورق وشريط الإقرار وإطار الصفحة في نماذج الدمغة): تعبئة [fill] أو خط [color] بسُمك [width].
+/// في Word صورة واحدة بمقاس الصفحة خلف الكلام.
+class FTint extends FE {
+  const FTint(this.x, this.y, this.w, this.h, {this.fill, this.color, this.width = 0});
+  final double x, y, w, h, width;
+  final int? fill, color;
 }
 
 /// تظليل رمادي لخلايا جدول كما في الأصل (رأس الجدول، سطر الإجمالي). يُرسم تحت الخطوط والنصوص.
@@ -266,7 +285,13 @@ class FPill extends FE {
     this.text, {
     this.size = 16,
     this.width = 1.4,
+    this.color,
+    this.fill,
+    this.round = false,
   });
+  /// طرفاه نصف دائرة بدل البيضاوي (نماذج الدمغة).
+  final bool round;
+  final int? color, fill; // 0xRRGGBB؛ null = أسود وأبيض
   final double x, y, w, h, size, width;
   final String text;
 }
@@ -498,11 +523,15 @@ class FormDef {
     this.dense = false,
     this.derive,
     this.landscape = false,
+    this.landscapePages = const {},
   });
   /// قيم مطبوعة تُحسب من الخانات (الموسوعة): أجزاء المبلغ «قرش/جنيه»، ومسلسل صفوف الجدول المكتوبة.
   final Map<String, String> Function(FValues v)? derive;
   /// صفحة A4 بالعرض (1 حصر).
   final bool landscape;
+  /// صفحات بالعرض (بالفهرس من 0) في نموذج باقيه بالطول (ظهر 9 و10 دمغة، وجداول 13).
+  final Set<int> landscapePages;
+  bool isLandscape(int page) => landscape || landscapePages.contains(page);
   /// نموذج من دفعات الموسوعة: قواعد الجداول الكثيفة في Word والرسم (انظر ENGINE.md). نماذج السايح بدونها كما هي.
   final bool dense;
   /// خانات «المبلغ بالحروف» المحسوبة من أرقامها. تُرسم بـ[FField] مفتاحه [FWordsOf.key] و`input: false`.

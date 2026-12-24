@@ -32,14 +32,15 @@ class FormStyle {
 
 /// تحويل إحداثيات الأصل إلى نقاط الصفحة.
 class FMap {
-  FMap(this.def, [int page = 0]) : crop = def.cropOf(page) {
+  FMap(this.def, [this.page = 0]) : crop = def.cropOf(page) {
     final w = crop[2] - crop[0], h = crop[3] - crop[1];
     s = pageW / w;
     oy = math.max(0, (pageH - h * s) / 2);
   }
   final FormDef def;
-  double get pageW => def.landscape ? kA4H : kA4W;
-  double get pageH => def.landscape ? kA4W : kA4H;
+  final int page;
+  double get pageW => def.isLandscape(page) ? kA4H : kA4W;
+  double get pageH => def.isLandscape(page) ? kA4W : kA4H;
   final List<double> crop;
   late final double s; // نقاط لكل بكسل أصل
   late final double oy;
@@ -51,6 +52,9 @@ class FMap {
   double span(double v, double h) => warp == null ? h * s : y(v + h) - y(v);
   double d(double v) => v * s;
 }
+
+/// لون من 0xRRGGBB.
+Color? formColor(int? rgb) => rgb == null ? null : Color(0xFF000000 | rgb);
 
 ui.Paragraph formPara(
   String text, {
@@ -506,6 +510,11 @@ class _Painter {
   void paintPage(List<FE> els) {
     final white = Paint()..color = const Color(0xFFFFFFFF);
     c.drawRect(Rect.fromLTWH(0, 0, m.pageW * k, m.pageH * k), white);
+    for (final e in els.whereType<FTint>()) {
+      final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h));
+      if (e.fill != null) c.drawRect(r, Paint()..color = formColor(e.fill)!);
+      if (e.width > 0) c.drawRect(r, stroke(e.width, color: formColor(e.color)));
+    }
     // الإطارات والظلال أولاً حتى لا تغطي النص
     for (final e in els) {
       if (e is FRect) _rect(e);
@@ -538,7 +547,7 @@ class _Painter {
             align: e.align,
             width: e.w == null ? null : D(e.w!),
             height: e.lineH,
-            color: e.gray ? const Color(0xFF333333) : null,
+            color: e.gray ? const Color(0xFF333333) : formColor(e.color),
           );
         case FLabeled():
           final (lw, base) = drawText(
@@ -611,15 +620,15 @@ class _Painter {
         case FDots():
           dots(X(e.x1), X(e.x2), Y(e.y), step: e.step, r: e.r);
         case FLineE():
-          _line(Offset(X(e.x1), Y(e.y1)), Offset(X(e.x2), Y(e.y2)), e.width, e.style);
+          _line(Offset(X(e.x1), Y(e.y1)), Offset(X(e.x2), Y(e.y2)), e.width, e.style, color: formColor(e.color));
         case FCross():
           c.drawLine(Offset(X(e.x), Y(e.y)), Offset(X(e.x + e.w), Y(e.y + e.h)), stroke(e.width));
           c.drawLine(Offset(X(e.x + e.w), Y(e.y)), Offset(X(e.x), Y(e.y + e.h)), stroke(e.width));
         case FPill():
           final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h));
-          final rr = def.dense ? RRect.fromRectXY(r, r.width / 2, r.height / 2) : RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
-          c.drawRRect(rr, white);
-          c.drawRRect(rr, stroke(e.width));
+          final rr = def.dense && !e.round ? RRect.fromRectXY(r, r.width / 2, r.height / 2) : RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
+          c.drawRRect(rr, e.fill == null ? white : (Paint()..color = formColor(e.fill)!));
+          if (e.width > 0) c.drawRRect(rr, stroke(e.width, color: formColor(e.color)));
           final p = para(e.text, e.size, bold: true);
           c.drawParagraph(
             p,
@@ -732,8 +741,8 @@ class _Painter {
     }
   }
 
-  void _line(Offset a, Offset b, double w, FLine st) {
-    final p = stroke(w);
+  void _line(Offset a, Offset b, double w, FLine st, {Color? color}) {
+    final p = stroke(w, color: color);
     if (st == FLine.solid) {
       c.drawLine(a, b, p);
       return;
@@ -751,24 +760,33 @@ class _Painter {
 
   void _rect(FRect e) {
     if (e.comb.isNotEmpty) {
+      if (e.fill != null) c.drawRect(Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h)), Paint()..color = formColor(e.fill)!);
       for (final (x1, y1, x2, y2, w) in combLines(e)) {
-        c.drawLine(Offset(X(e.x + x1), Y(e.y + y1)), Offset(X(e.x + x2), Y(e.y + y2)), stroke(w)..strokeCap = StrokeCap.square);
+        c.drawLine(Offset(X(e.x + x1), Y(e.y + y1)), Offset(X(e.x + x2), Y(e.y + y2)), stroke(w, color: formColor(e.color))..strokeCap = StrokeCap.square);
       }
       return;
     }
-    if (e.width <= 0) return; // إطار بلا حدود: يجمع عناصره في Word فقط
     final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), m.span(e.y, e.h) * k);
+    if (e.width <= 0) {
+      // إطار بلا حدود: يجمع عناصره في Word، ويُلوَّن لو له تعبئة
+      if (e.fill != null) c.drawRect(r, Paint()..color = formColor(e.fill)!);
+      return;
+    }
     if (e.shadow > 0) {
       final sh = D(e.shadow);
       final g = Paint()..color = const Color(0xFFB4B4B4);
       c.drawRect(Rect.fromLTWH(r.right, r.top + sh, sh, r.height), g);
       c.drawRect(Rect.fromLTWH(r.left + sh, r.bottom, r.width, sh), g);
     }
-    if (!e.pdfOnly) c.drawRect(r, Paint()..color = const Color(0xFFFFFFFF));
+    if (!e.pdfOnly) c.drawRect(r, Paint()..color = formColor(e.fill) ?? const Color(0xFFFFFFFF));
+    if (e.openTop) {
+      c.drawPath(Path()..addPolygon([r.topLeft, r.bottomLeft, r.bottomRight, r.topRight], false), stroke(e.width, color: formColor(e.color)));
+      return;
+    }
     if (e.radius > 0) {
       c.drawRRect(
         RRect.fromRectAndRadius(r, Radius.circular(D(e.radius))),
-        stroke(e.width),
+        stroke(e.width, color: formColor(e.color)),
       );
     } else if (e.style != FLine.solid) {
       for (final (a, b) in [
@@ -777,10 +795,10 @@ class _Painter {
         (r.bottomRight, r.bottomLeft),
         (r.bottomLeft, r.topLeft),
       ]) {
-        _line(a, b, e.width, e.style);
+        _line(a, b, e.width, e.style, color: formColor(e.color));
       }
     } else {
-      c.drawRect(r, stroke(e.width));
+      c.drawRect(r, stroke(e.width, color: formColor(e.color)));
     }
   }
 
@@ -1189,8 +1207,8 @@ Future<List<ui.Image>> renderForm(
 }) async {
   final values = formPrepared(def, raw);
   final out = <ui.Image>[];
-  final w = ((def.landscape ? kA4H : kA4W) * k).round(), h = ((def.landscape ? kA4W : kA4H) * k).round();
   for (final (pi, els) in def.pages.indexed) {
+    final wide = def.isLandscape(pi), w = ((wide ? kA4H : kA4W) * k).round(), h = ((wide ? kA4W : kA4H) * k).round();
     final P = _Painter(def, values, style, k, pi)..m.warp = wordsWarp(def, pi, font: style.font);
     final recs = <ui.PictureRecorder>[];
     ui.Canvas start() {
@@ -1221,11 +1239,13 @@ Future<Uint8List> pngOf(ui.Image img) async =>
 
 /// صفحات مرسومة ومتحقَّق منها (1.26): الصور للعرض، والبكسلات (RGBA) لبناء PDF.
 class FormPages {
-  FormPages(this.images, this.rgba, this.width, this.height, {this.repaired = false});
+  FormPages(this.images, this.rgba, this.width, this.height, {this.repaired = false}) : sizes = [for (final i in images) (i.width, i.height)];
   final List<ui.Image> images;
   final bool repaired;
   final List<Uint8List> rgba;
   final int width, height;
+  /// مقاس كل صفحة (الصفحات بالعرض في نموذج مختلط).
+  final List<(int, int)> sizes;
   void dispose() {
     for (final i in images) {
       i.dispose();
@@ -1267,7 +1287,7 @@ Future<FormPages> renderFormChecked(
   Duration gap = const Duration(milliseconds: 60),
   Future<List<ui.Image>> Function(int attempt)? draw, // للاختبار: محاكاة رسم ناقص
 }) async {
-  final w = ((def.landscape ? kA4H : kA4W) * k).round(), h = ((def.landscape ? kA4W : kA4H) * k).round();
+  final w = ((def.isLandscape(0) ? kA4H : kA4W) * k).round(), h = ((def.isLandscape(0) ? kA4W : kA4H) * k).round();
   var attempt = 0;
   Future<(List<ui.Image>, List<Uint8List>, List<int>)> once() async {
     final imgs = draw != null ? await draw(attempt++) : await renderForm(def, values, style, k: k);
@@ -1325,24 +1345,25 @@ Future<Uint8List> formPdf(
 /// PDF من صفحات جاهزة (المعاينة تبنيه عند المشاركة أو الطباعة فقط).
 Future<Uint8List> formPdfFromPages(FormPages pages, String title) => compute(
   _buildPdf,
-  _PdfJob(title, pages.width, pages.height, pages.rgba),
+  _PdfJob(title, pages.sizes, pages.rgba),
 );
 
 class _PdfJob {
-  const _PdfJob(this.title, this.w, this.h, this.pages);
+  const _PdfJob(this.title, this.sizes, this.pages);
   final String title;
-  final int w, h;
+  final List<(int, int)> sizes;
   final List<Uint8List> pages;
 }
 
 Future<Uint8List> _buildPdf(_PdfJob j) {
   final doc = pw.Document(title: j.title);
-  for (final px in j.pages) {
+  for (final (i, px) in j.pages.indexed) {
+    final (w, h) = j.sizes[i];
     doc.addPage(
       pw.Page(
-        pageFormat: j.w > j.h ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
+        pageFormat: w > h ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
         margin: pw.EdgeInsets.zero,
-        build: (_) => pw.Image(pw.RawImage(bytes: px, width: j.w, height: j.h), fit: pw.BoxFit.fill),
+        build: (_) => pw.Image(pw.RawImage(bytes: px, width: w, height: h), fit: pw.BoxFit.fill),
       ),
     );
   }

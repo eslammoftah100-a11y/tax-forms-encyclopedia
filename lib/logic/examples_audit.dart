@@ -4,7 +4,7 @@ library;
 import '../forms/form_dsl.dart';
 
 /// نماذج الفحص وصحيفة الطعن، الإصدار 1.7.
-final _at = DateTime(2026, 12, 24, 22);
+final _at = DateTime(2026, 12, 24, 21);
 
 const _tp = {
   'regNo': '000123456',

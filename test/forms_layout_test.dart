@@ -11,6 +11,7 @@ import 'package:tax_forms_encyclopedia/forms/eta/audit_reports.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/collection_notices.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/exemptions.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/installments.dart';
+import 'package:tax_forms_encyclopedia/forms/eta/stamp_tax.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/registration_notices.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/withholding.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/writeoff.dart';
@@ -20,7 +21,7 @@ import 'package:tax_forms_encyclopedia/forms/form_paint.dart' show FMap, formTex
 import 'helper.dart';
 
 /// النماذج المضافة بعد الإصدار الأول.
-final newForms = [...auditNotices, ...registrationNotices, ...collectionNotices, ...accountsNotices, ...assessmentNotices, ...advancePayments, ...installmentForms, ...withholdingForms, ...withholdingFronts, ...exemptionForms, ...writeOffForms, ...auditDecisions, ...auditReports, formAppeal];
+final newForms = [...auditNotices, ...registrationNotices, ...collectionNotices, ...accountsNotices, ...assessmentNotices, ...advancePayments, ...installmentForms, ...withholdingForms, ...withholdingFronts, ...exemptionForms, ...writeOffForms, ...auditDecisions, ...auditReports, formAppeal, for (final (_, d) in stampForms) d];
 
 /// نص أو خانة على الصفحة: (وصف، يسار، يمين، مركز السطر، حجم الخط) ببكسل الأصل.
 typedef _Box = (String, double, double, double, double);

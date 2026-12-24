@@ -245,12 +245,12 @@ void main() {
     expect((LookColor.of('blue'), LookMode.of(null)), (LookColor.blue, LookMode.day));
   });
 
-  testWidgets('الموسوعة: 66 نموذجاً كلها متاحة، والبحث يفتح أي نموذج', (t) async {
-    expect(catalog.length, 66);
+  testWidgets('الموسوعة: 92 نموذجاً كلها متاحة، والبحث يفتح أي نموذج', (t) async {
+    expect(catalog.length, 92);
     expect(allReady, isTrue);
-    expect({for (final c in catalog) c.def!.id}.length, 66);
+    expect({for (final c in catalog) c.def!.id}.length, 92);
     await start(t, const Shell());
-    expect(find.text('66 نموذجاً في سبع مجموعات'), findsOneWidget);
+    expect(find.text('92 نموذجاً في ثماني مجموعات'), findsOneWidget);
     expect(find.textContaining('قادمة'), findsNothing);
     await t.enterText(find.byType(TextField).first, '٢ طعن');
     await settle(t, 2);

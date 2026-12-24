@@ -43,6 +43,7 @@ void main() {
         final t = fv(v, i.key);
         if (id == 'eta-advance-1-request' && i.key == 'taxEstimated') continue; // (أ) أو (ب)
         if (id == 'eta-installment-1-memo' && i.key.startsWith('a3_')) continue; // السطر الثالث اختياري
+        if (id.startsWith('eta-stamp-') && id.contains('-claim-') && i.key == 'credit') continue; // الرصيد مدين أو دائن
         if (_blank[id]?.hasMatch(i.key) ?? false) {
           expect(t, isEmpty, reason: '$id ${i.key}');
           continue;
