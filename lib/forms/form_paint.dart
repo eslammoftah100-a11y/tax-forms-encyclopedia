@@ -1207,7 +1207,8 @@ Future<List<ui.Image>> renderForm(
 }) async {
   final values = formPrepared(def, raw);
   final out = <ui.Image>[];
-  for (final (pi, els) in def.pages.indexed) {
+  for (final (pi, all) in def.pages.indexed) {
+    final els = fshown(all, values);
     final wide = def.isLandscape(pi), w = ((wide ? kA4H : kA4W) * k).round(), h = ((wide ? kA4W : kA4H) * k).round();
     final P = _Painter(def, values, style, k, pi)..m.warp = wordsWarp(def, pi, font: style.font);
     final recs = <ui.PictureRecorder>[];

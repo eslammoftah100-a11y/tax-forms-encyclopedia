@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tax_forms_encyclopedia/data/models.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/appeal.dart';
 import 'package:tax_forms_encyclopedia/forms/forms.dart';
+import 'package:tax_forms_encyclopedia/logic/session.dart';
 
 Map<String, dynamic> _old(FValues v, [String form = kAppealFormId]) =>
     {'id': '7', 'formId': form, 'title': 'طعن قديم', 'values': v, 'createdAt': '2026-12-01T10:00:00', 'updatedAt': '2026-12-02T10:00:00'};
@@ -58,5 +59,52 @@ void main() {
 
   test('نموذج آخر فيه مفتاح باسم subject لا يُمس', () {
     expect(SavedForm.fromMap(_old({'subject': 'كما هو'}, 'x')).values, {'subject': 'كما هو'});
+  });
+
+  test('اختيار النموذج المطعون عليه يعلّم نوع ضريبته، ويبقى تغييره باليد، والقائمة كما في 1.6', () {
+    expect(kAppealFormTypes, ['19 ض', '38 مرتبات', '19 دمغة', '15 قيمة مضافة', '8 عقاري', '5 تحصيل جبري']);
+    expect(kAppealTaxOf.keys.toSet().difference(kAppealFormTypes.toSet()), isEmpty);
+    expect(kAppealTaxOf.values.toSet().difference(kAppealTaxTypes.toSet()), isEmpty);
+    final s = FormSession(formAppeal);
+    String? tax() => s.values['taxType'] as String?;
+    for (final (t, x) in const [
+      ('19 ض', 'ضريبة الدخل'),
+      ('19 دمغة', 'ضريبة الدمغة'),
+      ('8 عقاري', null),
+      ('38 مرتبات', 'ضريبة الدخل'),
+      ('15 قيمة مضافة', 'ضريبة القيمة المضافة'),
+      ('5 تحصيل جبري', null),
+      ('نموذج أضافه المستخدم', null),
+    ]) {
+      s.choose('formType', t);
+      expect((s.values['formType'], tax()), (t, x));
+    }
+    // ما يختاره المستخدم بيده يبقى حتى يغيّر النموذج نفسه إلى نموذج معروف نوعه
+    s.choose('taxType', 'رسم التنمية');
+    s.choose('formType', '8 عقاري');
+    expect(tax(), 'رسم التنمية');
+    s.choose('formType', '19 ض');
+    s.choose('taxType', 'ضريبة القيمة المضافة');
+    s.choose('formType', '19 ض');
+    expect(tax(), 'ضريبة القيمة المضافة');
+    s.choose('formType', null);
+    expect((s.values['formType'], tax()), (null, 'ضريبة القيمة المضافة'));
+    s.choose('formType', '19 ض');
+    s.choose('formType', null);
+    expect(tax(), isNull);
+    // طعن محفوظ من 1.6: كما حُفظ، ولا يُضاف له شيء بمجرد فتحه
+    final o = SavedForm.fromMap(_old({'formType': '15 قيمة مضافة', 'taxType': 'رسم التنمية'})).values;
+    expect(FormSession(formAppeal, values: o).clean, {'formType': '15 قيمة مضافة', 'taxType': 'رسم التنمية'});
+    expect(FormSession(formAppeal, values: {'formType': '19 ض'}).clean, {'formType': '19 ض'});
+  });
+
+  test('رقم النموذج بين القوسين مرة واحدة بقوس واحد، أياً كان طوله', () {
+    for (final t in ['', ...kAppealFormTypes, 'نموذج أضافه المستخدم باسم طويل']) {
+      final v = formPrepared(formAppeal, {'formType': t}), els = fshown(formAppeal.pages.first, v);
+      final f = els.whereType<FField>().where((e) => e.key.startsWith('formType')).toList();
+      expect(f.length, 1, reason: t);
+      expect(fv(v, f.single.key), t);
+      expect(els.whereType<FText>().where((e) => e.text == ')').length, 1, reason: t);
+    }
   });
 }

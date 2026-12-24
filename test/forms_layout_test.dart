@@ -26,8 +26,8 @@ final newForms = [...auditNotices, ...registrationNotices, ...collectionNotices,
 /// نص أو خانة على الصفحة: (وصف، يسار، يمين، مركز السطر، حجم الخط) ببكسل الأصل.
 typedef _Box = (String, double, double, double, double);
 
-List<_Box> _boxes(FormDef d, int pi) {
-  final m = FMap(d, pi), els = d.pages[pi], out = <_Box>[];
+List<_Box> _boxes(FormDef d, int pi, [FValues v = const {}]) {
+  final m = FMap(d, pi), els = fshown(d.pages[pi], formPrepared(d, v)), out = <_Box>[];
   double w(String t, double s, bool b) => formTextWidth(t, m.d(s), bold: b) / m.s;
   for (final e in els) {
     switch (e) {
@@ -59,8 +59,8 @@ void main() {
   test('لا تراكب بين عناصر السطر الواحد، ولا نص خارج الصفحة', () {
     final bad = <String>[];
     for (final d in newForms) {
-      for (var pi = 0; pi < d.pages.length; pi++) {
-        final c = d.cropOf(pi), b = _boxes(d, pi);
+      for (var pi = 0; pi < d.pages.length; pi++) for (final v in <FValues>[const {}, if (d.id == 'eta-1-appeal-petition') ...const [{'formType': '15 قيمة مضافة'}, {'formType': 'نموذج أضافه المستخدم باسم طويل'}]]) {
+        final c = d.cropOf(pi), b = _boxes(d, pi, v);
         for (final (i, x) in b.indexed) {
           if (x.$2 < c[0] + 12 || x.$3 > c[2] - 12) bad.add('${d.id} ص${pi + 1}: خارج الصفحة ${x.$1} (${x.$2.round()}..${x.$3.round()})');
           for (final y in b.skip(i + 1)) {

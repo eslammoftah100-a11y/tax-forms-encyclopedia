@@ -182,6 +182,35 @@ void main() {
     expect(store.forms.single.taxpayer, 'شركة');
   });
 
+  testWidgets('صحيفة الطعن: النموذج المطعون عليه من القائمة يعلّم نوع الضريبة، و«إضافة نموذج آخر» تُحفظ في القائمة', (t) async {
+    await start(t, FillScreen(def: def('eta-1-appeal-petition')));
+    await t.tap(find.text('المطعون عليه').first);
+    await settle(t, 3);
+    Future<void> pick(String from, String to) async {
+      await t.tap(find.text(from).last);
+      await settle(t, 3);
+      await t.ensureVisible(find.text(to).last);
+      await t.tap(find.text(to).last);
+      await settle(t, 3);
+    }
+
+    await pick('على النموذج رقم', '19 دمغة');
+    expect(find.text('ضريبة الدمغة'), findsOneWidget);
+    await pick('19 دمغة', '15 قيمة مضافة');
+    expect(find.text('ضريبة القيمة المضافة'), findsOneWidget);
+    await pick('ضريبة القيمة المضافة', 'رسم التنمية');
+    expect(find.text('رسم التنمية'), findsOneWidget);
+    await pick('15 قيمة مضافة', 'إضافة نموذج آخر');
+    await t.enterText(find.byType(TextField).last, '7 ملاهي');
+    await t.tap(find.text('حفظ').last);
+    await settle(t, 6);
+    expect(store.extraFormTypes, ['7 ملاهي']);
+    await t.tap(find.text('حفظ على الجهاز'));
+    await settle(t);
+    expect(store.forms.single.values, {'formType': '7 ملاهي', 'taxType': 'رسم التنمية'});
+    expect(store.forms.single.title, contains('7 ملاهي'));
+  });
+
   testWidgets('الخانة المشروطة: لجنة الطعن أو المحكمة حسب الاختيار', (t) async {
     await start(t, FillScreen(def: def(kDisputeId)));
     await t.tap(find.text('جهة النزاع'));
