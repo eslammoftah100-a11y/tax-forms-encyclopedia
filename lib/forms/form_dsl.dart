@@ -234,10 +234,7 @@ class FRect extends FE {
 
 /// تظليل رمادي لخلايا جدول كما في الأصل (رأس الجدول، سطر الإجمالي). يُرسم تحت الخطوط والنصوص.
 class FShade extends FE {
-  const FShade(this.x, this.y, this.w, this.h, {this.gray = 0xD9, this.rgb});
-  /// لون التظليل كما في الأصل (0xRRGGBB) بدل الرمادي: شرائط 42 و44 الزرقاء، وخاناتها البيضاء.
-  final int? rgb;
-  int get color => rgb ?? gray * 0x010101;
+  const FShade(this.x, this.y, this.w, this.h, {this.gray = 0xD9});
   final double x, y, w, h;
   final int gray; // 0 أسود .. 255 أبيض
 }

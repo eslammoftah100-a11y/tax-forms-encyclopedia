@@ -72,12 +72,12 @@ class _W {
   double get _pageR => pageW - 18.0;
   /// نماذج الموسوعة المضافة (بعد الـ19): قواعد جداولها الكثيفة لا تمس نماذج السايح.
   bool get tableDef => def.dense;
-  var shades = <(double, double, double, double, int)>[]; // تظليل الصفحة: يسار، يمين، أعلى، أسفل، اللون (الأخير يغلب: خانة بيضاء داخل شريط)
+  var shades = <(double, double, double, double, int)>[]; // تظليل الصفحة: يسار، يمين، أعلى، أسفل، الدرجة
 
   /// بادئة تظليل الخلية التي مركزها داخل منطقة مظللة.
   String shadeAt(double x, double y) {
-    for (final s in shades.reversed) {
-      if (x > s.$1 && x < s.$2 && y > s.$3 && y < s.$4) return 'SHD:${s.$5.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+    for (final s in shades) {
+      if (x > s.$1 && x < s.$2 && y > s.$3 && y < s.$4) return 'SHD:${(s.$5.toRadixString(16).padLeft(2, '0') * 3).toUpperCase()}';
     }
     return '';
   }
@@ -388,7 +388,7 @@ class _W {
       return null;
     }
 
-    shades = [for (final e in els) if (e is FShade) (m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e.color)];
+    shades = [for (final e in els) if (e is FShade) (m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e.gray)];
     final top = <_N>[];
     for (final bx in boxes) {
       _N? parent;
@@ -979,8 +979,7 @@ class _W {
         final inner = kid == null ? null : inset(kid, cellOf(kid, width: cw - (kid.k == _K.field ? 6 : 4), before: math.max(0, kid.t - n.t - 1.4))!);
         return (
           before > 0.3 ? '${spacerIn(before)}${inner?.$1 ?? _tail}' : (inner?.$1 ?? _tail),
-          // مربع بلا إطار داخل شريط ملون (42 و44): لونه وحده بلا حدود
-          (n.el as FRect).width <= 0 && shadeAt(n.cx, n.cy).isNotEmpty ? shadeAt(n.cx, n.cy) : boxBorders(n),
+          boxBorders(n),
           'top',
           before + nh,
         );

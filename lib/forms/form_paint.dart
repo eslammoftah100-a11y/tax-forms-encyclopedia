@@ -510,7 +510,7 @@ class _Painter {
       if (e is FRect) _rect(e);
     }
     for (final e in els.whereType<FShade>()) {
-      c.drawRect(Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), m.span(e.y, e.h) * k), Paint()..color = Color(0xFF000000 | e.color));
+      c.drawRect(Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), m.span(e.y, e.h) * k), Paint()..color = Color.fromARGB(255, e.gray, e.gray, e.gray));
       for (final r in els.whereType<FRect>()) {
         // الإطار نفسه يُعاد فوق التظليل
         if (r.width > 0 && r.radius == 0 && r.style == FLine.solid && r.x <= e.x + 2 && r.y <= e.y + 2 && r.x + r.w >= e.x + e.w - 2 && r.y + r.h >= e.y + e.h - 2) {
