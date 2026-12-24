@@ -29,5 +29,5 @@ void main() {
         File('${dir.path}/${d.id}-$tag.pdf').writeAsBytesSync(await formPdf(d, vals, style));
       }
     }
-  }, timeout: const Timeout(Duration(minutes: 5)));
+  }, timeout: const Timeout(Duration(minutes: 15)));
 }

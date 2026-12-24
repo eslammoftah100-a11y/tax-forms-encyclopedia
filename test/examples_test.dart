@@ -52,7 +52,7 @@ void main() {
         expect(s.problem(i), isNull, reason: '$id ${i.key}');
         if (s.limits[i.key] case final m?) expect(t.length, lessThanOrEqualTo(m), reason: '$id ${i.key}');
         if (i.kind == FKind.multi) {
-          expect(i.options, containsAll(v[i.key] as List), reason: '$id ${i.key}');
+          expect(i.options, containsAll(v[i.key] is List ? v[i.key] as List : [t]), reason: '$id ${i.key}');
         } else if (i.options.isNotEmpty) expect(i.options, contains(t), reason: '$id ${i.key}');
         if (i.kind == FKind.date) {
           final p = [for (final x in t.split('/')) int.parse(x)], at = DateTime(p[2], p[1], p[0]);
