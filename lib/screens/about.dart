@@ -28,7 +28,7 @@ class SupportBox extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text('الدعم الفني والتواصل', style: tx(13, c: kMut)),
+      Text('الدعم الفني والتواصل', textAlign: TextAlign.center, style: tx(13, c: kMut)),
       const SizedBox(height: 8),
       Row(
         children: [
@@ -111,12 +111,13 @@ class AboutScreen extends StatelessWidget {
                       children: [
                         Text(
                           'إهداء',
+                          textAlign: TextAlign.center,
                           style: tx(17, w: w7, c: kBlue),
                         ),
                         const SizedBox(height: 6),
-                        Text(kDedication, style: tx(14.2, h: 1.85)),
+                        Justified(kDedication, tx(14.2, h: 1.85)),
                         const SizedBox(height: 10),
-                        Text(kPrayer, style: tx(14.2, h: 1.85, w: w5)),
+                        Justified(kPrayer, tx(14.2, h: 1.85, w: w5)),
                         const SizedBox(height: 20),
                         const SupportBox(),
                         const SizedBox(height: 14),

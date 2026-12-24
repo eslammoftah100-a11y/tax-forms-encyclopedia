@@ -100,9 +100,9 @@ class MoreTab extends StatelessWidget {
                 RowTile(icon: Icons.system_update_rounded, title: 'عن التطبيق والتحديثات', value: 'الإصدار $appVersion', onTap: () => push(context, const UpdatesScreen())),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: Text(
+                  child: Justified(
                     'كل ما تكتبه وتحفظه يبقى على جهازك فقط. الإنترنت للبحث عن تحديث وتنزيله، والتطبيق يعمل كاملاً بدونه. حذف التطبيق يحذف المحفوظات معه، فاحتفظ بنسخة احتياطية.',
-                    style: tx(12.5, c: kMut, h: 1.7),
+                    tx(12.5, c: kMut, h: 1.7),
                   ),
                 ),
                 Padding(

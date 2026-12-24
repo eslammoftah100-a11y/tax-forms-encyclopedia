@@ -892,3 +892,90 @@ class SearchBox extends StatelessWidget {
     ),
   );
 }
+
+/// فقرة مضبوطة الطرفين: كل السطور تبدأ وتنتهي على خط واحد، والسطر الأخير القصير في المنتصف.
+/// تُختار نهايات السطور بحيث تتوزع المسافات بالتساوي،
+/// والسطر الذي يحتاج مسافات واسعة جداً (خط كبير على شاشة ضيقة) يبقى في المنتصف.
+class Justified extends StatelessWidget {
+  const Justified(this.text, this.style, {super.key});
+  final String text;
+  final TextStyle style;
+
+  /// أقصى زيادة مقبولة في المسافة بين كلمتين، بالنسبة لحجم الخط.
+  static const maxGap = 0.75;
+
+  /// السطور، ومع كل سطر الزيادة في المسافة بين كلماته (0 = يبقى في المنتصف بمسافاته العادية).
+  static List<(String, double)> lines(String text, double width, double Function(String) measure, double fontSize) {
+    final words = text.split(' ');
+    final space = measure('د د') - 2 * measure('د');
+    final w = [for (final x in words) measure(x)];
+    final n = words.length;
+    final best = List<double>.filled(n + 1, double.infinity)..[n] = 0;
+    final next = List<int>.filled(n + 1, n);
+    for (var i = n - 1; i >= 0; i--) {
+      var natural = -space;
+      for (var j = i; j < n; j++) {
+        natural += w[j] + space;
+        if (natural > width && j > i) break;
+        final gaps = j - i;
+        final double cost;
+        if (j == n - 1) {
+          cost = gaps == 0 && n > 1 ? 1 : 0; // كلمة وحيدة في السطر الأخير: تُتجنب إن أمكن
+        } else {
+          final g = gaps == 0 ? 10.0 : (width - natural) / gaps / fontSize;
+          cost = g * g + (g > maxGap ? 10 : 0);
+        }
+        if (cost + best[j + 1] < best[i]) {
+          best[i] = cost + best[j + 1];
+          next[i] = j + 1;
+        }
+      }
+    }
+    final out = <(String, double)>[];
+    for (var i = 0; i < n; i = next[i]) {
+      final e = next[i], line = words.sublist(i, e).join(' ');
+      final extra = e == n || e - i < 2 ? 0.0 : (width - measure(line)) / (e - i - 1);
+      out.add((line, extra > maxGap * fontSize || extra < 0 ? 0 : extra));
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final scaler = MediaQuery.textScalerOf(context), outer = DefaultTextStyle.of(context).style;
+      // تصغير طفيف (حتى 8%) إن كان يجعل كل السطور تملأ العرض بمسافات مقبولة
+      late List<(String, double)> all;
+      late TextStyle fit;
+      int? least;
+      for (final f in const [1.0, 0.98, 0.96, 0.94, 0.92]) {
+        final st = style.copyWith(fontSize: style.fontSize! * f), base = outer.merge(st);
+        double measure(String s) {
+          final p = TextPainter(text: TextSpan(text: s, style: base), textDirection: TextDirection.rtl, textScaler: scaler, maxLines: 1)..layout();
+          final r = p.width;
+          p.dispose();
+          return r;
+        }
+
+        // نصف نقطة احتياطاً من التقريب حتى لا يلتف سطر ممتلئ
+        final now = lines(text, box.maxWidth - 0.5, measure, scaler.scale(st.fontSize!));
+        final loose = now.take(now.length - 1).where((l) => l.$2 == 0).length;
+        if (least == null || loose < least) (all, fit, least) = (now, st, loose);
+        if (loose == 0) break;
+      }
+      return Text.rich(
+        TextSpan(
+          children: [
+            for (final (i, (line, extra)) in all.indexed) ...[
+              TextSpan(text: line, style: extra > 0 ? TextStyle(wordSpacing: extra) : null),
+              if (i < all.length - 1) const TextSpan(text: '\n'),
+            ],
+          ],
+        ),
+        style: fit,
+        textAlign: TextAlign.center,
+        semanticsLabel: text,
+      );
+    },
+  );
+}
