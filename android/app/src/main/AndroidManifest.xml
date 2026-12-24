@@ -13,7 +13,7 @@
     <!-- التطبيق يُثبَّت على جهاز بلا ميكروفون أيضاً -->
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
-        android:label="موسوعة النماذج الضريبية"
+        android:label="${appLabel}"
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/no_backup"

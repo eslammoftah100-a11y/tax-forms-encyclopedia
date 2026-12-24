@@ -225,7 +225,10 @@ double Function(double)? wordsWarp(FormDef def, int page, {String font = 'IBMPle
         out.last = next;
       }
     }
-    if (out.length <= 2 && out.every((x) => w(x, s) <= width * 0.97)) return (size: s, pitch: pitch, lines: out);
+    if (out.length <= 2 && out.every((x) => w(x, s) <= width * 0.97)) {
+      // سطران لا يكبّران الكلام فعلاً يزحمان الصف بلا فائدة: يبقى سطراً واحداً
+      return s < one * 1.15 ? (size: one, pitch: 0, lines: [t]) : (size: s, pitch: pitch, lines: out);
+    }
     s *= 0.97;
   }
   return (size: one, pitch: 0, lines: [t]);
@@ -837,6 +840,58 @@ String toLatinDigits(String v) {
 
 // ---------------- المنطقة المتدفقة (صحيفة الطعن) ----------------
 
+/// ضغط المنطقة المتدفقة (1.3): صحيفة الطعن صفحة واحدة كالأصل، فإن زاد المكتوب قليلاً ضاقت
+/// الفواصل ثم السطور ثم الخط بالتدريج حتى يتسع. [t] من 0 (المقاس الأصلي) إلى 1 (أقصى ضغط مقروء).
+class FlowTight {
+  const FlowTight(this.t);
+  final double t;
+  double get gap => 1 - 0.6 * t;
+  double get line => 1.45 - 0.22 * t;
+  double get row => 1.5 - 0.24 * t;
+  double get font => 1 - 0.1 * t;
+}
+
+/// أقل ضغط تبقى معه المنطقة في صفحتها؛ وما لا يتسع بأقصى ضغط يعود لمقاسه الأصلي ويتابع في صفحة تالية.
+FlowTight flowTight(FormDef def, int page, FFlow f, FValues values, {String font = 'IBMPlexSansArabic'}) => _flowTight(_Painter(def, values, FormStyle(font: font), 1, page), f, values);
+
+FlowTight _flowTight(_Painter P, FFlow f, FValues values) {
+  final width = P.X(f.x1) - P.X(f.x2), room = P.Y(P.m.crop[3]) - P.D(40) - P.Y(f.y);
+  for (var i = 0; i <= 20; i++) {
+    final k = FlowTight(i / 20);
+    if (_flowHeight(P, f.blocks, values, width, k) <= room) return k;
+  }
+  return const FlowTight(0);
+}
+
+double _flowHeight(_Painter P, Iterable<FBlock> blocks, FValues values, double width, FlowTight k) {
+  var h = 0.0;
+  for (final b in blocks) {
+    final t = flowBlockText(b, values);
+    if (t == null) continue;
+    h += P.D(b.before) * k.gap;
+    if (b.rule) {
+      h += P.D(6);
+    } else if (b.pairs.isNotEmpty) {
+      h += P.D(b.size) * k.font * k.row;
+    } else {
+      h += P.para(t, b.size * k.font, bold: b.bold, width: width - P.D(b.indent) - (b.bullet ? P.D(22) : 0), height: k.line).height;
+    }
+  }
+  return h;
+}
+
+/// كتلة التوقيع كاملة (الختام ثم سطور الاسم والصفة والتوقيع): لا تنقسم بين صفحتين.
+/// ترجع فقراتها إن كانت [b] أولها، وإلا فارغة.
+List<FBlock> flowSignBlocks(FFlow f, FBlock b) {
+  final i = f.blocks.indexOf(b), n = f.blocks.length;
+  if (i < 1 || b.pairs.isNotEmpty || b.rule || b.underline || b.key.isNotEmpty || b.align != FAlign.center) return const [];
+  var j = i + 1;
+  while (j < n && f.blocks[j].pairs.isNotEmpty) {
+    j++;
+  }
+  return j == i + 1 ? const [] : f.blocks.sublist(i, j);
+}
+
 /// يرسم الفقرات المتدفقة ويعيد عدد الصفحات المستخدمة (الأولى + المتابعة).
 /// [newPage] يُستدعى لبدء صفحة جديدة ويعيد Canvas جديداً.
 void _paintFlow(
@@ -850,10 +905,17 @@ void _paintFlow(
   final bottom = P.Y(P.m.crop[3]) - P.D(40);
   final topNext = P.Y(P.m.crop[1]) + P.D(70);
   var y = P.Y(f.y);
+  final k = _flowTight(P, f, values);
   for (final b in f.blocks) {
     final lines = flowBlockText(b, values);
     if (lines == null) continue;
-    y += P.D(b.before);
+    final size = b.size * k.font;
+    y += P.D(b.before) * k.gap;
+    final sign = flowSignBlocks(f, b);
+    if (sign.isNotEmpty && y > topNext + P.D(1) && y - P.D(b.before) * k.gap + _flowHeight(P, sign, values, width, k) > bottom) {
+      P.c = newPage();
+      y = topNext;
+    }
     if (b.rule) {
       if (y + P.D(8) > bottom) {
         P.c = newPage();
@@ -865,14 +927,14 @@ void _paintFlow(
     }
     if (b.pairs.isNotEmpty) {
       // سطر عناوين وقيم
-      final h = P.D(b.size) * 1.5;
+      final h = P.D(size) * k.row;
       if (y + h > bottom) {
         P.c = newPage();
         y = topNext;
       }
       for (final pr in b.pairs) {
         final x = right - width * pr.at;
-        final (lw, _) = P.drawText(pr.label, x, y, b.size, bold: b.bold);
+        final (lw, _) = P.drawText(pr.label, x, y, size, bold: b.bold);
         final v = formValueText(values, pr.key, words: pr.words);
         if (v.isNotEmpty) {
           // حتى بداية الزوج التالي
@@ -886,7 +948,7 @@ void _paintFlow(
             x - lw - P.D(6),
             y,
             avail,
-            b.size,
+            size,
             align: FAlign.right,
             bold: b.bold,
           );
@@ -899,15 +961,15 @@ void _paintFlow(
     // نص القسم يبدأ هو صفحة جديدة.
     if (b.underline && b.text.isNotEmpty) {
       final i = f.blocks.indexOf(b);
-      final head = P.para(lines, b.size, bold: b.bold, width: width, height: 1.45);
+      final head = P.para(lines, size, bold: b.bold, width: width, height: k.line);
       var need = head.height;
       for (final nb in f.blocks.skip(i + 1)) {
         final nl = flowBlockText(nb, values);
         if (nl == null) continue;
         if (nb.pairs.isNotEmpty || nb.rule) break;
-        final np = P.para(nl, nb.size, bold: nb.bold, width: width - P.D(nb.indent), height: 1.45);
+        final np = P.para(nl, nb.size * k.font, bold: nb.bold, width: width - P.D(nb.indent), height: k.line);
         final m = np.computeLineMetrics();
-        need += P.D(nb.before) + m.take(2).fold<double>(0, (a, x) => a + x.height);
+        need += P.D(nb.before) * k.gap + m.take(2).fold<double>(0, (a, x) => a + x.height);
         break;
       }
       if (y + need > bottom && y > topNext + P.D(1)) {
@@ -917,13 +979,13 @@ void _paintFlow(
     }
     final p = P.para(
       lines,
-      b.size,
+      size,
       bold: b.bold,
       width: width - P.D(b.indent) - (b.bullet ? P.D(22) : 0),
       align: b.align == FAlign.center
           ? TextAlign.center
           : (b.justify ? TextAlign.justify : TextAlign.right),
-      height: 1.45,
+      height: k.line,
       color: b.key.isNotEmpty && b.text.isEmpty ? P.style.valueInk : null,
     );
     // قد تطول الفقرة عن الصفحة: نرسمها سطراً سطراً
@@ -931,11 +993,12 @@ void _paintFlow(
     final xRight = right - P.D(b.indent);
     var drawnTop = 0.0;
     if (metrics.isEmpty) continue;
+    double topOf(int i) => metrics[i].baseline - metrics[i].ascent;
     for (var i = 0; i < metrics.length; i++) {
-      final lm = metrics[i];
-      final lineTop = lm.baseline - lm.ascent;
-      final lineH = lm.height;
-      if (y + (lineTop - drawnTop) + lineH > bottom) {
+      // السطر الأخير لا ينتقل وحده لصفحة جديدة: ينتقل معه الذي قبله
+      final last = i == metrics.length - 2 ? i + 1 : i;
+      final lineTop = topOf(i);
+      if (y + (topOf(last) - drawnTop) + metrics[last].height > bottom) {
         // ارسم ما قبله وابدأ صفحة جديدة
         _drawSlice(P, p, xRight, y, drawnTop, lineTop, b);
         P.c = newPage();
@@ -946,8 +1009,8 @@ void _paintFlow(
     _drawSlice(P, p, xRight, y, drawnTop, p.height, b);
     if (b.bullet && metrics.isNotEmpty) {
       P.c.drawCircle(
-        Offset(xRight - P.D(6), y + metrics.first.baseline - P.D(b.size) * 0.3),
-        P.D(b.size) * 0.14,
+        Offset(xRight - P.D(6), y + metrics.first.baseline - P.D(size) * 0.3),
+        P.D(size) * 0.14,
         Paint()..color = P.style.ink,
       );
     }
@@ -967,7 +1030,10 @@ void _drawSlice(
   final w = p.width;
   final left = xRight - w - (b.bullet ? P.D(22) : 0);
   P.c.save();
-  P.c.clipRect(Rect.fromLTWH(left - 4, y, w + 8 + (b.bullet ? P.D(22) : 0), to - from));
+  // القص بين الصفحتين وحده؛ أول الفقرة وآخرها بلا قص حتى لا تضيع نقطة أو تنوين مع السطور الضيقة
+  // وبداية التكملة بعد ذيول حروف السطر السابق
+  final up = from <= 0 ? P.D(b.size) : -P.D(b.size) * 0.14, down = to >= p.height ? P.D(b.size) : 0.0;
+  P.c.clipRect(Rect.fromLTRB(left - 4, y - up, left + w + 4 + (b.bullet ? P.D(22) : 0), y + to - from + down));
   P.c.drawParagraph(p, Offset(left, y - from));
   P.c.restore();
   if (b.underline) {
@@ -1212,6 +1278,11 @@ FInputRule inputRule(FInput i) {
   return const FInputRule();
 }
 
+const _mail = 'example.company.name@example.com';
+
+/// أصغر خط مقروء لكلام مكتوب في صف ضيق (بالنقاط).
+const kReadable = 5.5;
+
 /// طول أكبر مبلغ يُكتب بالحروف: 999999999.99
 const kAmountMax = 12;
 
@@ -1234,6 +1305,8 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
     final rule = input == null ? const FInputRule() : inputRule(input);
     final n = ((availPt * 0.96 / avg(sizePt, bold, rule.digits)).floor()) * lines;
     var lim = math.max(3, n);
+    // 1.3: البريد حروف لاتينية أعرض، والعنوان الكامل أهم من حجم خطه: ما يسعه المكان بعد تصغير مقروء
+    if (key == 'email') lim = math.min(50, (availPt * 0.96 / (formTextWidth(_mail, sizePt, bold: bold, font: font) / _mail.length * 0.62)).floor());
     // رقم التسجيل والرقم القومي بطولهما الكامل دائماً؛ التليفون بحد 11 أو مساحته أيهما أقل
     if (rule.fixedMax != null) lim = rule.fixedMax! == 9 || rule.fixedMax! == 14 ? rule.fixedMax! : math.min(lim, rule.fixedMax!);
     out[key] = out.containsKey(key) ? math.min(out[key]!, lim) : lim;
@@ -1253,7 +1326,9 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
           if (e.fit) {
             // سطران صغيران داخل الصف ([formFitLine])
             final pitch = math.min(P.D(e.lineGap) * 0.46, P.D(vs) * 0.95);
-            put(e.key, (xr - xl) * 0.92, math.min(P.D(vs) * 0.86, pitch / 1.12) * 0.92, vb, lines: 2);
+            final two = math.min(P.D(vs) * 0.86, pitch / 1.12) * 0.92;
+            // 1.3: صف لا يسع سطرين مقروءين (أسماء الشركاء في التحصيل الجبري): الحد سطر واحد مقروء
+            two < 5.4 ? put(e.key, (xr - xl) * 0.92, math.min(P.D(vs), kReadable), vb) : put(e.key, (xr - xl) * 0.92, two, vb, lines: 2);
           } else {
             put(e.key, xr - xl, P.D(vs), vb, lines: e.lines);
           }

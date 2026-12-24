@@ -8,6 +8,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../data/releases.dart';
+import '../logic/trial.dart' show kTrial;
 
 /// عنوان ملف التحديث (latest.json) في مستودع التنزيل العام. هذا هو المكان الوحيد الذي يُكتب فيه العنوان.
 /// قبل نشر أي نسخة لا يوجد الملف (404)، ومعناه أن التطبيق على أحدث إصدار.
@@ -34,6 +35,7 @@ class UpdateService {
 
   /// يرجع معلومات النسخة الأحدث لو موجودة، أو null لو التطبيق محدّث. يرمي خطأ لو تعذّر الاتصال.
   static Future<UpdateInfo?> check() async {
+    if (kTrial && url == kUpdateUrl) return null; // نسخة التجربة منفصلة: لا تُعرض عليها النسخة المنشورة
     final r = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 12));
     if (r.statusCode == 404) return null; // لا نسخة منشورة بعد
     if (r.statusCode != 200) throw Exception('http ${r.statusCode}');

@@ -433,7 +433,7 @@ const kRightsAr = 'كافة الحقوق محفوظة', kRightsEn = '© 2027 Esl
 String appVersion = '';
 Future<void> loadVersion() async {
   final m = RegExp(r'^version:\s*(\d+\.\d+)(?:\.(\d+))?', multiLine: true).firstMatch(await rootBundle.loadString('pubspec.yaml'));
-  if (m != null) appVersion = m[2] == null || m[2] == '0' ? m[1]! : '${m[1]}.${m[2]}';
+  if (m != null) appVersion = '${m[2] == null || m[2] == '0' ? m[1]! : '${m[1]}.${m[2]}'}${const bool.fromEnvironment('TRIAL') ? ' تجريبي' : ''}';
 }
 
 /// نص في سطر واحد دائماً: يصغر ليتسع، ولا يلتف ولا يُقطع.

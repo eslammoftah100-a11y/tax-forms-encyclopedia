@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/update_service.dart';
 import '../ui/logo.dart';
+import '../logic/trial.dart' show kTrial;
 import '../ui/look.dart';
 import '../ui/update_sheet.dart';
 import '../ui/widgets.dart';
@@ -16,7 +17,7 @@ class UpdatesScreen extends StatefulWidget {
 }
 
 class _UpdatesScreenState extends State<UpdatesScreen> {
-  String _status = 'اضغط للبحث عن تحديث';
+  String _status = kTrial ? 'نسخة تجربة منفصلة، لا تُحدَّث من هنا' : 'اضغط للبحث عن تحديث';
   bool _ok = true, _busy = false;
   UpdateInfo? _new;
   DateTime? _at;
@@ -40,6 +41,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
   String get _time => '${_at!.hour % 12 == 0 ? 12 : _at!.hour % 12}:${'${_at!.minute}'.padLeft(2, '0')} ${_at!.hour < 12 ? 'ص' : 'م'}';
 
   Widget _action() {
+    if (kTrial) return const SizedBox.shrink();
     final c = UpdateController.I;
     if (c.ready) return MainBtn('التحديث ${c.info?.version ?? ''} جاهز للتثبيت', icon: Icons.install_mobile_rounded, color: kGreenFill, onTap: () => installUpdate(context));
     if (c.downloading) return MainBtn('متابعة التحديث ${c.info?.version ?? ''}', icon: Icons.downloading_rounded, outline: true, onTap: () => showUpdateSheet(context, c.info!));
@@ -104,7 +106,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                       const SizedBox(height: 14),
                       ListenableBuilder(listenable: UpdateController.I, builder: (_, _) => _action()),
                       const SizedBox(height: 10),
-                      Text('يبحث التطبيق عن التحديث وحده كلما فتحته، ولا يُرسل أي شيء عنك أو عن نماذجك.', style: tx(12, c: kMut, h: 1.7)),
+                      if (!kTrial) Text('يبحث التطبيق عن التحديث وحده كلما فتحته، ولا يُرسل أي شيء عنك أو عن نماذجك.', style: tx(12, c: kMut, h: 1.7)),
                     ],
                   ),
                 ),

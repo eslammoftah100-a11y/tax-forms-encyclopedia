@@ -26,6 +26,10 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // نسخة التجربة تُثبَّت بجانب المنشورة باسم ومعرّف مستقلين، فلا تمس محفوظاتها
+        val trial = System.getenv("TRIAL") == "true"
+        if (trial) applicationIdSuffix = ".trial"
+        manifestPlaceholders["appLabel"] = if (trial) "تجربة الموسوعة الضريبية" else "موسوعة النماذج الضريبية"
         // الموبايلات فقط: بلا هذا تدخل مكتبة x86_64 ناقصة
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }

@@ -961,7 +961,7 @@ class _W {
         if (!simpleBox(n)) return null;
         // مربع خانة: محتواه في نفس الخلية بحدود الإطار (يبدأ من أعلى الصف بإزاحته)
         final kid = n.kids.isEmpty ? null : n.kids.first;
-        final inner = kid == null ? null : cellOf(kid, width: cw - 4, before: math.max(0, kid.t - n.t - 1.4));
+        final inner = kid == null ? null : inset(kid, cellOf(kid, width: cw - (kid.k == _K.field ? 6 : 4), before: math.max(0, kid.t - n.t - 1.4))!);
         return (
           before > 0.3 ? '${spacerIn(before)}${inner?.$1 ?? _tail}' : (inner?.$1 ?? _tail),
           boxBorders(n),
@@ -970,6 +970,11 @@ class _W {
         );
     }
   }
+
+  /// 1.3: المكتوب في خلية بإطار لا يلتصق بخطها: هامش صغير من الجانبين.
+  (String, String, String, double) inset(_N n, (String, String, String, double) c) => n.k != _K.field
+      ? c
+      : (c.$1.replaceAll('<w:jc ', '<w:ind w:left="${_tw(2.5)}" w:right="${_tw(2.5)}"/><w:jc '), c.$2, c.$3, c.$4);
 
   /// فراغ رأسي داخل خلية قبل محتواها.
   String spacerIn(double h) =>
@@ -1007,7 +1012,7 @@ class _W {
         .where((ln) => (ln.$1 - ln.$3).abs() <= 1 && (ln.$2 - ln.$4).abs() >= math.min(8, bh * 0.3))
         .toList();
     if (hs.isEmpty && vs.isEmpty) {
-      final round = tableDef && e.radius > 0 && e.width > 0;
+      final round = e.radius > 0 && e.width > 0 && (tableDef || e.radius * 2 >= e.w); // دائرة الختم في كل النماذج
       final (inner0, ih) = flowOf(bx.kids, bl + 3, br - 3, bx.t + 2.5);
       final rd = math.min(m.d(e.radius), math.min(br - bl, bh) / 2);
       final inner = round ? '${shapePar(br - bl, math.max(bh, ih + 3), rd, rd, m.d(e.width))}$inner0' : inner0;
@@ -1115,7 +1120,7 @@ class _W {
           _ => false,
         };
         if (single && !(tableDef && atRight(inCell.first))) {
-          final c = cellOf(inCell.first, width: x0 - x1 - 2)!;
+          final c = inset(inCell.first, cellOf(inCell.first, width: x0 - x1 - (inCell.first.k == _K.field ? 6 : 2))!);
           cells.add((x0 - x1, c.$1, bdx, 'center'));
           if (!merged) rh = math.max(rh, c.$4 - (inCell.first.t - y0) + 2);
         } else {
@@ -1135,18 +1140,24 @@ class _W {
 
   // ---------------- المنطقة المتدفقة (صحيفة الطعن) ----------------
 
-  String flow(FFlow f, double l, double r) {
+  String flow(FFlow f, double l, double r, int page) {
     final out = StringBuffer();
     final fr = m.x(f.x1), fl = m.x(f.x2);
     final width = fr - fl;
     var head = false; // السابق عنوان قسم: الفاصل بعده يتبعه أيضاً فلا يبقى العنوان وحده آخر الصفحة
+    // نفس ضغط PDF ليبقى الملفان بنفس عدد الصفحات؛ والسطر المضغوط ارتفاعه ثابت لأن الخط أعلى منه
+    final k = flowTight(def, page, f, values, font: mfont), tight = k.t > 0;
+    var keep = <FBlock>[]; // كتلة التوقيع: تنتقل كاملة ولا تنقسم بين صفحتين
     for (final b in f.blocks) {
       final t = flowBlockText(b, values);
       if (t == null) continue;
-      final sz = m.d(b.size);
+      final sz = m.d(b.size) * k.font;
+      final sign = flowSignBlocks(f, b);
+      if (sign.isNotEmpty) keep = sign;
+      final hold = keep.contains(b) && b != keep.last;
       final ind = '<w:ind w:left="${_tw(math.max(0, fl - l))}" w:right="${_tw(math.max(0, r - fr) + m.d(b.indent))}"/>';
-      out.write(spacer(m.d(b.before), keepNext: head));
-      head = b.underline;
+      out.write(spacer(m.d(b.before) * k.gap, keepNext: head));
+      head = b.underline || hold;
       if (b.rule) {
         out.write(par(
           '',
@@ -1182,14 +1193,14 @@ class _W {
           final vsz = v.isEmpty ? sz : fit(v, sz, avail, bold: b.bold);
           cells.add((
             cw,
-            par('${run(pr.label, sz, bold: b.bold)}${v.isEmpty ? '' : '${run('  ', sz)}${run(v, vsz, bold: b.bold)}'}', jc: _jcR, line: sz * 1.3, sizePt: sz),
+            par('${run(pr.label, sz, bold: b.bold)}${v.isEmpty ? '' : '${run('  ', sz)}${run(v, vsz, bold: b.bold)}'}', jc: _jcR, line: sz * 1.3 * k.row / 1.5, sizePt: sz, exact: tight, keepNext: hold),
             '',
             'bottom',
           ));
           cur = next;
         }
         if (cur - l > 0.3) cells.add((cur - l, '', '', 'bottom'));
-        out.write(table([cells], [sz * 1.4]));
+        out.write(table([cells], [sz * 1.4 * k.row / 1.5]));
         continue;
       }
       final jc = b.align == FAlign.center ? 'center' : 'both';
@@ -1197,10 +1208,11 @@ class _W {
         out.write(par(
           '${b.bullet ? run('•  ', sz) : ''}${run(p, sz, bold: b.bold, underline: b.underline)}',
           jc: jc,
-          line: sz * 1.45,
+          line: sz * k.line,
+          exact: tight,
           sizePt: sz,
           pPrExtra: ind,
-          keepNext: b.underline, // 1.26: عنوان القسم لا يبقى وحده آخر الصفحة
+          keepNext: b.underline || hold, // 1.26: عنوان القسم لا يبقى وحده آخر الصفحة
         ));
       }
     }
@@ -1221,7 +1233,7 @@ class _W {
       if (els.any((e) => e is FOrnament)) body.write(backdrop());
       body.write(flowOf(top, _pageL, _pageR, _pageT, pageBreak: i > 0).$1);
       for (final f in flows) {
-        body.write(flow(f, _pageL, _pageR));
+        body.write(flow(f, _pageL, _pageR, i));
       }
     }
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'

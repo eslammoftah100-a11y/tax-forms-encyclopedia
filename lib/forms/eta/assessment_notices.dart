@@ -140,7 +140,7 @@ List<FE> _payer(List<double> c, double boxT, double boxB, {bool period = false})
   nl(634, c[1] + 0.5, 'المهنة أو النشاط :', 'activity', 330, 14.6, b: true, name: 'المهنة أو النشاط', group: gTaxpayerN),
   nl(958, c[2], 'تليفون رقم :', 'phone', 641, 14.6, b: true, name: 'التليفون', group: gTaxpayerN),
   nl(631, c[2], 'فاكــس رقــم :', 'fax', 331, 14.6, b: true, name: 'الفاكس', group: gTaxpayerN),
-  nl(958, c[3], 'عنوان البريد الإلكتروني :', 'email', 641, 14.6, b: true, name: 'البريد الإلكتروني', group: gTaxpayerN),
+  nl(958, c[3], 'عنوان البريد الإلكتروني :', 'email', period ? 641 : 331, 14.6, b: true, name: 'البريد الإلكتروني', group: gTaxpayerN),
   if (period) ...[
     nt(637, c[3] + 0.5, 'عن المدة : من', 14.6, b: true),
     nd(556, c[3] + 0.5, 462, 'periodFrom', 'المدة من', 14.6, empty: '.' * 23, group: _gBase),

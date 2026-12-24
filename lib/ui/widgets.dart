@@ -963,18 +963,16 @@ class Justified extends StatelessWidget {
         if (least == null || loose < least) (all, fit, least) = (now, st, loose);
         if (loose == 0) break;
       }
-      return Text.rich(
-        TextSpan(
+      // كل سطر نص مستقل: محرك الرسم يحسب توسيط السطر الأخير خطأً حين تختلف المسافات داخل نص واحد
+      return Semantics(
+        label: text,
+        excludeSemantics: true,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            for (final (i, (line, extra)) in all.indexed) ...[
-              TextSpan(text: line, style: extra > 0 ? TextStyle(wordSpacing: extra) : null),
-              if (i < all.length - 1) const TextSpan(text: '\n'),
-            ],
+            for (final (line, extra) in all) Text(line, style: extra > 0 ? fit.copyWith(wordSpacing: extra) : fit, maxLines: 1, softWrap: false),
           ],
         ),
-        style: fit,
-        textAlign: TextAlign.center,
-        semanticsLabel: text,
       );
     },
   );

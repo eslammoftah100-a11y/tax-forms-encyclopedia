@@ -6,6 +6,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import 'data/store.dart';
+import 'logic/trial.dart';
+import 'screens/form_page.dart' show defOf;
 import 'screens/start.dart';
 import 'screens/splash.dart';
 import 'services/output.dart';
@@ -17,6 +19,14 @@ Future<void> main() async {
   await loadVersion();
   await store.load(); // قبل أول إطار: شاشة الفتح تظهر بالشكل الذي اختاره المستخدم
   runApp(EncyclopediaApp(store: store));
+}
+
+/// نسخة التجربة وحدها: أول فتح يجد النماذج كلها مملوءة في «المحفوظات».
+Future<void> _ready(AppStore store) async {
+  await warmUpForms();
+  if (!kTrial || store.settings[kTrialSeeded] == true) return;
+  await store.saveForms(trialForms((d) => defOf(store, d), DateTime.now()));
+  await store.setSetting(kTrialSeeded, true);
 }
 
 class EncyclopediaApp extends StatefulWidget {
@@ -95,7 +105,7 @@ class _EncyclopediaAppState extends State<EncyclopediaApp> with WidgetsBindingOb
                 child: child!,
               );
             },
-            home: widget.home ?? Splash(ready: warmUpForms(), next: (_) => const Start()),
+            home: widget.home ?? Splash(ready: _ready(widget.store), next: (_) => const Start()),
           ),
         );
       },
