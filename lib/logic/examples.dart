@@ -8,6 +8,7 @@ import '../data/models.dart';
 import '../data/store.dart';
 import '../forms/forms.dart';
 import 'session.dart';
+import 'withholding_examples.dart';
 
 /// الدفعات المقدمة، الإصدار 1.5.
 final _b1 = DateTime(2026, 12, 24, 12);
@@ -252,6 +253,7 @@ final kExamples = <String, (DateTime, FValues)>{
       'docDate': '1/8/2027',
     },
   ),
+  ...withholdingExamples,
 };
 
 /// ما نزل من الأمثلة على هذا الجهاز؛ فالمحذوف منها لا يعود عند الفتح ولا مع التحديث.

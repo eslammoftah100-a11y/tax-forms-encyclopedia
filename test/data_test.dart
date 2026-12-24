@@ -137,7 +137,8 @@ void main() {
       ];
       expect(keys.toSet().length, keys.length, reason: c.no);
       expect(keys.toSet(), {for (final i in c.def!.inputs) i.key}, reason: c.no);
-      expect(s.first.$1, 'بيانات الممول', reason: c.no);
+      // نماذج الخصم والتحصيل تقدمها جهة العمل، والممولون صفوف في الجدول: بياناتها هي الأولى
+      expect(s.first.$1, c.group == FormGroup.withholding ? 'بيانات جهة العمل' : 'بيانات الممول', reason: c.no);
       final signer = s.indexWhere((e) => kSignerGroups.contains(e.$1));
       if (signer >= 0) expect(s.skip(signer).every((e) => kSignerGroups.contains(e.$1)), isTrue, reason: c.no);
       final body = s.indexWhere((e) => e.$1 == kBodySection);

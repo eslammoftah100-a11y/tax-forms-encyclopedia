@@ -25,7 +25,7 @@ List<(String, List<FInput>)> screenSections(FormDef def, [FValues? values]) {
     if (kSignerGroups.contains(g)) return 4000 + i;
     if (_late.contains(g)) return 3000 + _late.indexOf(g);
     if (_order.contains(g)) return 1000 + _order.indexOf(g);
-    if (i < 3 && const ['بيانات الممول', 'النموذج المطعون عليه', 'النزاع', 'الفترة', 'التواريخ'].contains(g)) return i;
+    if (i < 3 && const ['بيانات الممول', 'بيانات جهة العمل', 'النموذج المطعون عليه', 'النزاع', 'الفترة', 'التواريخ'].contains(g)) return i;
     return 2000 + i;
   }
 

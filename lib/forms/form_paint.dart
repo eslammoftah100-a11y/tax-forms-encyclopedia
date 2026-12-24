@@ -510,7 +510,7 @@ class _Painter {
       if (e is FRect) _rect(e);
     }
     for (final e in els.whereType<FShade>()) {
-      c.drawRect(Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), m.span(e.y, e.h) * k), Paint()..color = Color.fromARGB(255, e.gray, e.gray, e.gray));
+      c.drawRect(Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), m.span(e.y, e.h) * k), Paint()..color = Color(0xFF000000 | e.color));
       for (final r in els.whereType<FRect>()) {
         // الإطار نفسه يُعاد فوق التظليل
         if (r.width > 0 && r.radius == 0 && r.style == FLine.solid && r.x <= e.x + 2 && r.y <= e.y + 2 && r.x + r.w >= e.x + e.w - 2 && r.y + r.h >= e.y + e.h - 2) {
@@ -723,9 +723,9 @@ class _Painter {
     final len = (b - a).distance;
     if (len == 0) return;
     final dir = (b - a) / len;
-    final dash = st == FLine.dashed ? D(10) : D(1.4);
-    final gap = st == FLine.dashed ? D(7) : D(3);
-    if (st == FLine.dotted) p.strokeCap = StrokeCap.round;
+    final dash = st == FLine.dashed ? D(10) : (st == FLine.grid ? D(0.1) : D(1.4));
+    final gap = st == FLine.dashed ? D(7) : (st == FLine.grid ? D(2.1) : D(3));
+    if (st == FLine.dotted || st == FLine.grid) p.strokeCap = StrokeCap.round;
     for (var t = 0.0; t < len; t += dash + gap) {
       c.drawLine(a + dir * t, a + dir * math.min(len, t + dash), p);
     }
