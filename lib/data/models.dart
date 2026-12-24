@@ -45,6 +45,32 @@ Map<String, dynamic> _fixed(Map<String, dynamic> v) {
   return v;
 }
 
+/// صحيفة الطعن (1.7): الأقسام الأربعة القديمة صارت خانة واحدة حرة «أوجه الخلاف / أسباب الطعن».
+/// طعن محفوظ قبلها: نصوص أقسامه تُجمع في الخانة الجديدة بترتيبها وتحت عناوينها كما كانت تُطبع، ولا يُحذف منها حرف.
+const kAppealFormId = 'eta-1-appeal-petition';
+const _appealParts = [
+  ('subject', 'الموضوع :'),
+  ('formal', 'أولاً : الناحية الشكلية :'),
+  ('grounds', 'ثانياً : الناحية الموضوعية : أوجه الخلاف / أسباب الطعن :'),
+  ('requests', 'ثالثاً : الطلبات :'),
+];
+
+Map<String, dynamic> migrateAppeal(Map<String, dynamic> v) {
+  final parts = [
+    for (final (k, title) in _appealParts)
+      if (v[k] is String && (v[k] as String).trim().isNotEmpty) (k, title, v[k] as String),
+  ];
+  for (final (k, _) in _appealParts) {
+    v.remove(k);
+  }
+  if (parts.isEmpty) return v;
+  // أسباب الطعن وحدها تُنقل كما هي: عنوانها مطبوع في القالب
+  final text = parts.length == 1 && parts.single.$1 == 'grounds' ? parts.single.$3 : [for (final (_, title, t) in parts) '$title\n$t'].join('\n\n');
+  final now = _s(v['reasons']);
+  v['reasons'] = now.isEmpty ? text : '$now\n\n$text';
+  return v;
+}
+
 /// نموذج أو جهة في سلة المهملات: تُسترجع كما كانت، أو تُحذف نهائياً بعد [kTrashDays] يوماً.
 class TrashItem {
   TrashItem({required this.isForm, required this.data, required this.at});
@@ -81,7 +107,7 @@ class SavedForm {
     id: _s(m['id']),
     formId: _s(m['formId']),
     title: _s(m['title']),
-    values: _fixed(Map<String, dynamic>.from(m['values'] as Map? ?? {})),
+    values: _s(m['formId']) == kAppealFormId ? migrateAppeal(_fixed(Map<String, dynamic>.from(m['values'] as Map? ?? {}))) : _fixed(Map<String, dynamic>.from(m['values'] as Map? ?? {})),
     createdAt: _d(m['createdAt']),
     updatedAt: _d(m['updatedAt']),
   );

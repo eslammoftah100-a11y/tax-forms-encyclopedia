@@ -250,6 +250,12 @@ class FShade extends FE {
   final int gray; // 0 أسود .. 255 أبيض
 }
 
+/// خلية جدول مشطوبة بعلامة × (تقارير الفحص): في Word صورة داخل الخلية.
+class FCross extends FE {
+  const FCross(this.x, this.y, this.w, this.h, {this.width = 1});
+  final double x, y, w, h, width;
+}
+
 /// شكل بيضاوي بنص في وسطه (مثل «إقرار» على حافة الإطار).
 class FPill extends FE {
   const FPill(
@@ -373,8 +379,19 @@ class FBlock {
     this.group = '',
     this.signer = false,
     this.rule = false,
+    this.dash = 0,
+    this.rows = 0,
+    this.rowGap = 0,
+    this.limit = 4000,
   });
   final bool rule; // خط أفقي بعرض المنطقة (فاصل الحواشي)
+  /// فاصل الحواشي خط متقطع في الوسط بهذه النسبة من العرض (صحيفة الطعن 1.7).
+  final double dash;
+  /// خانة نص حر على سطور نقط مطبوعة (صحيفة الطعن 1.7): وهي فارغة تُطبع سطورها [rows] وبينها [rowGap]،
+  /// ومملوءة تأخذ مساحتها على الأقل فيبقى ما تحتها مكانه، وما زاد يتابع.
+  final int rows;
+  final double rowGap;
+  final int limit; // أقصى عدد حروف لخانة النص الحر
   final String text; // نص ثابت (قد يحوي {key} يُستبدل بقيمة الخانة)
   final String key; // خانة نص حر (تظهر فقرة كاملة)
   final String label; // اسم الخانة في الشاشة
@@ -401,7 +418,9 @@ class FPair {
     this.inputLabel,
     this.words = false,
     this.big = false,
+    this.dots = false,
   });
+  final bool dots; // نقط بعد العنوان والخانة فارغة
   final String label, key;
   final FKind kind;
   final FSrc src;
@@ -436,6 +455,12 @@ class FInput {
   final String hint;
   final bool words;
   final String when; // «مفتاح=قيمة»: الخانة تظهر وتُطبع فقط عند تحققه
+}
+
+/// يعرّف خانة [input] في موضعها من ترتيب شاشة الملء بلا أن يرسم شيئاً: اختيار علاماته [FMark]، أو مبلغ يُطبع مقسوماً (تقارير الفحص).
+class FAsk extends FE {
+  const FAsk(this.input);
+  final FInput input;
 }
 
 /// خانة مطبوعة تُحسب من سنتين (1.25): «من» و«إلى» → «2020 / 2023»، أو السنة وحدها.
@@ -518,6 +543,7 @@ class FormDef {
     }
     for (final p in pages) {
       for (final e in p) {
+        if (e is FAsk) add(e.input);
         if (e is FField && e.input) {
           add(
             FInput(

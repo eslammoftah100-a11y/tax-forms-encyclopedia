@@ -7,6 +7,7 @@ import '../catalog.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../forms/forms.dart';
+import 'examples_audit.dart';
 import 'examples_exemptions.dart';
 import 'session.dart';
 import 'withholding_examples.dart';
@@ -51,6 +52,7 @@ const _team = {'officer': 'مأمور المثال', 'reviewer': 'مراجع ا�
 
 final kExamples = <String, (DateTime, FValues)>{
   ...exemptionExamples,
+  ...kAuditExamples,
   'eta-advance-1-request': (
     _b1,
     {
