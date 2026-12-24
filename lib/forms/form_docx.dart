@@ -955,7 +955,7 @@ class _W {
         final bd = ['top', 'left', 'bottom', 'right'].map((s) => border(s, 'single', e.width * 0.8)).join();
         final pad = math.max(0.0, (nh - sz * 1.35) / 2);
         if (tableDef) {
-          return ('${before > 0.3 ? spacerIn(before) : ''}${shapePar(cw, nh, cw / 2, nh / 2, m.d(e.width), color: e.color, fill: e.fill)}${par(run(e.text, sz, bold: true), line: sz * 1.35, sizePt: sz, exact: true, before: math.max(0, pad - 0.6))}', '', 'top', before + nh);
+          return ('${before > 0.3 ? spacerIn(before) : ''}${shapePar(cw, nh, e.round ? nh / 2 : cw / 2, nh / 2, m.d(e.width), color: e.color, fill: e.fill)}${par(run(e.text, sz, bold: true), line: sz * 1.35, sizePt: sz, exact: true, before: math.max(0, pad - 0.6))}', '', 'top', before + nh);
         }
         return (par(run(e.text, sz, bold: true), line: sz * 1.35, sizePt: sz, exact: true, before: pad), bd, 'top', nh);
       case _K.hline:
@@ -983,7 +983,14 @@ class _W {
         if (!simpleBox(n)) return null;
         // مربع خانة: محتواه في نفس الخلية بحدود الإطار (يبدأ من أعلى الصف بإزاحته)
         final kid = n.kids.isEmpty ? null : n.kids.first;
-        final inner = kid == null ? null : inset(kid, cellOf(kid, width: cw - (kid.k == _K.field ? 6 : 4), before: math.max(0, kid.t - n.t - 1.4))!);
+        // كلام يبدأ من يمين مربع أوسع منه بكثير (بند في جدول): يبقى يميناً بمسافته، والباقي في الوسط
+        final atR = def.dense && kid?.k == _K.text && (kid!.el as FText).align == FAlign.right && (kid.l - n.l) - (n.r - kid.r) > 24;
+        final got = kid == null ? null : cellOf(kid, jc: atR ? _jcR : 'center', width: cw - (kid.k == _K.field ? 6 : 4), before: math.max(0, kid.t - n.t - 1.4))!;
+        final inner = got == null
+            ? null
+            : atR
+            ? (got.$1.replaceAll('<w:jc ', '<w:ind w:left="${_tw(math.max(1, n.r - kid.r))}" w:right="0"/><w:jc '), got.$2, got.$3, got.$4)
+            : inset(kid!, got);
         return (
           before > 0.3 ? '${spacerIn(before)}${inner?.$1 ?? _tail}' : (inner?.$1 ?? _tail),
           boxBorders(n),
@@ -1413,9 +1420,9 @@ Uint8List ornamentPng(FormDef def, int page, FOrnament e) {
   return grayPng(px, w, h);
 }
 
-/// خلفية الصفحة ([FTint]) صورة PNG بمقاسها، 120 نقطة/بوصة.
+/// خلفية الصفحة ([FTint]) صورة PNG بمقاسها، 240 نقطة/بوصة.
 Uint8List tintPng(FMap m, List<FTint> tints) {
-  const k = 120 / 72;
+  const k = 240 / 72;
   final w = (m.pageW * k).round(), h = (m.pageH * k).round();
   final colors = <int>[0xFFFFFF];
   int ix(int? c) {

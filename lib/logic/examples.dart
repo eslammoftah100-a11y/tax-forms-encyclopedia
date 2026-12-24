@@ -7,6 +7,7 @@ import '../catalog.dart';
 import '../data/models.dart';
 import '../data/store.dart';
 import '../forms/forms.dart';
+import 'examples_stamp.dart';
 import 'session.dart';
 
 /// الدفعات المقدمة، الإصدار 1.5.
@@ -14,6 +15,9 @@ final _b1 = DateTime(2026, 12, 24, 12);
 
 /// نماذج التقسيط، الإصدار 1.6.
 final _b2 = DateTime(2026, 12, 24, 18);
+
+/// ضريبة الدمغة، الإصدار 1.7.
+final _b3 = DateTime(2026, 12, 24, 21);
 
 const _who = {'regNo': '000123456', 'fileNo': '5/123/456/78/9', 'taxpayer': 'شركة المثال للتجارة والتوزيع'};
 const _by = {
@@ -48,6 +52,7 @@ const _debtor = {
 const _team = {'officer': 'مأمور المثال', 'reviewer': 'مراجع المثال', 'manager': 'مدير المثال'};
 
 final kExamples = <String, (DateTime, FValues)>{
+  for (final e in stampExamples.entries) e.key: (_b3, e.value),
   'eta-advance-1-request': (
     _b1,
     {

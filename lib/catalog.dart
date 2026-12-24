@@ -19,6 +19,7 @@ import 'forms/eta/natural_persons.dart';
 import 'forms/eta/renew.dart';
 import 'forms/eta/replacement.dart';
 import 'forms/eta/settlement.dart';
+import 'forms/eta/stamp_tax.dart';
 import 'forms/form_dsl.dart';
 
 enum FormGroup {
@@ -78,6 +79,7 @@ final List<CatalogItem> catalog = [
   CatalogItem(_u, '1/15 فحص', 'إخطار بعناصر الربط الإضافية (تقديم الإقرار)', '85', def: formVatExtra15, topic: 'ضريبة القيمة المضافة'),
   CatalogItem(_u, '19 ضريبة', 'إخطار بعناصر ربط الضريبة وقيمتها', '66–75', pages: 10, def: formTax19, topic: 'ربط الضريبة'),
   CatalogItem(_u, '19 ضريبة مكرر', 'إخطار بعناصر الربط الإضافي', '80–81', pages: 2, def: formTax19Extra, topic: 'ربط الضريبة'),
+  for (final (no, d) in stampForms) CatalogItem(_u, '$no دمغة', d.title, '', pages: d.pages.length, def: d, topic: 'ضريبة الدمغة'),
   CatalogItem(_u, '19 ض دمغة', 'إخطار بعناصر ربط الضريبة وقيمة التعامل وأسس التقدير', '76–77', pages: 2, def: formStamp19, topic: 'ضريبة الدمغة'),
   CatalogItem(_u, '19 ض دمغة مكرر', 'إخطار بعناصر الربط الإضافي (دمغة)', '82–83', pages: 2, def: formStamp19Extra, topic: 'ضريبة الدمغة'),
   CatalogItem(_u, '38 مرتبات', 'إخطار بفروق ضريبة المرتبات وما في حكمها الناتجة عن الفحص', '96', def: formPayroll38, topic: 'ضريبة المرتبات'),

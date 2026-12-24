@@ -497,7 +497,8 @@ class _Painter {
         // سطور الكلام فقط؛ السطور الباقية الفارغة تبقى نقطاً
         final (vs, vb) = valueStyle(f, els);
         final w = math.max(1.0, D(f.w));
-        k = math.min(under.length, (para(v, vs, bold: vb).maxIntrinsicWidth / (w * 0.97)).ceil());
+        final ls = v.split('\n');
+        k = math.min(under.length, ls.fold(0, (n, l) => n + math.max(ls.length > 1 ? 1 : 0, (para(l, vs, bold: vb).maxIntrinsicWidth / (w * 0.97)).ceil())));
       }
       for (final ln in under.take(k)) {
         out.add(ln.$1);
@@ -622,7 +623,7 @@ class _Painter {
           _line(Offset(X(e.x1), Y(e.y1)), Offset(X(e.x2), Y(e.y2)), e.width, e.style, color: formColor(e.color));
         case FPill():
           final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h));
-          final rr = def.dense ? RRect.fromRectXY(r, r.width / 2, r.height / 2) : RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
+          final rr = def.dense && !e.round ? RRect.fromRectXY(r, r.width / 2, r.height / 2) : RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
           c.drawRRect(rr, e.fill == null ? white : (Paint()..color = formColor(e.fill)!));
           if (e.width > 0) c.drawRRect(rr, stroke(e.width, color: formColor(e.color)));
           final p = para(e.text, e.size, bold: true);

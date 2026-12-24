@@ -30,10 +30,11 @@ void main() {
         final t = fv(v, i.key);
         if (id == 'eta-advance-1-request' && i.key == 'taxEstimated') continue; // (أ) أو (ب)
         if (id == 'eta-installment-1-memo' && i.key.startsWith('a3_')) continue; // السطر الثالث اختياري
+        if (id.startsWith('eta-stamp-') && id.contains('-claim-') && i.key == 'credit') continue; // الرصيد مدين أو دائن
         expect(t, isNotEmpty, reason: '$id ${i.key}');
         expect(s.problem(i), isNull, reason: '$id ${i.key}');
         if (s.limits[i.key] case final m?) expect(t.length, lessThanOrEqualTo(m), reason: '$id ${i.key}');
-        if (i.options.isNotEmpty) expect(i.options, contains(t), reason: '$id ${i.key}');
+        if (i.options.isNotEmpty) expect(i.options, containsAll(v[i.key] is List ? v[i.key] as List : [t]), reason: '$id ${i.key}');
         if (i.kind == FKind.date) {
           final p = [for (final x in t.split('/')) int.parse(x)], at = DateTime(p[2], p[1], p[0]);
           expect((at.day, at.month), (p[0], p[1]), reason: '$id ${i.key}');

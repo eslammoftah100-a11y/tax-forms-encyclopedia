@@ -270,7 +270,10 @@ class FPill extends FE {
     this.width = 1.4,
     this.color,
     this.fill,
+    this.round = false,
   });
+  /// طرفاه نصف دائرة بدل البيضاوي (نماذج الدمغة).
+  final bool round;
   final int? color, fill; // 0xRRGGBB؛ null = أسود وأبيض
   final double x, y, w, h, size, width;
   final String text;
