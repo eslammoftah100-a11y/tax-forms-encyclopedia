@@ -50,7 +50,7 @@ final formDataChange = FormDef(
   pages: [
     [
       ...letterhead(939, 452, gap: 28.5, size: 12, xs: [939, 925, 939]),
-      ...emblemAndNo(399, 439, 64, 'نموذج رقم ( ٦ ) تسجيل', 512, size: 12),
+      ...emblemAndNo(399, 417, 85, 'نموذج رقم ( ٦ ) تسجيل', 512, size: 12),
       const FRect(327, 535, 143, 57, width: 1.2),
       const FLabeled(466, 540, 'طلب رقم :', '', 340, size: 11.5, input: false),
       const FText(466, 569, 'تاريخ الطلب :   /   /   ٢٠م', size: 11.5),
@@ -86,7 +86,7 @@ final formDataChange = FormDef(
       const FText(382, 861, 'بعد التعديل', size: 11, bold: true, align: FAlign.center),
       for (var i = 0; i < 5; i++) ..._row(i),
       // الإقرار
-      const FRect(330, 1123, 622, 140, width: 2.2, shadow: 6),
+      const FRect(330, 1123, 622, 140, width: 2.2),
       const FPill(612, 1101, 103, 43, 'إقرار', size: 13),
       const FText(749, 1149, 'أقر أن البيانات عاليه صحيحة وتحت مسئوليتي', size: 11, bold: true),
       ...signerField(918, 1176, 'اسم مقدم الطلب :', 'signerName', 637, size: 10.5),

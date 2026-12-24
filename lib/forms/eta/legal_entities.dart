@@ -23,7 +23,7 @@ List<FE> _num(double c, String n) => [tc(931, c, n, size: _s)];
 
 final _page1 = <FE>[
   ...letterhead(966, 405, gap: 23, size: 13, xs: [966, 939, 966]),
-  ...emblemAndNo(367.5, 389, 62, 'نموذج رقم ( ٢ ) تسجيل', 469, size: 12),
+  ...emblemAndNo(367.5, 378, 85, 'نموذج رقم ( ٢ ) تسجيل', 469, size: 12),
   tc(639, 425, 'طلــب تسجيــل ( الأشخاص الاعتبارية )', size: 13.5, bold: true, align: FAlign.center),
   tc(639, 456, 'بمصلحة الضرائب المصرية', size: 13.5, bold: true, align: FAlign.center),
   tc(639, 483.5, 'وإصدار بطاقة ضريبية / شهادة تسجيل', size: 13.5, bold: true, align: FAlign.center),

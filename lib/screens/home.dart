@@ -169,7 +169,7 @@ class CatalogRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => RowTile(
     icon: c.ready ? Icons.description_outlined : Icons.schedule_rounded,
-    title: c.title,
+    title: titleOf(context.watch<AppStore>(), c),
     sub: c.ready ? noLabel(c) : '${noLabel(c)}، غير متاح بعد',
     hit: hit,
     dim: !c.ready,
@@ -183,9 +183,10 @@ class _Results extends StatelessWidget {
   final String q;
   @override
   Widget build(BuildContext context) {
+    final s = context.watch<AppStore>();
     final hits = [
       for (final c in catalog)
-        if (matches('${c.no} ${c.title} ${c.group.title} ${c.topic} ${noLabel(c)}', q)) c,
+        if (matches('${c.no} ${titleOf(s, c)} ${c.group.title} ${c.topic} ${noLabel(c)}', q)) c,
     ]..sort((a, b) => (a.ready ? 0 : 1) - (b.ready ? 0 : 1));
     if (hits.isEmpty) return ListView(padding: EdgeInsets.zero, children: const [EmptyNote(Icons.search_off_rounded, 'لا يوجد نموذج بهذا الاسم', 'جرّب رقم النموذج، مثل «2 طعن»، أو كلمة من عنوانه.')]);
     return Mid(

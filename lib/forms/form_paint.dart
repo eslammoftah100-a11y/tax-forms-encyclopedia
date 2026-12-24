@@ -21,8 +21,8 @@ class FormStyle {
   const FormStyle({
     this.emblem,
     this.font = 'IBMPlexSansArabic',
-    this.ink = const Color(0xFF111111),
-    this.valueInk = const Color(0xFF111111),
+    this.ink = const Color(0xFF000000),
+    this.valueInk = const Color(0xFF000000),
   });
   final ui.Image? emblem; // null للقياس فقط
   final String font;
@@ -57,7 +57,7 @@ ui.Paragraph formPara(
   required String font,
   required double size,
   bool bold = false,
-  Color color = const Color(0xFF111111),
+  Color color = const Color(0xFF000000),
   TextAlign align = TextAlign.right,
   double? width,
   double height = 1.35,
@@ -668,7 +668,7 @@ class _Painter {
         case FArrow():
           final a = Offset(X(e.x), Y(e.y)), t = Offset(X(e.x + e.w), Y(e.y + e.h / 2)), b2 = Offset(X(e.x), Y(e.y + e.h)), n = Offset(X(e.x + e.w * 0.32), Y(e.y + e.h / 2));
           c.drawPath(Path()..addPolygon([a, t, b2, n], true), stroke(0.8));
-          c.drawPath(Path()..addPolygon([n, t, b2], true), Paint()..color = const Color(0xFF111111));
+          c.drawPath(Path()..addPolygon([n, t, b2], true), Paint()..color = const Color(0xFF000000));
         case FEmblem():
           final img = style.emblem;
           if (img == null) break;

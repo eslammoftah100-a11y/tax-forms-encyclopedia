@@ -22,7 +22,7 @@ final formSettlement = FormDef(
   pages: [
     [
       ...letterhead(945, 422, gap: 33, size: 14, xs: [945, 920, 947]),
-      ...emblemAndNo(382, 405, 76, 'نموذج رقم ( ٦ ) طعن', 498, size: 12),
+      ...emblemAndNo(382, 396, 85, 'نموذج رقم ( ٦ ) طعن', 498, size: 12),
       const FRect(320, 521, 145, 89, width: 1.3),
       const FLabeled(457, 526, 'رقم مرجعي:', '', 330, size: 12.5, input: false),
       const FLabeled(457, 551, 'رقم طلب التسوية:', '', 330, size: 12.5, input: false),

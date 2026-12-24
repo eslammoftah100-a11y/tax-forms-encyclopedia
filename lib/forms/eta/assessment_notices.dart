@@ -40,15 +40,11 @@ FField _amt(String key, String label, double r, double l, double c, String group
 
 /// جدول «البند» وخمسة أعوام. [ys] الخطوط الأفقية من أعلاه إلى أسفله، و[xs] الأعمدة من اليمين.
 /// [rows]: صف فارغ يُكتب بنده (`null`)، أو صف مطبوع (اسمه في شاشة الملء)، أو عنوان قسم بلا خانات (يبدأ بـ«#» ثم اسم القسم في الشاشة).
-List<FE> _yearTable(String t, String group, double l, double r, List<double> xs, List<double> ys, List<String?> rows, {bool two = false, int gray = 0xF0, bool total = true}) {
+List<FE> _yearTable(String t, String group, double l, double r, List<double> xs, List<double> ys, List<String?> rows, {bool two = false, bool narrow = false}) {
   final e = [...xs, l];
   final hc = (ys[0] + ys[1]) / 2;
   var g = group, blank = 0;
   final out = <FE>[
-    FShade(l, ys[0], r - l, ys[1] - ys[0], gray: gray),
-    if (total) FShade(xs[0], ys[ys.length - 2], r - xs[0], ys.last - ys[ys.length - 2], gray: gray),
-    for (final (i, n) in rows.where((n) => n == null || !n.startsWith('~')).indexed)
-      if (n != null && n.startsWith('#')) FShade(xs[0], ys[i + 1], r - xs[0], ys[i + 2] - ys[i + 1], gray: gray),
     ...nGrid(l, r, ys[0], ys.last, ys.sublist(1, ys.length - 1), xs),
     nc((r + xs[0]) / 2, two ? hc - 2 : hc - 5, 'البند', 14.6),
     for (var i = 0; i < 5; i++)
@@ -57,7 +53,7 @@ List<FE> _yearTable(String t, String group, double l, double r, List<double> xs,
         FField('${t}Y${i + 1}', 'العام', e[i] - 18, nTop(ys[0] + (ys[1] - ys[0]) * 0.72, 13), e[i] - e[i + 1] - 36, size: 13, input: false, empty: '.......', own: true, centerValue: true),
       ] else ...[
         nt(e[i] - 7, hc - 5, 'عام', 13.8, b: true),
-        FField('${t}Y${i + 1}', 'العام', e[i] - 33, nTop(hc - 4, 12), e[i] - e[i + 1] - 35, size: 12, input: false, empty: gray < 0xE8 ? '.....' : '.......', own: true),
+        FField('${t}Y${i + 1}', 'العام', e[i] - 33, nTop(hc - 4, 12), e[i] - e[i + 1] - 35, size: 12, input: false, empty: narrow ? '.....' : '.......', own: true),
       ],
   ];
   var i = -1;
@@ -180,10 +176,6 @@ List<FE> _oilTable() {
   const l = 323.0, r = 958.5;
   final e = [..._oilX.sublist(1), l];
   return [
-    const FShade(l, 473, r - l, 55, gray: 0xE4),
-    for (final (i, x) in _oil.indexed)
-      if (x.$1.isEmpty || i == _oil.length - 1) FShade(l, _oilY[i + 1], r - l, _oilY[i + 2] - _oilY[i + 1], gray: 0xE4),
-    const FShade(634.5, 821, r - 634.5, 29, gray: 0xE4),
     ...nGrid(l, r, 473, 1377, _oilY.sublist(1, _oilY.length - 1), _oilX),
     nc(796, 494, 'بيان', 14.6),
     nc(612, 495, 'البند', 14.6),
@@ -216,7 +208,7 @@ final formTax19 = FormDef(
     [
       ...nLetter([949, 933, 955], [419, 456, 492]),
       ...nIssuer(962, 711, [525, 552.5, 580, 609], size: 12, labels: kIssuerShort),
-      const FEmblem(343, 397, 78),
+      const FEmblem(339.5, 390, 85),
       nc(387, 497, '( نموذج ١٩  ضريبة )', 12.8),
       ...nRefBox(317, 464, 515, 573, c1: 529.5, c2: 559.5, size: 12.4, dateLabel: 'التـاريـــــخ :', dateAt: 62, empty: '/    /    ٢٠م'),
       nc(643.6, 662, 'إخطــــار', 25),
@@ -358,10 +350,10 @@ final formTax19 = FormDef(
     ],
     [
       nt(954, 416, 'جدول لوحدات التشغيل بالفنادق :-', 13.5, b: true, u: true),
-      ..._yearTable('tc', 'وحدات التشغيل بالفنادق', 322, 955.5, const [632.5, 571, 508.5, 446, 384], const [440, 473, 507, 541, 575, 609, 642, 676, 709, 742], const [null, null, null, null, null, null, null, null], gray: 0xE0, total: false),
+      ..._yearTable('tc', 'وحدات التشغيل بالفنادق', 322, 955.5, const [632.5, 571, 508.5, 446, 384], const [440, 473, 507, 541, 575, 609, 642, 676, 709, 742], const [null, null, null, null, null, null, null, null], narrow: true),
       ...dotLines(957, 327, 770, 32, 3, 'hotelNotes', 'سطور تحت جدول الفنادق', 14.4, group: 'وحدات التشغيل بالفنادق'),
       nt(960, 875, 'أنشطة أخرى :-', 14.6, b: true, u: true),
-      ..._yearTable('td', 'أنشطة أخرى', 327, 961, const [637.5, 575, 513.5, 451, 389], const [901, 934, 967, 1000, 1034, 1068, 1101.5, 1135, 1168, 1202], const [null, null, null, null, null, null, null, null], gray: 0xE0, total: false),
+      ..._yearTable('td', 'أنشطة أخرى', 327, 961, const [637.5, 575, 513.5, 451, 389], const [901, 934, 967, 1000, 1034, 1068, 1101.5, 1135, 1168, 1202], const [null, null, null, null, null, null, null, null], narrow: true),
     ],
     [
       nt(950, 414, 'ثانياً : ضريبة وعاء مستقل مادة ( ٥٦ ) :-', 15.3, b: true, u: true),
@@ -425,7 +417,7 @@ final formTax19 = FormDef(
       nc(794, 690.5, 'النظام )', 13.4),
       nc(794, 717.5, 'صافي الضريبة الأصلية المستحقة', 14.8),
       nt(957, 764, 'ضريبة وعاء توزيعات أرباح :-', 16.2, b: true, u: true),
-      ..._yearTable('tl', 'توزيعات أرباح 5%', 326.5, 955, const [634.5, 573, 511, 449.5, 388.5], const [786, 819, 848, 876, 908, 939, 971, 1003, 1046], const [null, null, 'إجمالي الوعاء', 'الضريبة بسعر ٥%', 'الضريبة المخصومة', 'فرق الضريبة المسددة', _sysTotal], gray: 0xE0),
+      ..._yearTable('tl', 'توزيعات أرباح 5%', 326.5, 955, const [634.5, 573, 511, 449.5, 388.5], const [786, 819, 848, 876, 908, 939, 971, 1003, 1046], const [null, null, 'إجمالي الوعاء', 'الضريبة بسعر ٥%', 'الضريبة المخصومة', 'فرق الضريبة المسددة', _sysTotal], narrow: true),
       nc(792.5, 892, 'إجمالي وعاء توزيعات أرباح', 16.9, b: false),
       nc(794, 923.5, 'الضريبة بسعر ٥%', 16.3, b: false),
       nt(941, 955, 'يخصم الضريبة المخصومة', 14.9),
@@ -433,7 +425,7 @@ final formTax19 = FormDef(
       nt(943, 987, 'يخصم فرق الضريبة المسددة', 14.6),
       nt(784, 987, '( يتم إدراجها من النظام )', 14.6, b: true),
       nc(795, 1019, 'صافي الضريبة الأصلية المستحقة', 14.8),
-      ..._yearTable('tm', 'توزيعات أرباح 10%', 330, 958, const [638, 575.5, 514, 452.5, 391], const [1087, 1120, 1151, 1182, 1212, 1244, 1276, 1308, 1351], const [null, null, 'إجمالي الوعاء', 'الضريبة بسعر ١٠%', 'الضريبة المخصومة', 'فرق الضريبة المسددة', _sysTotal], gray: 0xE0),
+      ..._yearTable('tm', 'توزيعات أرباح 10%', 330, 958, const [638, 575.5, 514, 452.5, 391], const [1087, 1120, 1151, 1182, 1212, 1244, 1276, 1308, 1351], const [null, null, 'إجمالي الوعاء', 'الضريبة بسعر ١٠%', 'الضريبة المخصومة', 'فرق الضريبة المسددة', _sysTotal], narrow: true),
       nc(796, 1197, 'إجمالي وعاء توزيعات أرباح', 16.9, b: false),
       nc(798, 1228, 'الضريبة بسعر ١٠%', 17.7, b: false),
       nt(945, 1260, 'يخصم الضريبة المخصومة', 14.9),
@@ -474,7 +466,7 @@ final formTax19Extra = FormDef(
     [
       ...nLetter([949, 933, 955], [436, 473, 510]),
       ...nIssuer(962, 711, [542, 570, 597.5, 626], size: 12, labels: kIssuerShort),
-      const FEmblem(350, 403, 78),
+      const FEmblem(346.5, 395, 85),
       nc(392, 505, '( نموذج ١٩  ضريبة مكرر )', 13.3),
       ...nRefBox(319, 465.5, 525, 583, c1: 539.5, c2: 569.5, size: 12.4, dateLabel: 'التـاريـــــخ :', dateAt: 62, empty: '/    /    ٢٠م'),
       nc(643, 680, 'إخطــــار', 25),
@@ -544,7 +536,7 @@ final formStamp19 = FormDef(
     [
       ...nLetter([950, 934, 956], [419, 447, 475.5]),
       ...nIssuer(963, 713, [498, 526, 554, 583], size: 12, labels: kIssuerShort),
-      const FEmblem(369, 401, 75),
+      const FEmblem(364, 390, 85),
       nc(402, 490, '( نموذج ١٩ ض دمغة )', 14.3, b: false),
       ...nRefBox(331, 478, 504, 563, c1: 519, c2: 549.5, size: 12.4, dateLabel: 'التـاريـــــخ :', dateAt: 62, empty: '/    /    ٢٠م'),
       nt(495, 577, 'يرسل بالبريد المسجل مصحوباً بعلم الوصول', 10.9),
@@ -601,7 +593,7 @@ final formStamp19Extra = FormDef(
     [
       ...nLetter([950, 934, 956], [419, 447, 475.5]),
       ...nIssuer(963, 712, [500, 527, 555, 584], size: 12, labels: kIssuerShort),
-      const FEmblem(351, 398, 80),
+      const FEmblem(348.5, 392, 85),
       nc(391, 497, '( نموذج ١٩ ض دمغة مكرر )', 14.8, b: false),
       ...nRefBox(318, 465, 511.5, 570, c1: 526.5, c2: 557, size: 12.4, dateLabel: 'التـاريـــــخ :', dateAt: 62, empty: '/       /    ٢٠م'),
       nc(643.5, 631, 'إخطــــار', 27),
@@ -667,7 +659,7 @@ final formPayroll38 = FormDef(
       nt(953, 420, 'جمهورية مصر العربية', 15.7, b: true),
       nt(925, 445, 'وزارة المالية', 16.3, b: true),
       nt(962, 469, 'مصلحة الضرائب المصرية', 15.2, b: true),
-      const FEmblem(332, 399, 73),
+      const FEmblem(324.5, 389, 88),
       nc(369, 490, 'نموذج رقم (٣٨) مرتبات', 15.8),
       ...nRefBox(296.5, 440, 517, 588, c1: 533.5, c2: 560, size: 13.2, pad: 9, dateAt: 46, empty: '/       /     ٢٠م.'),
       nc(636, 532, 'إخطار بفروق ضريبة المرتبات وما في حكمها', 22.5),
@@ -703,7 +695,6 @@ final formPayroll38 = FormDef(
       nc(665, 929, 'إلى', 15),
       nd(652, 929, 545, 'periodTo', 'الفترة إلى', 15, empty: '        /          /', group: _gDiffs),
       nt(533, 929, 'وهي :', 15, b: true),
-      const FShade(287, 1143, 691, 38, gray: 0xEC),
       ..._double(287, 978, 967, 1181),
       const FLineE(581, 967, 581, 1181, width: 1),
       for (final y in const [993.5, 1018.0, 1043.0, 1067.0, 1092.0, 1117.5, 1143.0]) FLineE(287, y, 978, y, width: 1),

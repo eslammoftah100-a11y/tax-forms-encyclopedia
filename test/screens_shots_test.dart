@@ -10,6 +10,7 @@ import 'package:tax_forms_encyclopedia/catalog.dart';
 import 'package:tax_forms_encyclopedia/data/models.dart';
 import 'package:tax_forms_encyclopedia/data/store.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/appeal_notices.dart';
+import 'package:tax_forms_encyclopedia/forms/forms.dart';
 import 'package:tax_forms_encyclopedia/logic/session.dart';
 import 'package:tax_forms_encyclopedia/logic/trial.dart';
 import 'package:tax_forms_encyclopedia/main.dart';
@@ -120,6 +121,18 @@ void main() {
       await shot('$look-4-fill', FillScreen(def: item.def!, edit: f));
       await shot('$look-5-about', const AboutScreen());
       await shot('$look-6-form', FormPage(item));
+      final dispute = itemById(kDisputeId)!;
+      await shot('$look-6-dispute', FormPage(dispute));
+      await shot(
+        '$look-6-dispute-info',
+        FormPage(dispute),
+        act: () async {
+          if (h < 800) await t.drag(find.byType(ListView).first, const Offset(0, -400));
+          await t.pumpAndSettle();
+          await t.tap(find.byTooltip('معلومات عن رقم القانون'));
+          await t.pumpAndSettle();
+        },
+      );
       await shot('$look-7-saved', const Shell(tab: 1));
       await shot('$look-8-bodies', const Shell(tab: 2));
       await shot('$look-9-more', const Shell(tab: 3));

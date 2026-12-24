@@ -77,7 +77,6 @@ class MoreTab extends StatelessWidget {
                 Divider(height: 1, color: kLine),
                 RowTile(icon: Icons.format_size_rounded, title: 'حجم الخط', value: AppStore.fontNames[s.fontStep], onTap: () => push(context, const FontScreen())),
                 const _Title('النماذج'),
-                RowTile(icon: Icons.gavel_rounded, title: 'قانون إنهاء المنازعات', value: '${s.lawNo} لسنة ${s.lawYear}', onTap: () => push(context, const LawScreen())),
                 RowTile(
                   icon: Icons.playlist_add_rounded,
                   title: 'نماذج الربط المطعون عليها',
@@ -323,66 +322,6 @@ class _ModeCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    ),
-  );
-}
-
-class LawScreen extends StatefulWidget {
-  const LawScreen({super.key});
-  @override
-  State<LawScreen> createState() => _LawScreenState();
-}
-
-class _LawScreenState extends State<LawScreen> {
-  late final _s = context.read<AppStore>();
-  late final _no = TextEditingController(text: _s.lawNo), _year = TextEditingController(text: _s.lawYear);
-  @override
-  void dispose() {
-    _no.dispose();
-    _year.dispose();
-    _fn.dispose();
-    _fy.dispose();
-    super.dispose();
-  }
-
-  final _fn = FocusNode(), _fy = FocusNode();
-  String? _eNo, _eYear;
-
-  Future<void> _save() async {
-    setState(() {
-      _eNo = _no.text.isEmpty ? 'اكتب رقم القانون' : null;
-      _eYear = _year.text.length != 4 ? 'السنة 4 أرقام، مثل 2026' : null;
-    });
-    if (_eNo != null) return _fn.requestFocus();
-    if (_eYear != null) return _fy.requestFocus();
-    final nav = Navigator.of(context);
-    if (await act(context, () => _s.setSettings({'lawNo': _no.text, 'lawYear': _year.text}), done: 'تم حفظ رقم القانون وسنته', failed: 'لم يُحفظ رقم القانون') && mounted) nav.pop();
-  }
-
-  @override
-  Widget build(BuildContext context) => LeaveGuard(
-    dirty: () => _no.text != _s.lawNo || _year.text != _s.lawYear,
-    title: 'تحفظ التعديل قبل الخروج؟',
-    save: _save,
-    child: Scaffold(
-      bottomNavigationBar: BottomBar([Expanded(child: MainBtn('حفظ', onTap: _save))]),
-      body: Column(
-        children: [
-          const PageHead('قانون إنهاء المنازعات', sub: 'يُطبع في عنوان طلب إنهاء المنازعة'),
-          Expanded(
-            child: Mid(
-              ListView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-                children: [
-                  LineField(label: 'رقم القانون', controller: _no, focusNode: _fn, error: _eNo, limit: 4, rule: const FInputRule(digits: true)),
-                  LineField(label: 'سنة القانون', controller: _year, focusNode: _fy, error: _eYear, limit: 4, rule: const FInputRule(digits: true), next: false),
-                  Text('لو صدر قانون تجديد جديد، غيّر رقمه وسنته هنا فيُطبع بهما الطلب مباشرة.', style: tx(12.8, c: kMut, h: 1.6)),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     ),
   );

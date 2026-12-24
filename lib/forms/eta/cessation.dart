@@ -31,7 +31,7 @@ final formCessation = FormDef(
       const FText(984, 42, 'وزارة المالية', size: 24.7, bold: true),
       const FLineE(903, 75, 957, 75, width: 1.3),
       const FText(1035, 83, 'مصلحة الضرائب المصرية', size: 24.7, bold: true),
-      const FEmblem(84, 18, 80),
+      const FEmblem(81, 15, 86),
       const FText(124, 104, 'نموذج ( ٢٥ ) توقف', size: 22.1, bold: true, align: FAlign.center),
       const FText(541, 97, 'إخطــــار', size: 30, bold: true, align: FAlign.center),
       const FText(541, 138, 'بالتوقف عن النشاط', size: 31, bold: true, align: FAlign.center),

@@ -22,7 +22,7 @@ final formReplacement = FormDef(
   pages: [
     [
       ...letterhead(933, 404, gap: 32, size: 13.5, xs: [933, 910, 936]),
-      ...emblemAndNo(382, 391, 68, 'نموذج رقم ( ٤ ) تسجيل', 466, size: 12.5),
+      ...emblemAndNo(382, 378, 85, 'نموذج رقم ( ٤ ) تسجيل', 466, size: 12.5),
       const FRect(313, 506, 147, 59, width: 1.3),
       const FLabeled(452, 509, 'طلب رقم:', '', 335, size: 12, input: false),
       const FText(452, 540, 'تاريخ الطلب :   /   /   ٢٠م', size: 12),

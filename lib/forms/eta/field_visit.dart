@@ -22,7 +22,7 @@ final formFieldVisit = FormDef(
   pages: [
     [
       ...letterhead(931, 402, gap: 29.5, size: 13.5, xs: [931, 906, 932]),
-      ...emblemAndNo(366, 399, 68, 'نموذج رقم ( ١/٤ ) فحص', 473, size: 12.5),
+      ...emblemAndNo(366, 381, 85, 'نموذج رقم ( ١/٤ ) فحص', 473, size: 12.5),
       const FRect(313, 499, 122, 53, width: 1.3),
       const FLabeled(427, 502, 'رقم الوارد:', '', 330, size: 12.5, input: false),
       const FText(427, 523, 'التاريخ:   /   / ٢٠م.', size: 12.5),

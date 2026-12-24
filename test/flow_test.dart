@@ -18,6 +18,7 @@ import 'package:tax_forms_encyclopedia/screens/bodies.dart';
 import 'package:tax_forms_encyclopedia/screens/fill.dart';
 import 'package:tax_forms_encyclopedia/screens/form_page.dart';
 import 'package:tax_forms_encyclopedia/screens/home.dart';
+import 'package:tax_forms_encyclopedia/screens/law.dart';
 import 'package:tax_forms_encyclopedia/screens/more.dart';
 import 'package:tax_forms_encyclopedia/screens/preview.dart';
 import 'package:tax_forms_encyclopedia/screens/saved.dart';
@@ -697,8 +698,17 @@ void main() {
     await t.pump(const Duration(seconds: 5));
 
     await t.pumpWidget(const SizedBox());
+    // رقم القانون داخل صفحة طلب إنهاء المنازعة لا في «المزيد»، ومعه علامة معلومات بالرقم الحالي
     await start(t, const Shell(tab: 3));
-    await t.tap(find.text('قانون إنهاء المنازعات'));
+    expect(find.textContaining('قانون إنهاء المنازعات'), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await start(t, FormPage(itemById(kDisputeId)!));
+    await t.tap(find.byTooltip('معلومات عن رقم القانون'));
+    await settle(t, 3);
+    expect(find.textContaining('المكتوب في النموذج الآن هو القانون رقم 152 لسنة 2026.'), findsOneWidget);
+    await t.tap(find.text('فهمت'));
+    await settle(t, 3);
+    await t.tap(find.text('اضغط هنا لتعديل رقم القانون'));
     await settle(t, 3);
     await t.enterText(find.byType(TextField).first, '200');
     await back();
@@ -706,6 +716,8 @@ void main() {
     await t.tap(find.text('حفظ وخروج'));
     await settle(t, 6);
     expect(store.lawNo, '200');
+    expect(find.text('طلب إنهاء منازعة ضريبية (القانون 200 لسنة 2026)'), findsOneWidget);
+    expect(find.text('المكتوب الآن: القانون رقم 200 لسنة 2026'), findsOneWidget);
     expect(find.text('تم حفظ رقم القانون وسنته'), findsOneWidget);
     await t.pump(const Duration(seconds: 5));
   });

@@ -21,7 +21,7 @@ final formRenew = FormDef(
   pages: [
     [
       ...letterhead(933, 420, gap: 32.5, size: 13.5, xs: [933, 910, 936]),
-      ...emblemAndNo(400, 391, 68, 'نموذج رقم ( ٥ ) تسجيل', 467, size: 12.5),
+      ...emblemAndNo(400, 378, 85, 'نموذج رقم ( ٥ ) تسجيل', 467, size: 12.5),
       const FRect(326, 491, 147, 59, width: 1.3),
       const FLabeled(463, 496, 'طلب رقم :', '', 333, size: 12, input: false),
       const FText(463, 526, 'تاريخ الطلب :   /   /   ٢٠م', size: 12),
@@ -46,7 +46,7 @@ final formRenew = FormDef(
       const FField('branchCode', 'كود الفرع', 410, 919, 62, size: 12, group: _r, align: FAlign.center),
       const FText(642, 951, 'مع خالص التحية ،،،', size: 16, bold: true, align: FAlign.center),
       // الإقرار
-      const FRect(320, 1053, 640, 188, width: 2.4, shadow: 6),
+      const FRect(320, 1053, 640, 188, width: 2.4),
       const FPill(607, 1031, 109, 48, 'إقرار', size: 13.5),
       const FText(860, 1084, 'أقر أن البيانات الواردة بالبطاقة الضريبية / شهادة التسجيل المراد تجديدها صحيحة وتحت مسئوليتي', size: 11, bold: true),
       ...signerField(919, 1117, 'اسم مقدم الطلب :', 'signerName', 625),

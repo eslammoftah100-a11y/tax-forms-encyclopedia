@@ -25,7 +25,7 @@ final formClearance = FormDef(
   pages: [
     [
       ...letterhead(931, 450, gap: 31, size: 13.5),
-      ...emblemAndNo(394, 411, 72, 'نموذج رقم ( ١ ) حسابات ممولين', 503),
+      ...emblemAndNo(394, 403, 85, 'نموذج رقم ( ١ ) حسابات ممولين', 503),
       const FRect(326, 527, 143, 61, width: 1.3),
       const FLabeled(462, 535, 'طلب رقم :', '', 355, size: 12.5, input: false),
       const FText(462, 563, 'التاريخ :   /   /   ٢٠م.', size: 12.5),

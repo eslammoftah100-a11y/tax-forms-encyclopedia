@@ -297,7 +297,7 @@ class _Found extends StatelessWidget {
                         padding: const EdgeInsetsDirectional.only(end: 12, bottom: 2),
                         child: Text(
                           [
-                            if (c != null) '${c.title} (${c.no})',
+                            if (c != null) '${titleOf(context.read<AppStore>(), c)} (${c.no})',
                             if (!f.period.isAll) detail.isEmpty ? f.period.label : '${f.period.label} ($detail)',
                             if (f.sort != SavedSort.newest) f.sort.label,
                           ].join('، '),
@@ -326,7 +326,7 @@ class _KindList extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder(
     valueListenable: filter.kindQuery,
     builder: (context, v, _) {
-      final q = v.text.trim(), now = filter.now(), n = <String, int>{};
+      final s = context.read<AppStore>(), q = v.text.trim(), now = filter.now(), n = <String, int>{};
       final inPeriod = querySaved(forms, period: filter.period, now: now);
       for (final f in inPeriod) {
         n[f.formId] = (n[f.formId] ?? 0) + 1;
@@ -334,11 +334,11 @@ class _KindList extends StatelessWidget {
       int count(CatalogItem c) => n[c.def!.id] ?? 0;
       final all = [
         for (final c in catalog)
-          if (c.ready && (q.isEmpty || matches('${c.no} ${c.title} ${c.group.title} ${c.topic} ${noLabel(c)}', q))) c,
+          if (c.ready && (q.isEmpty || matches('${c.no} ${titleOf(s, c)} ${c.group.title} ${c.topic} ${noLabel(c)}', q))) c,
       ];
       final used = all.where((c) => count(c) > 0).toList();
       Widget row(CatalogItem? c, int n) =>
-          _PickRow(c?.title ?? 'كل النماذج', sub: c == null ? '' : noLabel(c), hit: q, count: n, bold: c == null, on: filter.kind == c, onTap: () => filter.set(() => filter.kind = c));
+          _PickRow(c == null ? 'كل النماذج' : titleOf(s, c), sub: c == null ? '' : noLabel(c), hit: q, count: n, bold: c == null, on: filter.kind == c, onTap: () => filter.set(() => filter.kind = c));
       return _PickList([
         if (q.isEmpty) row(null, inPeriod.length),
         if (used.isNotEmpty) _KindHead(filter.period.isAll ? 'لها محفوظات عندك' : 'لها محفوظات في الفترة المختارة'),

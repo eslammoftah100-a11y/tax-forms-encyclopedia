@@ -260,7 +260,7 @@ List<FE> gridTable({
 
 /// إطار قسم سميك بظل، وعليه لسان العنوان أعلى اليمين.
 List<FE> section(double xl, double xr, double yt, double yb, {required double tabL, required double tabR, required double tabT, required double tabB, required String title, double size = 14.5}) => [
-  FRect(xl, yt, xr - xl, yb - yt, width: 2.4, shadow: 6),
-  FRect(tabL, tabT, tabR - tabL, tabB - tabT, width: 1.3, shadow: 2.5),
+  FRect(xl, yt, xr - xl, yb - yt, width: 2.4),
+  FRect(tabL, tabT, tabR - tabL, tabB - tabT, width: 1.3),
   tc(tabR - 8, (tabT + tabB) / 2, title, size: size, bold: true),
 ];

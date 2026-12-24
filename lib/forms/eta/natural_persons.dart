@@ -29,7 +29,7 @@ FText _n(double c, String n) => tc(932, c, n);
 
 final _page1 = <FE>[
   ...letterhead(966, 394, gap: 23, size: 13, xs: [966, 939, 966]),
-  ...emblemAndNo(383, 389, 66, 'نموذج رقم ( ١ ) تسجيل', 468, size: 12),
+  ...emblemAndNo(383, 378, 85, 'نموذج رقم ( ١ ) تسجيل', 468, size: 12),
   tc(634, 428.5, 'طلــب تسجيــل ( الأشخاص الطبيعيين )', size: 15, bold: true, align: FAlign.center),
   tc(636, 461, 'بمصلحة الضرائب المصرية', size: 13.5, bold: true, align: FAlign.center),
   tc(634, 490, 'وإصدار بطاقة ضريبية / شهادة تسجيل', size: 13.5, bold: true, align: FAlign.center),

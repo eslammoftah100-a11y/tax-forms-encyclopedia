@@ -31,7 +31,7 @@ final formAuditDate = FormDef(
     [
       ...letterhead(943, 398, gap: 29.5, size: 13, xs: [943, 935, 951]),
       ...nIssuer(951, 714, [490, 513, 536, 558], size: 10.8),
-      const FEmblem(353, 401, 82),
+      const FEmblem(351.5, 397, 85),
       nc(400, 503, 'نموذج رقم ( ٤ ) فحص', 12.6, b: false),
       ...nRefBox(330, 469, 518, 576),
       ...nTaxBox(330, 469, 581, 663, kAuditTaxOpts, ys: [594, 612, 630, 649]),
@@ -88,7 +88,7 @@ final formVisitResult = FormDef(
     [
       ...letterhead(946, 408, gap: 30, size: 13, xs: [946, 938, 954]),
       ...nIssuer(953, 716, [502, 524, 547, 569], size: 10.8),
-      const FEmblem(361, 400, 73),
+      const FEmblem(355, 387, 85),
       nc(407, 490, 'نموذج رقم ( ٢/٤ ) فحص', 12.9, b: false),
       ...nRefBox(337, 476, 506, 564),
       ...nTaxBox(337, 476, 568, 651, kAuditTaxOpts, ys: [581, 600, 618, 637]),
@@ -139,7 +139,7 @@ final formPrepareDocs = FormDef(
     [
       ...letterhead(941, 389, gap: 30, size: 13, xs: [941, 933, 949]),
       ...nIssuer(949, 712, [482, 505, 527, 550], size: 10.8),
-      const FEmblem(357, 400, 72),
+      const FEmblem(350.5, 386, 85),
       nc(395, 489, 'نموذج رقم ( ٣/٤ ) فحص', 12.9, b: false),
       ...nRefBox(325, 465, 504, 562),
       ...nTaxBox(326, 466, 567, 650, kAuditTaxOpts, ys: [580, 599, 618, 636]),
@@ -154,7 +154,6 @@ final formPrepareDocs = FormDef(
       ni(466.9, 811, 440.5, 'days', 'المهلة بالأيام', 15.8, kind: FKind.number, group: _gDocs),
       nt(436.2, 811, 'يوم ) من تاريخ', 15.8, b: true),
       nt(946, 840, 'إخطاركم.', 15.6, b: true),
-      const FShade(350, 862, 598, 32.5),
       const FRect(350, 862, 598, 195, width: 2),
       for (var i = 1; i < 6; i++) FLineE(350, 862 + 32.5 * i, 948, 862 + 32.5 * i, width: 1.4),
       const FLineE(913, 862, 913, 1057, width: 1.4),
@@ -190,7 +189,7 @@ final formCarTax = FormDef(
     [
       ...letterhead(943, 408, gap: 30, size: 13, xs: [943, 935, 951]),
       ...nIssuer(951, 713, [502, 524, 547, 569], size: 10.8),
-      const FEmblem(345, 404, 80),
+      const FEmblem(342.5, 399, 85),
       nc(389, 507, 'نموذج رقم ( ٥/٧ ) فحص', 12.9, b: false),
       ...nRefBox(322, 461, 524, 582),
       nc(655, 640, 'إخطـــــــار', 24),
@@ -232,7 +231,7 @@ final formWithholdingClaim = FormDef(
   pages: [
     [
       ...letterhead(948, 411, gap: 37, size: 13.6, xs: [948, 933, 953]),
-      const FEmblem(341, 396, 74),
+      const FEmblem(335.5, 385, 85),
       nc(376, 507, 'نموذج رقم ( ١١ ) فحص', 13.4, b: false),
       ...nRefBox(316, 433, 534, 596, size: 12, c1: 551, c2: 582, dateAt: 42, empty: '/     /    ٢٠م.', bold: true),
       nt(716, 554, 'مطالبـــة', 23, b: true),
@@ -258,7 +257,7 @@ final formWithholdingClaim = FormDef(
         nt(552, y, ')', 14.7),
         nt(528, y, t, 14.7),
       ],
-      const FShade(321, 989, 643, 36, gray: 0xE6),
+      const FShade(321, 989, 643, 36, gray: 0xFF), // أبيض: يحفظ موضع ما تحته كما كان
       const FRect(321, 989, 643, 28, width: 0),
       nt(957, 1002, 'الإجمالي :', 14.7, b: true),
       ni(895, 1002, 826, 'total', 'الإجمالي', 14.7, kind: FKind.amount, group: _gDiff),
@@ -314,7 +313,7 @@ List<FE> _vatHead(double top, String no, List<double> xs, double gap, double yHe
   nt(xs[1], yHead + gap, 'وزارة المالية', 12.2, b: true),
   nt(xs[2], yHead + gap * 2, 'مصلحة الضرائب المصرية', 11.6, b: true, u: underline),
   ...nIssuer(xs[3], issuerEnd, issuerY, size: 11.6, labels: kIssuerShort),
-  FEmblem(337, top, 72),
+  FEmblem(330.5, top, 85),
   nc(noCx, noC, '( نموذج $no فحص )', 14),
   ...nRefBox(boxL, boxR, boxT, boxB, dateLabel: 'التــاريـــــخ :', dateAt: 66, refLabel: 'رقم مرجعي:', empty: '/     /      ٢٠م', c1: boxT + 15, c2: boxT + 45),
 ];
@@ -330,7 +329,7 @@ final formVatEstimate = FormDef(
   crop: const [262, 366, 1012, 1426],
   pages: [
     [
-      ..._vatHead(388, '١٤', [905, 890, 907, 950], 23.5, 400, [465, 487, 509, 531], 721, 474, 485, 544, underline: false, noCx: 374),
+      ..._vatHead(376, '١٤', [905, 890, 907, 950], 23.5, 400, [465, 487, 509, 531], 721, 474, 485, 544, underline: false, noCx: 374),
       ..._registrant(950, 579, 604, 537, 530, 301, 447, 571, 593),
       nc(637, 642, 'إخطـــــــار', 20),
       nc(637, 671, 'بتقدير الضريبة على القيمة المضافة', 12.6),
@@ -370,7 +369,7 @@ final formVatAdjust = FormDef(
   crop: const [262, 366, 1012, 1426],
   pages: [
     [
-      ..._vatHead(406, '١٥', [906, 891, 908, 950], 23.5, 418, [483, 505, 527, 549], 721, 493, 504, 562, underline: false, noCx: 374),
+      ..._vatHead(392, '١٥', [906, 891, 908, 950], 23.5, 418, [483, 505, 527, 549], 721, 493, 504, 562, underline: false, noCx: 374),
       ..._registrant(951, 595, 622, 537, 530, 300, 447, 589, 612),
       nc(637, 660, 'إخطـــــــار', 19.6),
       nc(635, 695, 'بتعديل إقرار الضريبة على القيمة المضافة', 12.4),
@@ -434,7 +433,7 @@ final formVatExtra14 = FormDef(
   crop: const [262, 368, 1012, 1428],
   pages: [
     [
-      ..._vatHead(391, '١/١٤', [952, 935, 953, 953], 27.5, 414, [494, 518, 543, 567], 761, 478, 493, 551, noCx: 375),
+      ..._vatHead(378, '١/١٤', [952, 935, 953, 953], 27.5, 414, [494, 518, 543, 567], 761, 478, 493, 551, noCx: 375),
       ..._registrant(954, 605, 632, 540, 533, 304, 450, 601, 623),
       nc(640, 669, 'إخطـــــــار', 20),
       nc(641, 699, 'بعناصر الربط الإضافية', 13),
@@ -481,7 +480,7 @@ final formVatExtra15 = FormDef(
       nl(953, 531, 'مأمورية :', 'office_name', 736, 12.6, b: true, name: 'المأمورية المختصة', group: gIssuerN),
       nl(953, 558, 'عنوان المأمورية :', 'office_address', 739, 11.6, b: true, name: 'عنوان المأمورية', group: gIssuerN),
       nl(954, 583, 'رقم التليفــون :', 'office_phone', 737, 11.6, b: true, name: 'تليفون المأمورية', group: gIssuerN),
-      const FEmblem(335, 398, 73),
+      const FEmblem(329, 391, 85),
       nc(370, 488, '( نموذج ١/١٥  فحص )', 14.4),
       ...nRefBox(301, 448, 503, 561, dateLabel: 'التــاريـــــخ :', dateAt: 66, refLabel: 'رقم مرجعي:', empty: '/     /      ٢٠م', c1: 518, c2: 548),
       ..._registrant(954, 620, 646, 539, 532, 302, 449, 614, 636),

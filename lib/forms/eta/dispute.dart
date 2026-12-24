@@ -77,7 +77,7 @@ FormDef disputeForm({String lawNo = '152', String lawYear = '2026'}) {
     ],
     pages: [
       [
-        const FEmblem(105, 70, 112),
+        const FEmblem(89, 36, 144),
         const FText(610, 247, 'طلب', size: bs, bold: true, align: FAlign.center),
         FText(
           610,

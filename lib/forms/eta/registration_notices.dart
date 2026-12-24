@@ -122,7 +122,7 @@ final formRegistrationRefusal = FormDef(
     [
       ...nLetter([943, 935, 951], [430, 460, 490]),
       ...nIssuer(951, 713, [516, 538, 560, 583], size: 10.8),
-      const FEmblem(368, 394, 72),
+      const FEmblem(361.5, 380, 85),
       nc(409, 487, 'نموذج رقم ( ٨/١ ) تسجيل', 12.3, b: false),
       ...nRefBox(337, 483, 530, 588, c1: 544, c2: 574, dateLabel: 'تاريخ الإخطار :', dateAt: 70, size: 12.6, empty: '/    /    ٢٠م'),
       ...nTaxBox(337, 483, 595, 654, _regTaxes, ys: [608, 637], pad: 13, bold: true),
@@ -170,7 +170,7 @@ final formForcedRegistration = FormDef(
     [
       ...nLetter([951, 943, 958], [398, 428, 458]),
       ...nIssuer(958, 720, [483, 506, 528, 551], size: 10.8),
-      const FEmblem(368, 400, 72),
+      const FEmblem(361.5, 386, 85),
       nc(406, 500, 'نموذج رقم ( ١٠ ) تسجيل', 12.8, b: false),
       ...nRefBox(336, 483, 537, 597, c1: 553, c2: 583, dateLabel: 'تاريخ الإخطار :', dateAt: 70, size: 12.6, empty: '/    /    ٢٠م'),
       nc(661, 592, 'إخطــــار', 24),

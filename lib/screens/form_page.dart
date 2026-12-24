@@ -11,11 +11,15 @@ import '../services/output.dart';
 import '../ui/look.dart';
 import '../ui/widgets.dart';
 import 'fill.dart';
+import 'law.dart';
 import 'preview.dart';
 import 'saved.dart';
 
-/// تعريف النموذج للملء والطباعة. قانون إنهاء المنازعات رقمه وسنته من الإعدادات.
+/// تعريف النموذج للملء والطباعة. قانون إنهاء المنازعات رقمه وسنته مما حفظه المستخدم من صفحة الطلب.
 FormDef defOf(AppStore s, FormDef d) => d.id == kDisputeId ? disputeForm(lawNo: s.lawNo, lawYear: s.lawYear) : d;
+
+/// اسم النموذج في القوائم والعناوين: طلب إنهاء المنازعة برقم القانون الحالي.
+String titleOf(AppStore s, CatalogItem c) => c.def?.id == kDisputeId ? 'طلب إنهاء منازعة ضريبية (القانون ${s.lawNo} لسنة ${s.lawYear})' : c.title;
 
 CatalogItem? itemById(String id) => catalog.where((c) => c.def?.id == id).firstOrNull;
 
@@ -39,7 +43,7 @@ class FormPage extends StatelessWidget {
       ]),
       body: Column(
         children: [
-          PageHead(item.title, sub: noLabel(item)),
+          PageHead(titleOf(s, item), sub: noLabel(item)),
           Expanded(
             child: Mid(
               ListView(
@@ -53,6 +57,7 @@ class FormPage extends StatelessWidget {
                     ),
                   ),
                   RowTile(icon: Icons.print_outlined, title: 'النموذج فارغاً', sub: 'عرض أو مشاركة أو طباعة بلا كتابة', onTap: () => showPreview(context, def, const {}, def.title, blank: true)),
+                  if (def.id == kDisputeId) const LawRow(),
                   if (saved.isNotEmpty) ...[
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 6),

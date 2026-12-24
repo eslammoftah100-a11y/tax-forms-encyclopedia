@@ -26,12 +26,12 @@ FField _gap(double x, double xl, double c, String key, String label, double size
 FField _date(double x, double xl, double c, String key, String label, double size, int a, int b, {String group = ''}) => _gap(x, xl, c, key, label, size, kind: FKind.date, group: group, empty: '${' ' * a}/${' ' * b}/');
 
 /// الترويسة وبيانات الجهة، والشعار فوق رقم الاستمارة.
-List<FE> _head(List<double> xs, List<double> cs, double xEnd, double s, double numX, double numL, double numC, String no) => [
+List<FE> _head(List<double> xs, List<double> cs, double xEnd, double s, double numX, double numL, double numC, String no, double top, double d) => [
   nt(xs[0], cs[0], 'وزارة المالية', s, b: true),
   nt(xs[1], cs[1], 'مصلحة الضرائب المصرية', s, b: true),
   nl(xs[2], cs[2], 'منطقة ضرائب', 'office_region', xEnd, s, b: true, name: 'المنطقة الضريبية', group: gIssuerN, dots: false),
   nl(xs[3], cs[3], 'مأمورية ضرائب', 'office_name', xEnd, s, b: true, name: 'المأمورية المختصة', group: gIssuerN, dots: false),
-  FEmblem((numX + numL) / 2 - 32, numC - 90, 64),
+  FEmblem((numX + numL) / 2 - d / 2, top, d),
   nc((numX + numL) / 2, numC, '( استمارة رقم $no تقسيط )', 24),
 ];
 
@@ -71,7 +71,7 @@ final formInstallmentDecision = FormDef(
     [
       nt(1201, 85, 'وزارة المالية', 24, b: true),
       nt(1201, 128, 'مصلحة الضرائب المصرية', 24, b: true),
-      const FEmblem(221, 66, 64),
+      const FEmblem(189, 17, 128),
       nt(1201, 196, 'مأمورية ضرائب :', 23.6, b: true),
       ..._on(1046, 715, 196, 'office', 'المأمورية', 23.6, src: FSrc.office, group: gTaxpayerN),
       nt(431, 174, 'كود مأمورية :', 23.6, b: true),
@@ -158,7 +158,7 @@ final formInstallmentMemo = FormDef(
   ],
   pages: [
     [
-      ..._head(const [1090, 1090, 1090, 1090], const [291, 345, 400, 454], 560, 27.8, 340, 143, 179, '١'),
+      ..._head(const [1090, 1090, 1090, 1090], const [291, 345, 400, 454], 560, 27.8, 340, 143, 179, '١', 25, 128),
       nl(459, 221, 'ملف رقم :', 'fileNo', 90, 27.8, b: true, name: _fileNo, group: gTaxpayerN, dots: false),
       nc(616, 515, '( مذكرة تقسيط أو تعديل تقسيط )', 31.1),
       nt(1089, 567, 'اسم الممول :', 27.8, b: true),
@@ -215,7 +215,7 @@ final formInstallmentAgreement = FormDef(
   crop: _crop,
   pages: [
     [
-      ..._head(const [1142, 1166, 1155, 1155], const [169, 214, 258, 302], 600, 27.8, 473, 208, 173, '٣'),
+      ..._head(const [1142, 1166, 1155, 1155], const [169, 214, 258, 302], 600, 27.8, 473, 208, 173, '٣', 19, 128),
       nc(686, 350, 'محضر اتفاق بالسداد على أقساط', 29.8),
       ...nGrid(196, 1179, 374, 532, const [417, 457.5, 497.5], const [], frame: 2.6, line: 2.2),
       nl(1165, 395, 'اسم الممول :', 'taxpayer', 206, 25.6, b: true, src: FSrc.taxpayer, group: gTaxpayerN, dots: false),
@@ -277,7 +277,7 @@ final formInstallmentWarning = FormDef(
   crop: _crop,
   pages: [
     [
-      ..._head(const [1166, 1166, 1166, 1166], const [167, 221, 277, 331], 600, 28, 420, 213, 172, '٥'),
+      ..._head(const [1166, 1166, 1166, 1166], const [167, 221, 277, 331], 600, 28, 420, 213, 172, '٥', 18, 128),
       nl(401, 222, 'ملف رقم :', 'fileNo', 60, 28, b: true, name: _fileNo, group: gTaxpayerN, dots: false),
       nc(688, 449, 'إنذار بإلغاء اتفاق تقسيط', 31.1),
       nt(1165, 554, 'السيد :', 28, b: true),
@@ -328,7 +328,7 @@ final formInstallmentCancel = FormDef(
   ],
   pages: [
     [
-      ..._head(const [1166, 1166, 1166, 1166], const [163, 217, 273, 327], 600, 28, 453, 220, 167, '٧'),
+      ..._head(const [1166, 1166, 1166, 1166], const [163, 217, 273, 327], 600, 28, 453, 220, 167, '٧', 17, 128),
       nl(411, 218, 'ملف رقم :', 'fileNo', 60, 28, b: true, name: _fileNo, group: gTaxpayerN, dots: false),
       nc(688, 445, 'قرار إلغاء اتفاق تقسيط', 30.9),
       nt(1165, 496, 'السيد :', 28, b: true),

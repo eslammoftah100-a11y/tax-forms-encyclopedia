@@ -108,7 +108,7 @@ final formAppealSession = FormDef(
   pages: [
     [
       ...letterhead(975, 415, gap: 24, size: 13, xs: [975, 966, 985]),
-      const FEmblem(338, 391, 74),
+      const FEmblem(332.5, 382, 85),
       tc(379, 486, 'نموذج رقم ( ٢ ) طعن', size: 13.4, align: FAlign.center),
       const FRect(308, 501, 147, 53, width: 1.3),
       lc(446, 516, 'رقم مرجعي :', 'refNo', 320, size: 13, group: gNotice, inputLabel: 'الرقم المرجعي'),
@@ -166,7 +166,7 @@ final formAppealSession2 = FormDef(
   pages: [
     [
       ...letterhead(975, 429, gap: 24, size: 13, xs: [975, 966, 985]),
-      const FEmblem(363, 398, 74),
+      const FEmblem(357.5, 386, 85),
       tc(402, 493, 'نموذج رقم ( ٣/٢ ) طعن', size: 13.4, align: FAlign.center),
       const FRect(328, 507, 147, 53, width: 1.3),
       lc(466, 523, 'رقم مرجعي :', 'refNo', 340, size: 13, group: gNotice, inputLabel: 'الرقم المرجعي'),
@@ -225,7 +225,7 @@ final formAppealReferral = FormDef(
   pages: [
     [
       ...letterhead(971, 409, gap: 24, size: 13, xs: [971, 962, 980]),
-      const FEmblem(339, 391, 74),
+      const FEmblem(333.5, 382, 85),
       tc(377, 488, 'نموذج رقم ( ٤/٣ ) طعن', size: 13.4, align: FAlign.center),
       const FRect(303, 505, 147, 54, width: 1.3),
       lc(441, 521, 'رقم مرجعي :', 'refNo', 313, size: 13, group: gNotice, inputLabel: 'الرقم المرجعي'),
@@ -286,7 +286,7 @@ final formAppealCommitteeSession = FormDef(
       tc(935, 450, 'وزارة المالية', size: 13.2, bold: true),
       tc(944, 474, 'لجان الطعن الضريبي', size: 13.2, bold: true, underline: true),
       ..._issuer(953, 774, [501, 523, 545], _appealC),
-      const FEmblem(347, 355, 64),
+      const FEmblem(348, 360, 62),
       tc(379, 433, 'نموذج رقم ( ٥ ) طعن', size: 13.4, align: FAlign.center),
       const FRect(299, 448, 147, 53, width: 1.3),
       lc(437, 463, 'رقم مرجعي :', 'refNo', 310, size: 13, group: gNotice, inputLabel: 'الرقم المرجعي'),
@@ -351,7 +351,7 @@ final formAppealDecision = FormDef(
       tc(936, 432, 'وزارة المالية', size: 13.2, bold: true),
       tc(953, 457, 'لجان الطعن الضريبي', size: 13.2, bold: true, underline: true),
       ..._issuer(961, 781, [500, 522, 544], _appealC),
-      const FEmblem(367, 353, 61),
+      const FEmblem(369, 357, 57),
       tc(397, 426, 'نموذج رقم ( ١/٨ ) طعن', size: 13.4, align: FAlign.center),
       const FRect(322, 446, 147, 53, width: 1.3),
       lc(460, 461, 'رقم مرجعي :', 'refNo', 334, size: 13, group: gNotice, inputLabel: 'الرقم المرجعي'),
@@ -412,7 +412,7 @@ final formAppealSuspend = FormDef(
   pages: [
     [
       ...letterhead(949, 396, gap: 26, size: 13, xs: [949, 940, 957]),
-      const FEmblem(358, 384, 74),
+      const FEmblem(352.5, 382, 85),
       tc(405, 479, 'نموذج رقم ( ١/٦ ) طعن', size: 13.4, align: FAlign.center),
       const FRect(326, 493, 147, 57, width: 1.3),
       lc(464, 509, 'رقم مرجعي:', 'refNo', 337, size: 13, group: gNotice, inputLabel: 'الرقم المرجعي'),
@@ -465,7 +465,7 @@ final formAppealSettlementResult = FormDef(
   pages: [
     [
       ...letterhead(953, 396, gap: 26, size: 13, xs: [953, 944, 962]),
-      const FEmblem(367, 389, 74),
+      const FEmblem(361.5, 382, 85),
       tc(404, 486, 'نموذج رقم ( ٣/٦ ) طعن', size: 13.4, align: FAlign.center),
       const FRect(328, 499, 147, 58, width: 1.3),
       lc(466, 515, 'رقم مرجعي:', 'refNo', 340, size: 13, group: gNotice, inputLabel: 'الرقم المرجعي'),
@@ -525,7 +525,7 @@ final formAppealSettlementMinutes = FormDef(
       tc(940, 429, 'وزارة المالية', size: 13, bold: true),
       tc(959, 454, 'لجان الطعن الضريبي', size: 13, bold: true, underline: true),
       ..._issuer(990, 826, [472, 496, 520], _appealC),
-      const FEmblem(487, 392, 60),
+      const FEmblem(480.5, 388, 73),
       tc(365, 393, 'نموذج رقم ( ٢/٦ ) طعن', size: 13.4, align: FAlign.center),
       const FRect(287, 407, 154, 67, width: 1.3),
       lc(432, 422, 'رقم مرجعي:', 'refNo', 298, size: 13, group: gNotice, inputLabel: 'الرقم المرجعي'),

@@ -124,8 +124,6 @@ List<FE> nDebt(double l, double r, double t, double h1, double hb, double b, dou
   final e = [r, ...xs, l]; // حواف الأعمدة
   double mid(int i) => (e[i] + e[i + 1]) / 2;
   return [
-    FShade(l, t, r - l, hb - t, gray: 0xEC),
-    FShade(l, b, r - l, bt - b, gray: 0xEC),
     FRect(l, t, r - l, bt - t, width: 1.1),
     FLineE(l, hb, r, hb, width: 1),
     FLineE(l, b, r, b, width: 1),
