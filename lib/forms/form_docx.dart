@@ -99,23 +99,23 @@ class _W {
 
   // ---------------- XML ----------------
 
-  String rPr(double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f, int color = 0}) {
+  String rPr(double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f}) {
     final hs = (sizePt * 2).round().clamp(2, 400);
     final ff = f ?? font;
     return '<w:rPr><w:rFonts w:ascii="$ff" w:hAnsi="$ff" w:cs="$ff"/>'
         '${bold ? '<w:b/><w:bCs/>' : ''}'
-        '<w:color w:val="${color.toRadixString(16).padLeft(6, '0').toUpperCase()}"/><w:sz w:val="$hs"/><w:szCs w:val="$hs"/>'
+        '<w:color w:val="000000"/><w:sz w:val="$hs"/><w:szCs w:val="$hs"/>'
         '${underline ? '<w:u w:val="single"/>' : ''}${rtl ? '<w:rtl/>' : ''}</w:rPr>';
   }
 
-  String run(String t, double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f, int color = 0}) {
+  String run(String t, double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f}) {
     if (t.isEmpty) return '';
     final parts = t.split('\n');
     final b = StringBuffer();
     for (var i = 0; i < parts.length; i++) {
       if (i > 0) b.write('<w:r>${rPr(sizePt)}<w:br/></w:r>');
       b.write(
-        '<w:r>${rPr(sizePt, bold: bold, underline: underline, rtl: rtl, f: f, color: color)}'
+        '<w:r>${rPr(sizePt, bold: bold, underline: underline, rtl: rtl, f: f)}'
         '<w:t xml:space="preserve">${_x(parts[i])}</w:t></w:r>',
       );
     }
@@ -800,7 +800,7 @@ class _W {
           ts *= 0.97;
         }
         return (
-          par(run(e.text, ts, bold: e.bold, underline: e.underline, color: e.color), jc: jc, line: sz * 1.35, sizePt: ts, exact: true, before: before),
+          par(run(e.text, ts, bold: e.bold, underline: e.underline), jc: jc, line: sz * 1.35, sizePt: ts, exact: true, before: before),
           '',
           'top',
           before + sz * 1.35,

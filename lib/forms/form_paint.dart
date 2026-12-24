@@ -536,7 +536,7 @@ class _Painter {
             align: e.align,
             width: e.w == null ? null : D(e.w!),
             height: e.lineH,
-            color: e.color != 0 ? Color(0xFF000000 | e.color) : (e.gray ? const Color(0xFF333333) : null),
+            color: e.gray ? const Color(0xFF333333) : null,
           );
         case FLabeled():
           final (lw, base) = drawText(

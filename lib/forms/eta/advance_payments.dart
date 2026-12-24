@@ -10,13 +10,11 @@ import 'notice_kit.dart';
 const _cat = 'الدفعات المقدمة';
 const _crop = [0.0, 0.0, 1271.0, 1800.0];
 const _gReq = 'بيانات الطلب', _gPeriod = 'الفترة الضريبية', _gIn = 'بيانات الوارد', _gSign = 'مقدّم الطلب';
-const _blue = 0x0000B4;
 
 const _fileNo = FInput(key: 'fileNo', label: 'رقم الملف', group: gTaxpayerN, limit: 20, hint: 'الأجزاء بينها /، مثل 5/123/456/78/9');
 const _regNo = FInput(key: 'regNo', label: 'رقم التسجيل الضريبي', kind: FKind.regNo, src: FSrc.regNo, group: gTaxpayerN);
 const _regions = [('office_region', 'المنطقة الضريبية'), ('office_name', 'المأمورية المختصة'), ('office_address', 'عنوان المأمورية')];
 
-FText _bt(FText t) => FText(t.x, t.y, t.text, size: t.size, bold: t.bold, align: t.align, color: _blue);
 
 /// كل حرف في خانته؛ والأطول من الخانات يُقسم عليها بالتساوي، فيُقرأ الرقم كاملاً بترتيبه من اليسار.
 List<String> _spread(String t, int n) {
@@ -67,12 +65,12 @@ List<FE> _left(double cx, double l, double r, double c, String no) => [
 ];
 
 /// جدول «رقم الوارد / تاريخ الوارد» أو الصادر أسفلها. [t] أعلاه.
-List<FE> _ref(double l, double r, double t, String no, String date, String noName, String dateName, String group, {bool blue = false}) {
+List<FE> _ref(double l, double r, double t, String no, String date, String noName, String dateName, String group) {
   final x = l + (r - l) * 0.503, a = nt(r - 9, t + 15.5, no, 20.4, b: true), b = nt(r - 9, t + 46, date, 20.4, b: true);
   return [
     ...nGrid(l, r, t, t + 61, [t + 30.5], [x], frame: 2.2, line: 2),
-    blue ? _bt(a) : a,
-    blue ? _bt(b) : b,
+    a,
+    b,
     FField('refNo', noName, x - 10, nTop(t + 15.5, 18), x - l - 20, size: 18, group: group, own: true, centerValue: true),
     FDots(x - 12, l + 13, t + 23, step: 4.2, r: 0.78),
     FField('docDate', dateName, x - 10, nTop(t + 46, 18), x - l - 20, size: 18, kind: FKind.date, group: group, own: true, centerValue: true),
@@ -156,7 +154,7 @@ final formAdvanceRequest = FormDef(
       nt(1171, 825, 'وتنتهي في', 23.4, b: true),
       nd(1078.3, 825, 853.3, 'periodTo', 'نهاية الفترة الضريبية', 23.4, empty: '       /             /             ٢٠', group: _gPeriod),
       nt(847, 825, 'مع التزامي بأداء مبلغ يعادل ٦٠% تحت حساب الضريبة المستحقة عن الفترة', 23.4, b: true),
-      nt(1171, 859, 'الضريبية المذكورة على ثلاثة دفعات متساوية وفقاً لما يلي :-', 24, b: true),
+      nt(1171, 859, 'الضريبية المذكورة على ثلاث دفعات متساوية وفقاً لما يلي :-', 24, b: true),
       nt(1076, 906, '( أ )', 24, b: true),
       ...nGrid(181, 1026, 884, 953, const [], const [384], frame: 2.4, line: 2.2),
       nt(1014, 903, 'آخر ضريبة تم الإقرار بها عن الفترة الضريبية السابقة على تقديم', 24, b: true),
@@ -348,18 +346,18 @@ final formAdvanceWithdrawal = FormDef(
   pages: [
     [
       const FOrnament(71, 30, 1136, 1645, lines: [(71, 30, 1207, 30, 1.8), (71, 1674, 1207, 1674, 1.8), (71, 30, 71, 1674, 1.8), (1203, 30, 1203, 1674, 1.8), (1207, 30, 1207, 1674, 1.4)]),
-      _bt(nc(953, 116, 'وزارة المالية', 21.6)),
-      _bt(nc(953, 160, 'مصلحة الضرائب المصرية', 21.6)),
+      nc(953, 116, 'وزارة المالية', 21.6),
+      nc(953, 160, 'مصلحة الضرائب المصرية', 21.6),
       ..._payer(1167, 760, [198, 243, 298, 341, 392], 962),
       const FEmblem(253, 64, 64),
-      _bt(nc(285, 150, 'نموذج ( ٤ ) دفعات مقدمة', 21.3)),
-      _bt(nc(342, 197, 'رقم الملف', 19.4)),
+      nc(285, 150, 'نموذج ( ٤ ) دفعات مقدمة', 21.3),
+      nc(342, 197, 'رقم الملف', 19.4),
       ..._comb(const [93, 122, 155, 187], const {}, 230, 267, 'fileNoExt', 0),
       ..._comb(const [206, 243, 268, 297, 326, 357, 393, 412, 437, 468, 493, 524, 552, 580], const {1, 6, 9, 11}, 230, 267, 'fileNo', 0),
-      _bt(nc(341, 293, 'رقم التسجيل', 19.4)),
+      nc(341, 293, 'رقم التسجيل', 19.4),
       ..._comb(const [209, 243, 272, 303, 328, 359, 397, 415, 440, 471], const {3, 6}, 310, 345, 'regNo', 0),
-      ..._ref(113, 455, 377, 'رقم الـــوارد:-', 'تاريخ الوارد:-', 'رقم الوارد', 'تاريخ الوارد', _gIn, blue: true),
-      nt(855, 523, 'طلب العدول عن نظام الدفعات المقدمة *', 25, b: true),
+      ..._ref(113, 455, 377, 'رقم الـــوارد:-', 'تاريخ الوارد:-', 'رقم الوارد', 'تاريخ الوارد', _gIn),
+      nc(645, 523, 'طلب العدول عن نظام الدفعات المقدمة', 25),
       const FLineE(582, 561, 708, 561, width: 2.6),
       nt(1135, 617, 'السيد الأستاذ / رئيس مأمورية ضرائب:', 23.6, b: true),
       ni(779.6, 617, 340, 'office', 'المأمورية', 23.6, src: FSrc.office, group: gTaxpayerN, dots: false),
