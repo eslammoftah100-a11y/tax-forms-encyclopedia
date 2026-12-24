@@ -536,7 +536,7 @@ class _Painter {
             align: e.align,
             width: e.w == null ? null : D(e.w!),
             height: e.lineH,
-            color: e.gray ? const Color(0xFF333333) : null,
+            color: e.color != 0 ? Color(0xFF000000 | e.color) : (e.gray ? const Color(0xFF333333) : null),
           );
         case FLabeled():
           final (lw, base) = drawText(
@@ -688,6 +688,12 @@ class _Painter {
   }
 
   void _ornament(FOrnament e) {
+    if (e.lines.isNotEmpty) {
+      for (final (x1, y1, x2, y2, w) in e.lines) {
+        c.drawLine(Offset(X(x1), Y(y1)), Offset(X(x2), Y(y2)), stroke(w)..strokeCap = StrokeCap.square);
+      }
+      return;
+    }
     final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h)), b = D(e.band);
     c.drawDRRect(RRect.fromRectAndRadius(r, Radius.zero), RRect.fromRectAndRadius(r.deflate(b), Radius.zero), Paint()..color = style.ink);
     final p = Paint()
@@ -725,6 +731,12 @@ class _Painter {
   }
 
   void _rect(FRect e) {
+    if (e.comb.isNotEmpty) {
+      for (final (x1, y1, x2, y2, w) in combLines(e)) {
+        c.drawLine(Offset(X(e.x + x1), Y(e.y + y1)), Offset(X(e.x + x2), Y(e.y + y2)), stroke(w)..strokeCap = StrokeCap.square);
+      }
+      return;
+    }
     if (e.width <= 0) return; // إطار بلا حدود: يجمع عناصره في Word فقط
     final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), m.span(e.y, e.h) * k);
     if (e.shadow > 0) {
@@ -795,6 +807,14 @@ class _Painter {
     }
   }
 }
+
+/// خطوط الخانة المشطية ([FRect.comb]) من ركنها الأيسر الأعلى: القاعدة والجانبان ثم الفواصل، وسُمك كل خط.
+List<(double, double, double, double, double)> combLines(FRect e) => [
+  (0, e.h, e.w, e.h, e.width),
+  (0, 0, 0, e.h, e.width),
+  (e.w, 0, e.w, e.h, e.width),
+  for (final (x, tall) in e.comb) (x, tall ? 0 : e.h * 0.5, x, e.h, tall ? e.width : e.width * 0.6),
+];
 
 /// عدد لفات حلزون الإطار المزخرف.
 const ornamentTurns = 2.6;
@@ -1268,7 +1288,7 @@ FInputRule inputRule(FInput i) {
   if (i.kind == FKind.amount) return const FInputRule(digits: true, decimal: true);
   if (i.kind == FKind.number) return const FInputRule(digits: true);
   if (k == 'phone' || k.endsWith('_phone')) return const FInputRule(digits: true, fixedMax: 11);
-  if (k == 'fax') return const FInputRule(digits: true, extra: ' /');
+  if (k == 'fax' || k == 'office_fax') return const FInputRule(digits: true, extra: ' /');
   if (k.endsWith('_day') || k.endsWith('_month')) return const FInputRule(digits: true, fixedMax: 2);
   if (k.endsWith('GradYear') || k.endsWith('_gradYear')) return const FInputRule(digits: true, fixedMax: 4);
   if (k == 'postalCode') return const FInputRule(digits: true, fixedMax: 5);
@@ -1306,7 +1326,7 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
     final n = ((availPt * 0.96 / avg(sizePt, bold, rule.digits)).floor()) * lines;
     var lim = math.max(3, n);
     // 1.3: البريد حروف لاتينية أعرض، والعنوان الكامل أهم من حجم خطه: ما يسعه المكان بعد تصغير مقروء
-    if (key == 'email') lim = math.min(50, (availPt * 0.96 / (formTextWidth(_mail, sizePt, bold: bold, font: font) / _mail.length * 0.62)).floor());
+    if (key == 'email' || key == 'office_email') lim = math.min(50, (availPt * 0.96 / (formTextWidth(_mail, sizePt, bold: bold, font: font) / _mail.length * 0.62)).floor());
     // رقم التسجيل والرقم القومي بطولهما الكامل دائماً؛ التليفون بحد 11 أو مساحته أيهما أقل
     if (rule.fixedMax != null) lim = rule.fixedMax! == 9 || rule.fixedMax! == 14 ? rule.fixedMax! : math.min(lim, rule.fixedMax!);
     out[key] = out.containsKey(key) ? math.min(out[key]!, lim) : lim;

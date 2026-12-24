@@ -99,23 +99,23 @@ class _W {
 
   // ---------------- XML ----------------
 
-  String rPr(double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f}) {
+  String rPr(double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f, int color = 0}) {
     final hs = (sizePt * 2).round().clamp(2, 400);
     final ff = f ?? font;
     return '<w:rPr><w:rFonts w:ascii="$ff" w:hAnsi="$ff" w:cs="$ff"/>'
         '${bold ? '<w:b/><w:bCs/>' : ''}'
-        '<w:color w:val="000000"/><w:sz w:val="$hs"/><w:szCs w:val="$hs"/>'
+        '<w:color w:val="${color.toRadixString(16).padLeft(6, '0').toUpperCase()}"/><w:sz w:val="$hs"/><w:szCs w:val="$hs"/>'
         '${underline ? '<w:u w:val="single"/>' : ''}${rtl ? '<w:rtl/>' : ''}</w:rPr>';
   }
 
-  String run(String t, double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f}) {
+  String run(String t, double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f, int color = 0}) {
     if (t.isEmpty) return '';
     final parts = t.split('\n');
     final b = StringBuffer();
     for (var i = 0; i < parts.length; i++) {
       if (i > 0) b.write('<w:r>${rPr(sizePt)}<w:br/></w:r>');
       b.write(
-        '<w:r>${rPr(sizePt, bold: bold, underline: underline, rtl: rtl, f: f)}'
+        '<w:r>${rPr(sizePt, bold: bold, underline: underline, rtl: rtl, f: f, color: color)}'
         '<w:t xml:space="preserve">${_x(parts[i])}</w:t></w:r>',
       );
     }
@@ -255,8 +255,8 @@ class _W {
 
   /// أشكال مستديرة (خاتم، لسان بيضاوي، إطار بأركان مدورة) في نماذج الموسوعة: صورة خلف كلام خليتها، بمقاسها.
   final shapes = <Uint8List>[];
-  String shapePar(double w, double h, double rx, double ry, double line) {
-    shapes.add(roundPng(w, h, rx, ry, line));
+  String shapePar(double w, double h, double rx, double ry, double line, {Uint8List? png}) {
+    shapes.add(png ?? roundPng(w, h, rx, ry, line));
     final id = _id++, cx = (w * _emu).round(), cy = (h * _emu).round();
     return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="12" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr><w:r><w:drawing>'
         '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${(4e8 / math.max(100, w * h)).round() + 2}" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">'
@@ -518,6 +518,7 @@ class _W {
   /// إطار صغير بلا خطوط داخلية وفيه عنصر واحد بسيط على الأكثر (مربع خانة): خلية بحدود في صفها.
   bool simpleBox(_N b) =>
       b.isBox &&
+      (b.el as FRect).comb.isEmpty &&
       b.lines.every((ln) => ln.$5 == FLine.dotted) &&
       b.kids.length <= 1 &&
       b.kids.every((k) => !k.isBox && k.k != _K.labeled && k.k != _K.para);
@@ -799,7 +800,7 @@ class _W {
           ts *= 0.97;
         }
         return (
-          par(run(e.text, ts, bold: e.bold, underline: e.underline), jc: jc, line: sz * 1.35, sizePt: ts, exact: true, before: before),
+          par(run(e.text, ts, bold: e.bold, underline: e.underline, color: e.color), jc: jc, line: sz * 1.35, sizePt: ts, exact: true, before: before),
           '',
           'top',
           before + sz * 1.35,
@@ -988,7 +989,7 @@ class _W {
     final val = switch (e.style) {
       FLine.dotted => 'dotted',
       FLine.dashed => 'dashed',
-      FLine.solid => 'single',
+      FLine.solid => tableDef && e.doubled && bx.lines.isEmpty ? 'double' : 'single',
     };
     final sh = e.shadow > 0 ? w + m.d(e.shadow) * 0.6 : w;
     final bd = e.width <= 0
@@ -1011,6 +1012,16 @@ class _W {
     final vs = solid
         .where((ln) => (ln.$1 - ln.$3).abs() <= 1 && (ln.$2 - ln.$4).abs() >= math.min(8, bh * 0.3))
         .toList();
+    if (e.comb.isNotEmpty) {
+      // خانات مشطية: رسمها صورة خلف الأرقام، والأرقام في خلاياها
+      final (inner, ih) = flowOf(bx.kids, bl, br, bx.t);
+      final cells = <_Cell>[
+        if (gapR > 0.3) (gapR, '', '', 'top'),
+        (br - bl, '${shapePar(br - bl, bh, 0, 0, 0, png: combPng(e, br - bl, bh))}$inner', '', 'top'),
+        if (gapL > 0.3) (gapL, '', '', 'top'),
+      ];
+      return (table([cells], [bh]), math.max(bh, ih + 0.6 + (inner.endsWith('</w:tbl>') ? 0.6 : 0)));
+    }
     if (hs.isEmpty && vs.isEmpty) {
       final round = e.radius > 0 && e.width > 0 && (tableDef || e.radius * 2 >= e.w); // دائرة الختم في كل النماذج
       final (inner0, ih) = flowOf(bx.kids, bl + 3, br - 3, bx.t + 2.5);
@@ -1290,12 +1301,38 @@ Uint8List roundPng(double wPt, double hPt, double rx, double ry, double line) {
   return grayPng(px, w, h);
 }
 
+/// الخانة المشطية ([FRect.comb]) صورة PNG بمقاسها، بنفس خطوط PDF.
+Uint8List combPng(FRect e, double wPt, double hPt) {
+  const k = 220 / 72;
+  final w = math.max(8, (wPt * k).round()), h = math.max(8, (hPt * k).round()), s = wPt * k / e.w;
+  final px = Uint8List(w * h)..fillRange(0, w * h, 255);
+  for (final (x1, y1, x2, y2, lw) in combLines(e)) {
+    final t = math.max(2, (lw * s).round());
+    // الخط كامل داخل الصورة عند حوافها
+    final l = (math.min(x1, x2) * s - t / 2).round().clamp(0, w - t), r = (math.max(x1, x2) * s + t / 2).round().clamp(l + t, w);
+    final a = y1 == y2 ? h - t : (y1 / e.h * h).round().clamp(0, h - 1);
+    for (var y = a; y < h; y++) {
+      px.fillRange(y * w + l, y * w + r, 17);
+    }
+  }
+  return grayPng(px, w, h);
+}
+
 /// الإطار المزخرف ([FOrnament]) صورة PNG بمقاس الصفحة (150 نقطة/بوصة)، بنفس رسم PDF.
 Uint8List ornamentPng(FormDef def, int page, FOrnament e) {
   const k = 150 / 72;
   final m = FMap(def, page);
   final w = (m.pageW * k).round(), h = (m.pageH * k).round();
   final px = Uint8List(w * h)..fillRange(0, w * h, 255);
+  if (e.lines.isNotEmpty) {
+    for (final (x1, y1, x2, y2, lw) in e.lines) {
+      final t = math.max(2, (m.d(lw) * k).round()), a = (m.x(x1) * k).round(), b = (m.y(y1) * k).round();
+      for (var y = b; y < math.min(h, math.max(b + t, (m.y(y2) * k).round() + t)); y++) {
+        px.fillRange(y * w + a, y * w + math.min(w, math.max(a + t, (m.x(x2) * k).round() + t)), 17);
+      }
+    }
+    return grayPng(px, w, h);
+  }
   final l = m.x(e.x) * k, t = m.y(e.y) * k, r = m.x(e.x + e.w) * k, b = m.y(e.y + e.h) * k, bw = m.d(e.band) * k;
   for (var y = math.max(0, t.round()); y < math.min(h, b.round()); y++) {
     for (var x = math.max(0, l.round()); x < math.min(w, r.round()); x++) {

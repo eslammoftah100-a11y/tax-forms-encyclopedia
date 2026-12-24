@@ -27,8 +27,8 @@ FLabeled nl(double x, double c, String label, String key, double xl, double size
 const kDot = 0.272; // عرض النقطة نسبة من حجم الخط
 
 /// خانة داخل جملة: نقط بعرضها حتى تُملأ. [dots] false: فراغ بلا نقط كما في الأصل.
-FField ni(double x, double c, double xl, String key, String label, double size, {FKind kind = FKind.text, String group = '', FSrc src = FSrc.none, bool dots = true, bool input = true, bool center = false, String hint = '', bool own = false, String? empty, double? row}) =>
-    FField(key, label, x, nTop(c, size), x - xl, size: size, fit: row != null, lineGap: row ?? 0, kind: kind, group: group, src: src, input: input, centerValue: center, hint: hint, own: own, empty: empty ?? (dots ? '.' * ((x - xl) / (size * kDot)).floor() : ''));
+FField ni(double x, double c, double xl, String key, String label, double size, {FKind kind = FKind.text, String group = '', FSrc src = FSrc.none, bool dots = true, bool input = true, bool center = false, String hint = '', bool own = false, String? empty, double? row, int? limit}) =>
+    FField(key, label, x, nTop(c, size), x - xl, size: size, fit: row != null, lineGap: row ?? 0, kind: kind, group: group, src: src, input: input, centerValue: center, hint: hint, own: own, limit: limit, empty: empty ?? (dots ? '.' * ((x - xl) / (size * kDot)).floor() : ''));
 
 /// تاريخ داخل جملة.
 FField nd(double x, double c, double xl, String key, String label, double size, {String empty = '/      /    ٢٠م.', String group = '', bool input = true}) =>

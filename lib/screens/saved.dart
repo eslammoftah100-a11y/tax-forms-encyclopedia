@@ -316,7 +316,7 @@ class _Found extends StatelessWidget {
   );
 }
 
-/// قائمة النموذج: «كل النماذج»، ثم ما له محفوظات بعدده (في الفترة المختارة)، ثم الباقي في المجموعات الخمس.
+/// قائمة النموذج: «كل النماذج»، ثم ما له محفوظات بعدده (في الفترة المختارة)، ثم الباقي في المجموعات.
 class _KindList extends StatelessWidget {
   const _KindList(this.filter, this.forms);
   final SavedFilter filter;

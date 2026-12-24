@@ -28,7 +28,9 @@ FValues trialValues(FormDef def, {int variant = 0, int? free}) {
     for (final i in def.inputs)
       if (i.key == 'fileNo') i.key: '5/123/456/78/9' else if (_filler[i.key] case final t?) i.key: limits[i.key] == null ? t : clipText('$t ${demoText(limits[i.key]!, seed: 1)}', limits[i.key]!),
   };
-  if (limits['email'] case final n?) base['email'] = '${'example.company.for.trial.copy.of.forms'.substring(0, (n - 12).clamp(1, 38))}@example.com';
+  for (final k in const ['email', 'office_email']) {
+    if (limits[k] case final n?) base[k] = '${'example.company.for.trial.copy.of.forms'.substring(0, (n - 12).clamp(1, 38))}@example.com';
+  }
   final v = demoValues(def, limits, base, variant);
   if (free != null) {
     for (final (n, i) in def.inputs.indexed) {

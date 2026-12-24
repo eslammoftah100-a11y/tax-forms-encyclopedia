@@ -65,7 +65,10 @@ class FText extends FE {
     this.lineH = 1.35,
     this.gray = false,
     this.showIf = '',
+    this.color = 0,
   });
+  /// لون النص المطبوع كما في الأصل (0xRRGGBB)، و0 = أسود النموذج (رؤوس نموذج 4 دفعات مقدمة الزرقاء).
+  final int color;
   /// يُطبع فقط لو الخانة [showIf] مملوءة (عنوان صغير داخل مربع مثل «كود الفرع»؛ المربع الفارغ يبقى فارغاً).
   /// 1.27: أو «مفتاح=قيمة» / «!مفتاح=قيمة» (عنوان يتبع اختياراً، مثل «التوقف الجزئى/الكلى عن»).
   final String showIf;
@@ -210,7 +213,11 @@ class FRect extends FE {
     this.style = FLine.solid,
     this.doubled = false,
     this.pdfOnly = false,
+    this.comb = const [],
   });
+  /// خانات مشطية مفتوحة من أعلى (4 دفعات مقدمة): فواصلها (بُعدها عن يسار الإطار، وهل هي بكامل الارتفاع).
+  /// في Word صورة خلف الأرقام كالأشكال المستديرة.
+  final List<(double, bool)> comb;
   /// خط إطار ثانٍ مزاح يُرسم على الشاشة وفي PDF فقط، بلا تعبئة (ظل إطار «إرشادات» في 38).
   final bool pdfOnly;
   /// إطار مزدوج: في Word حد مزدوج، وفي الرسم يُضاف خطه الداخلي بـ[FLineE.pdfOnly].
@@ -296,7 +303,9 @@ class FSlots extends FE {
 
 /// إطار مزخرف حول الصفحة (شهادة براءة الذمة): شريط أسود عرضه [band] فيه حلزونات بيضاء.
 class FOrnament extends FE {
-  const FOrnament(this.x, this.y, this.w, this.h, {this.band = 12});
+  const FOrnament(this.x, this.y, this.w, this.h, {this.band = 12, this.lines = const []});
+  /// إطار صفحة بخطوط رفيعة بدل الشريط (4 دفعات مقدمة): كل خط (س1، ص1، س2، ص2، سُمكه) ببكسل الأصل.
+  final List<(double, double, double, double, double)> lines;
   final double x, y, w, h, band;
 }
 
