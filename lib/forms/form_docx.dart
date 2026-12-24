@@ -25,6 +25,9 @@ String _x(String s) => s
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
+/// 0xRRGGBB ← «RRGGBB»؛ null = أسود.
+String _hex(int? c) => (c ?? 0).toRadixString(16).padLeft(6, '0').toUpperCase();
+
 int _tw(double pt) => (pt * 20).round();
 
 // في فقرة عربية (bidi) يقرأ Word قيم المحاذاة منطقياً: left = البداية (يمين الصفحة)، right = النهاية (يسارها).
@@ -32,7 +35,7 @@ const _jcR = 'left', _jcL = 'right';
 
 enum _K { text, para, labeled, field, mark, slots, emblem, pill, hline }
 
-typedef _Ln = (double, double, double, double, FLine, double);
+typedef _Ln = (double, double, double, double, FLine, double, {int? color});
 
 /// عنصر أو إطار بحدوده بالنقاط.
 class _N {
@@ -67,8 +70,9 @@ class _W {
   final String mfont; // خط القياس (خط الرسم)
   late FMap m;
   int _id = 1;
-  double get pageW => def.landscape ? kA4H : kA4W;
-  double get pageH => def.landscape ? kA4W : kA4H;
+  int page = 0; // الصفحة الجارية (الاتجاه قد يختلف بين الصفحات)
+  double get pageW => def.isLandscape(page) ? kA4H : kA4W;
+  double get pageH => def.isLandscape(page) ? kA4W : kA4H;
   double get _pageR => pageW - 18.0;
   /// نماذج الموسوعة المضافة (بعد الـ19): قواعد جداولها الكثيفة لا تمس نماذج السايح.
   bool get tableDef => def.dense;
@@ -100,23 +104,23 @@ class _W {
 
   // ---------------- XML ----------------
 
-  String rPr(double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f}) {
+  String rPr(double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f, int? color}) {
     final hs = (sizePt * 2).round().clamp(2, 400);
     final ff = f ?? font;
     return '<w:rPr><w:rFonts w:ascii="$ff" w:hAnsi="$ff" w:cs="$ff"/>'
         '${bold ? '<w:b/><w:bCs/>' : ''}'
-        '<w:color w:val="000000"/><w:sz w:val="$hs"/><w:szCs w:val="$hs"/>'
+        '<w:color w:val="${_hex(color)}"/><w:sz w:val="$hs"/><w:szCs w:val="$hs"/>'
         '${underline ? '<w:u w:val="single"/>' : ''}${rtl ? '<w:rtl/>' : ''}</w:rPr>';
   }
 
-  String run(String t, double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f}) {
+  String run(String t, double sizePt, {bool bold = false, bool underline = false, bool rtl = true, String? f, int? color}) {
     if (t.isEmpty) return '';
     final parts = t.split('\n');
     final b = StringBuffer();
     for (var i = 0; i < parts.length; i++) {
       if (i > 0) b.write('<w:r>${rPr(sizePt)}<w:br/></w:r>');
       b.write(
-        '<w:r>${rPr(sizePt, bold: bold, underline: underline, rtl: rtl, f: f)}'
+        '<w:r>${rPr(sizePt, bold: bold, underline: underline, rtl: rtl, f: f, color: color)}'
         '<w:t xml:space="preserve">${_x(parts[i])}</w:t></w:r>',
       );
     }
@@ -174,8 +178,8 @@ class _W {
 
   String get _tail => par('', sizePt: 1, line: 0.6, exact: true);
 
-  String border(String side, String val, double szPt) =>
-      '<w:$side w:val="$val" w:sz="${(szPt * 8).round().clamp(2, 96)}" w:space="0" w:color="000000"/>';
+  String border(String side, String val, double szPt, [int? color]) =>
+      '<w:$side w:val="$val" w:sz="${(szPt * 8).round().clamp(2, 96)}" w:space="0" w:color="${_hex(color)}"/>';
 
   /// جدول بخلايا من اليمين لليسار (bidiVisual).
   String table(List<List<_Cell>> rows, List<double> heights) {
@@ -256,8 +260,8 @@ class _W {
 
   /// أشكال مستديرة (خاتم، لسان بيضاوي، إطار بأركان مدورة) في نماذج الموسوعة: صورة خلف كلام خليتها، بمقاسها.
   final shapes = <Uint8List>[];
-  String shapePar(double w, double h, double rx, double ry, double line, {Uint8List? png}) {
-    shapes.add(png ?? roundPng(w, h, rx, ry, line));
+  String shapePar(double w, double h, double rx, double ry, double line, {Uint8List? png, int? color, int? fill}) {
+    shapes.add(png ?? roundPng(w, h, rx, ry, line, color: color, fill: fill));
     final id = _id++, cx = (w * _emu).round(), cy = (h * _emu).round();
     return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="12" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr><w:r><w:drawing>'
         '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${(4e8 / math.max(100, w * h)).round() + 2}" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">'
@@ -273,7 +277,8 @@ class _W {
   }
 
   /// صورة بمقاس الصفحة خلف الكلام (الإطار المزخرف).
-  String backdrop() {
+  /// [rel] مفتاح الصورة في الملف.
+  String backdrop([String rel = 'rIdFrame']) {
     final id = _id++;
     final w = (pageW * _emu).round(), h = (pageH * _emu).round();
     return '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="12" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr></w:pPr><w:r><w:drawing>'
@@ -284,7 +289,7 @@ class _W {
         '<wp:docPr id="$id" name="frame$id"/><wp:cNvGraphicFramePr/>'
         '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">'
         '<pic:pic><pic:nvPicPr><pic:cNvPr id="$id" name="frame.png"/><pic:cNvPicPr/></pic:nvPicPr>'
-        '<pic:blipFill><a:blip r:embed="rIdFrame"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
+        '<pic:blipFill><a:blip r:embed="$rel"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>'
         '<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="$w" cy="$h"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>'
         '</pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>';
   }
@@ -371,9 +376,9 @@ class _W {
         case FRect():
           boxes.add(_N(null, m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e));
         case FLineE() when !e.pdfOnly:
-          lineEls.add((m.x(e.x1), m.y(e.y1), m.x(e.x2), m.y(e.y2), e.style, e.width));
+          lineEls.add((m.x(e.x1), m.y(e.y1), m.x(e.x2), m.y(e.y2), e.style, e.width, color: e.color));
         case FDots():
-          lineEls.add((m.x(e.x1), m.y(e.y), m.x(e.x2), m.y(e.y), FLine.dotted, 0.8));
+          lineEls.add((m.x(e.x1), m.y(e.y), m.x(e.x2), m.y(e.y), FLine.dotted, 0.8, color: null));
         default:
           break;
       }
@@ -534,7 +539,9 @@ class _W {
       FLine.solid => 'single',
     };
     final sh = e.shadow > 0 ? w + m.d(e.shadow) * 0.6 : w;
-    return [border('top', val, w), border('left', val, w), border('bottom', val, sh), border('right', val, sh)].join();
+    final fill = e.fill == null ? '' : 'SHD:${_hex(e.fill)}';
+    if (e.width <= 0) return fill;
+    return [fill, if (!e.openTop) border('top', val, w, e.color), border('left', val, w, e.color), border('bottom', val, sh, e.color), border('right', val, sh, e.color)].join();
   }
 
   /// إطار يبدأ قبل موضع المؤشر (لسان عنوان القسم فوق حافته): يُقص أعلاه حتى أول عنصر فيه.
@@ -802,7 +809,7 @@ class _W {
           ts *= 0.97;
         }
         return (
-          par(run(e.text, ts, bold: e.bold, underline: e.underline), jc: jc, line: sz * 1.35, sizePt: ts, exact: true, before: before),
+          par(run(e.text, ts, bold: e.bold, underline: e.underline, color: e.color), jc: jc, line: sz * 1.35, sizePt: ts, exact: true, before: before),
           '',
           'top',
           before + sz * 1.35,
@@ -813,7 +820,7 @@ class _W {
         final lines = math.max(1, (tw(e.text, sz, bold: e.bold) / math.max(1, cw)).ceil());
         return (
           par(
-            run(e.text, sz, bold: e.bold, underline: e.underline),
+            run(e.text, sz, bold: e.bold, underline: e.underline, color: e.color),
             jc: e.align == FAlign.center ? 'center' : 'both',
             line: sz * e.lineH,
             sizePt: sz,
@@ -948,7 +955,7 @@ class _W {
         final bd = ['top', 'left', 'bottom', 'right'].map((s) => border(s, 'single', e.width * 0.8)).join();
         final pad = math.max(0.0, (nh - sz * 1.35) / 2);
         if (tableDef) {
-          return ('${before > 0.3 ? spacerIn(before) : ''}${shapePar(cw, nh, cw / 2, nh / 2, m.d(e.width))}${par(run(e.text, sz, bold: true), line: sz * 1.35, sizePt: sz, exact: true, before: math.max(0, pad - 0.6))}', '', 'top', before + nh);
+          return ('${before > 0.3 ? spacerIn(before) : ''}${shapePar(cw, nh, cw / 2, nh / 2, m.d(e.width), color: e.color, fill: e.fill)}${par(run(e.text, sz, bold: true), line: sz * 1.35, sizePt: sz, exact: true, before: math.max(0, pad - 0.6))}', '', 'top', before + nh);
         }
         return (par(run(e.text, sz, bold: true), line: sz * 1.35, sizePt: sz, exact: true, before: pad), bd, 'top', nh);
       case _K.hline:
@@ -966,7 +973,7 @@ class _W {
             sizePt: 1,
             exact: true,
             before: before,
-            bdr: '<w:pBdr><w:bottom w:val="$val" w:sz="$w" w:space="0" w:color="000000"/></w:pBdr>',
+            bdr: '<w:pBdr><w:bottom w:val="$val" w:sz="$w" w:space="0" w:color="${_hex(ln.color)}"/></w:pBdr>',
           ),
           '',
           'top',
@@ -1009,11 +1016,12 @@ class _W {
     final bd = e.width <= 0
         ? ''
         : [
-            border('top', val, w),
-            border('left', val, w),
-            border('bottom', val, sh),
-            border('right', val, sh),
+            if (!e.openTop) border('top', val, w, e.color),
+            border('left', val, w, e.color),
+            border('bottom', val, sh, e.color),
+            border('right', val, sh, e.color),
           ].join();
+    final own = e.fill == null ? '' : 'SHD:${_hex(e.fill)}'; // تعبئة الإطار نفسه
     final br = math.min(bx.r, r), bl = math.max(bx.l, l);
     final gapR = r - br, gapL = bl - l;
     final bh = bx.b - bx.t;
@@ -1043,7 +1051,7 @@ class _W {
       final inner = round ? '${shapePar(br - bl, math.max(bh, ih + 3), rd, rd, m.d(e.width))}$inner0' : inner0;
       final cells = <_Cell>[
         if (gapR > 0.3) (gapR, '', '', 'top'),
-        (br - bl, inner, '${shadeAt(bx.cx, bx.cy)}${round ? '' : bd}', 'top'),
+        (br - bl, inner, '${own.isNotEmpty && !round ? own : shadeAt(bx.cx, bx.cy)}${round ? '' : bd}', 'top'),
         if (gapL > 0.3) (gapL, '', '', 'top'),
       ];
       return (table([cells], [bh]), math.max(bh, ih + 2 + (inner.endsWith('</w:tbl>') ? 0.6 : 0)));
@@ -1084,10 +1092,10 @@ class _W {
       final vw = vIn.isEmpty ? w : math.max(0.6, m.d(vIn[vIn.length ~/ 2]) * 0.8);
       String v(bool edge) => dv && edge ? 'double' : val;
       return [
-        border('top', v((y0 - bx.t).abs() < 1), hw(y0)),
-        border('left', v((x0 - br).abs() < 1), vw),
-        border('bottom', v((y1 - bx.b).abs() < 1), hw(y1)),
-        border('right', v((x1 - bl).abs() < 1), vw),
+        border('top', v((y0 - bx.t).abs() < 1), hw(y0), e.color),
+        border('left', v((x0 - br).abs() < 1), vw, e.color),
+        border('bottom', v((y1 - bx.b).abs() < 1), hw(y1), e.color),
+        border('right', v((x1 - bl).abs() < 1), vw, e.color),
       ].join();
     }
 
@@ -1247,6 +1255,7 @@ class _W {
   String build() {
     final body = StringBuffer();
     for (var i = 0; i < def.pages.length; i++) {
+      page = i;
       m = FMap(def, i)..warp = wordsWarp(def, i, font: mfont);
       final els = def.pages[i];
       final top = collect(i, els);
@@ -1256,9 +1265,20 @@ class _W {
         top.removeWhere((n) => n.t > fy + 2);
       }
       if (els.any((e) => e is FOrnament)) body.write(backdrop());
-      body.write(flowOf(top, _pageL, _pageR, _pageT, pageBreak: i > 0).$1);
+      final turned = i > 0 && def.isLandscape(i) != def.isLandscape(i - 1); // قسم جديد باتجاه آخر: يبدأ صفحته وحده
+      final tints = els.whereType<FTint>().toList();
+      if (tints.isNotEmpty) {
+        shapes.add(tintPng(m, tints));
+        // فاصل الصفحة مع صورتها حتى لا تقع على الصفحة السابقة
+        if (i > 0 && !turned) body.write(spacer(0.6, pageBreak: true));
+        body.write(backdrop('rIdShape${shapes.length}'));
+      }
+      body.write(flowOf(top, _pageL, _pageR, _pageT, pageBreak: i > 0 && !turned && tints.isEmpty).$1);
       for (final f in flows) {
         body.write(flow(f, _pageL, _pageR, i));
+      }
+      if (i + 1 < def.pages.length && def.isLandscape(i) != def.isLandscape(i + 1)) {
+        body.write('<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="12" w:lineRule="exact"/><w:rPr><w:sz w:val="2"/></w:rPr>$_sect</w:pPr></w:p>');
       }
     }
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -1268,11 +1288,15 @@ class _W {
         'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
         'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">'
         '<w:body>$body$_tail'
-        '<w:sectPr>${def.landscape ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>'}'
-        '<w:pgMar w:top="${_tw(_pageT)}" w:right="${_tw(pageW - _pageR)}" w:bottom="${_tw(2)}" '
-        'w:left="${_tw(_pageL)}" w:header="0" w:footer="0" w:gutter="0"/>'
-        '<w:bidi/></w:sectPr></w:body></w:document>';
+        '$_sect</w:body></w:document>';
   }
+
+  /// مقاس الصفحة الجارية وهوامشها.
+  String get _sect =>
+      '<w:sectPr>${def.isLandscape(page) ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>'}'
+      '<w:pgMar w:top="${_tw(_pageT)}" w:right="${_tw(pageW - _pageR)}" w:bottom="${_tw(2)}" '
+      'w:left="${_tw(_pageL)}" w:header="0" w:footer="0" w:gutter="0"/>'
+      '<w:bidi/></w:sectPr>';
 }
 
 /// يخفي الخط المضمّن كما تطلب مواصفة Word (XOR لأول 32 بايت بمفتاح الـGUID مقلوباً).
@@ -1291,7 +1315,7 @@ const _kKeyR = '{6A3C2B1E-4D5F-4A7B-9C8D-1E2F3A4B5C6D}';
 const _kKeyB = '{7B4D3C2F-5E6A-4B8C-AD9E-2F3A4B5C6D7E}';
 
 /// إطار بأركان مدورة (أو بيضاوي) صورة PNG بمقاسه، 220 نقطة/بوصة.
-Uint8List roundPng(double wPt, double hPt, double rx, double ry, double line) {
+Uint8List roundPng(double wPt, double hPt, double rx, double ry, double line, {int? color, int? fill}) {
   const k = 220 / 72;
   final w = math.max(8, (wPt * k).round()), h = math.max(8, (hPt * k).round());
   final px = Uint8List(w * h)..fillRange(0, w * h, 255);
@@ -1305,6 +1329,21 @@ Uint8List roundPng(double wPt, double hPt, double rx, double ry, double line) {
     return g == 0 ? math.min(a, b) : (1 - q) * q / g;
   }
 
+  if (color != null || fill != null) {
+    // ملون: شفاف خارج الشكل
+    final q = Uint8List(w * h * 4), fc = fill ?? 0xFFFFFF, lc = color ?? 0x111111;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final d = depth(x + 0.5, y + 0.5), a = (d + 0.5).clamp(0.0, 1.0), s = line <= 0 ? 0.0 : (t - d + 0.5).clamp(0.0, 1.0), i = (y * w + x) * 4;
+        for (var c = 0; c < 3; c++) {
+          final sh = 16 - 8 * c;
+          q[i + c] = (((fc >> sh) & 255) * (1 - s) + ((lc >> sh) & 255) * s).round();
+        }
+        q[i + 3] = (255 * a).round();
+      }
+    }
+    return _png(q, w, h, 6);
+  }
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
       final d = depth(x + 0.5, y + 0.5);
@@ -1329,6 +1368,7 @@ Uint8List combPng(FRect e, double wPt, double hPt) {
       px.fillRange(y * w + l, y * w + r, 17);
     }
   }
+  if (e.color != null || e.fill != null) return _png(px, w, h, 3, palette: [for (var i = 0; i < 256; i++) i == 17 ? e.color ?? 0x111111 : e.fill ?? 0xFFFFFF]);
   return grayPng(px, w, h);
 }
 
@@ -1373,12 +1413,49 @@ Uint8List ornamentPng(FormDef def, int page, FOrnament e) {
   return grayPng(px, w, h);
 }
 
-Uint8List grayPng(Uint8List px, int w, int h) {
-  final raw = BytesBuilder();
+/// خلفية الصفحة ([FTint]) صورة PNG بمقاسها، 120 نقطة/بوصة.
+Uint8List tintPng(FMap m, List<FTint> tints) {
+  const k = 120 / 72;
+  final w = (m.pageW * k).round(), h = (m.pageH * k).round();
+  final colors = <int>[0xFFFFFF];
+  int ix(int? c) {
+    final v = c ?? 0x111111, i = colors.indexOf(v);
+    if (i >= 0) return i;
+    colors.add(v);
+    return colors.length - 1;
+  }
+
+  final px = Uint8List(w * h);
+  void box(double l, double t, double r, double b, int c) {
+    final x0 = (l * k).round().clamp(0, w), x1 = (r * k).round().clamp(0, w);
+    for (var y = (t * k).round().clamp(0, h); y < (b * k).round().clamp(0, h); y++) {
+      px.fillRange(y * w + x0, y * w + math.max(x0, x1), c);
+    }
+  }
+
+  for (final e in tints) {
+    final l = m.x(e.x), t = m.y(e.y), r = m.x(e.x + e.w), b = m.y(e.y + e.h);
+    if (e.fill != null) box(l, t, r, b, ix(e.fill));
+    if (e.width > 0) {
+      final s = math.max(1 / k, m.d(e.width)), c = ix(e.color), o = s / 2;
+      box(l - o, t - o, r + o, t + o, c);
+      box(l - o, b - o, r + o, b + o, c);
+      box(l - o, t - o, l + o, b + o, c);
+      box(r - o, t - o, r + o, b + o, c);
+    }
+  }
+  return _png(px, w, h, 3, palette: colors);
+}
+
+Uint8List grayPng(Uint8List px, int w, int h) => _png(px, w, h, 0);
+
+/// PNG بثماني بتات: [type] 0 رمادي، 3 بلوحة ألوان [palette]، 6 ألوان وشفافية.
+Uint8List _png(Uint8List px, int w, int h, int type, {List<int> palette = const []}) {
+  final raw = BytesBuilder(), row = type == 6 ? w * 4 : w;
   for (var y = 0; y < h; y++) {
     raw
       ..addByte(0)
-      ..add(Uint8List.sublistView(px, y * w, (y + 1) * w));
+      ..add(Uint8List.sublistView(px, y * row, (y + 1) * row));
   }
   final out = BytesBuilder()..add(const [137, 80, 78, 71, 13, 10, 26, 10]);
   void chunk(String type, List<int> data) {
@@ -1389,7 +1466,8 @@ Uint8List grayPng(Uint8List px, int w, int h) {
       ..add((ByteData(4)..setUint32(0, getCrc32(body))).buffer.asUint8List());
   }
 
-  chunk('IHDR', [...(ByteData(8)..setUint32(0, w)..setUint32(4, h)).buffer.asUint8List(), 8, 0, 0, 0, 0]);
+  chunk('IHDR', [...(ByteData(8)..setUint32(0, w)..setUint32(4, h)).buffer.asUint8List(), 8, type, 0, 0, 0]);
+  if (palette.isNotEmpty) chunk('PLTE', [for (final c in palette) ...[(c >> 16) & 255, (c >> 8) & 255, c & 255]]);
   chunk('IDAT', const ZLibEncoder().encode(raw.toBytes()));
   chunk('IEND', const []);
   return out.toBytes();
