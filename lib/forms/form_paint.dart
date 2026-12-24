@@ -493,7 +493,8 @@ class _Painter {
         // سطور الكلام فقط؛ السطور الباقية الفارغة تبقى نقطاً
         final (vs, vb) = valueStyle(f, els);
         final w = math.max(1.0, D(f.w));
-        k = math.min(under.length, (para(v, vs, bold: vb).maxIntrinsicWidth / (w * 0.97)).ceil());
+        // كل سطر جديد كتبه المستخدم (Enter) يبدأ على سطر نقط جديد
+        k = math.min(under.length, [for (final p in v.split('\n')) math.max(1, (para(p, vs, bold: vb).maxIntrinsicWidth / (w * 0.97)).ceil())].fold(0, (a, b) => a + b));
       }
       for (final ln in under.take(k)) {
         out.add(ln.$1);
@@ -678,6 +679,10 @@ class _Painter {
             Rect.fromLTWH(X(e.x), Y(e.y), D(e.d), D(e.d)),
             Paint()..filterQuality = FilterQuality.high,
           );
+        case FRibbon():
+          for (final l in ribbonLines(e.w, e.h)) {
+            c.drawPath(Path()..addPolygon([for (final (a, b) in l) Offset(X(e.x + a), Y(e.y + b))], false), stroke(e.width));
+          }
         case FOrnament():
           _ornament(e);
         case FFlow():
@@ -696,6 +701,16 @@ class _Painter {
       return;
     }
     final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h)), b = D(e.band);
+    if (e.wave) {
+      c.drawDRRect(RRect.fromRectAndRadius(r, Radius.zero), RRect.fromRectAndRadius(r.deflate(b), Radius.zero), Paint()..color = style.ink);
+      for (final at in kWaveRules) {
+        c.drawRect(r.deflate(b * at), stroke(e.band * 0.035, color: const Color(0xFFFFFFFF)));
+      }
+      for (final p in wavePolys(e.w, e.h, e.band)) {
+        c.drawPath(Path()..addPolygon([for (final (a, q) in p) Offset(r.left + D(a), r.top + D(q))], true), Paint()..color = const Color(kWaveColor));
+      }
+      return;
+    }
     c.drawDRRect(RRect.fromRectAndRadius(r, Radius.zero), RRect.fromRectAndRadius(r.deflate(b), Radius.zero), Paint()..color = style.ink);
     final p = Paint()
       ..style = PaintingStyle.stroke
@@ -816,6 +831,44 @@ List<(double, double, double, double, double)> combLines(FRect e) => [
   (e.w, 0, e.w, e.h, e.width),
   for (final (x, tall) in e.comb) (x, tall ? 0 : e.h * 0.5, x, e.h, tall ? e.width : e.width * 0.6),
 ];
+
+/// خطوط شريط الزينة [FRibbon] من ركنه الأيسر الأعلى: الوسط ثم الطيتان ثم الطرفان المشقوقان.
+List<List<(double, double)>> ribbonLines(double w, double h) => [
+  [(w * .25, h * .82), (w * .25, 0), (w * .75, 0), (w * .75, h * .82), (w * .25, h * .82)],
+  for (final m in const [false, true])
+    for (final l in const [
+      [(.25, .2), (.0, .2), (.12, .6), (.0, 1.0), (.37, 1.0), (.37, .82)],
+      [(.25, .82), (.37, 1.0)],
+    ])
+      [for (final (a, b) in l) ((m ? 1 - a : a) * w, b * h)],
+];
+
+/// الإطار المتموج ([FOrnament.wave]): لون الشريط، وموضعا الخطين الأبيضين نسبة من عرض الإطار.
+const kWaveColor = 0xFFFFFFFF; // أبيض: كل النماذج أبيض وأسود (قراره 2026-12-24 19:40)
+const kWaveRules = [0.19, 0.94];
+
+/// مضلعات الشريط المتموج من ركن الإطار الأيسر الأعلى: موجة لكل خطوة على الأضلاع الأربعة، وقطعة في كل ركن.
+List<List<(double, double)>> wavePolys(double w, double h, double band) {
+  // مقيسة على الأصل: إطار عرضه 11.8 وخطوته 19.1
+  const tile = [(.0, 7.4), (.28, 3.8), (.46, 3.0), (.66, 3.8), (.78, 5.0), (.93, 6.8), (1.0, 7.5), (1.0, 8.4), (.78, 8.6), (.61, 7.9), (.45, 6.3), (.35, 5.5), (.25, 5.8), (.09, 7.9), (.0, 8.7)];
+  const corner = [(6.7, 15.9), (3.9, 10.8), (3.3, 7.4), (4.6, 4.7), (7.3, 3.7), (9.0, 3.7), (11.1, 3.7), (12.8, 5.0), (14.1, 6.4), (15.8, 7.4), (15.8, 8.4), (12.4, 7.4), (11.1, 6.4), (8.7, 6.4), (7.3, 7.4), (6.3, 9.1), (6.3, 11.5), (7.7, 13.9), (8.4, 15.9)];
+  final k = band / 11.8, c0 = 15.8 * k;
+  final out = <List<(double, double)>>[];
+  final nx = ((w - 2 * c0) / (19.1 * k)).round(), ny = ((h - 2 * c0) / (19.1 * k)).round();
+  final sx = (w - 2 * c0) / nx, sy = (h - 2 * c0) / ny;
+  for (var i = 0; i < nx; i++) {
+    out.add([for (final (a, d) in tile) (c0 + (i + a) * sx, d * k)]);
+    out.add([for (final (a, d) in tile) (c0 + (i + a) * sx, h - d * k)]);
+  }
+  for (var i = 0; i < ny; i++) {
+    out.add([for (final (a, d) in tile) (d * k, c0 + (i + 1 - a) * sy)]);
+    out.add([for (final (a, d) in tile) (w - d * k, c0 + (i + 1 - a) * sy)]);
+  }
+  for (final (l, t) in const [(true, true), (true, false), (false, true), (false, false)]) {
+    out.add([for (final (a, b) in corner) (l ? a * k : w - a * k, t ? b * k : h - b * k)]);
+  }
+  return out;
+}
 
 /// عدد لفات حلزون الإطار المزخرف.
 const ornamentTurns = 2.6;

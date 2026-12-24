@@ -30,7 +30,7 @@ int _tw(double pt) => (pt * 20).round();
 // في فقرة عربية (bidi) يقرأ Word قيم المحاذاة منطقياً: left = البداية (يمين الصفحة)، right = النهاية (يسارها).
 const _jcR = 'left', _jcL = 'right';
 
-enum _K { text, para, labeled, field, mark, slots, emblem, pill, hline }
+enum _K { text, para, labeled, field, mark, slots, emblem, pill, hline, ribbon }
 
 typedef _Ln = (double, double, double, double, FLine, double);
 
@@ -295,11 +295,14 @@ class _W {
     final nodes = <_N>[];
     final boxes = <_N>[];
     final lineEls = <_Ln>[];
+    final cells = <int>{}, unders = <int>{};
     double h(double size) => m.d(size) * 1.35;
     for (final e in els) {
       switch (e) {
         case FText():
           if (!fshow(e.showIf, values, (v, k) => formValueText(v, k))) break;
+          final under = els.any((u) => u is FLineE && u.under && u.y1 > e.y && u.y1 < e.y + e.size * 1.9 && e.x <= math.max(u.x1, u.x2) + 3 && e.x > math.min(u.x1, u.x2));
+          final x = !under ? e : FText(e.x, e.y, e.text, size: e.size, bold: e.bold, underline: true, align: e.align, w: e.w, lineH: e.lineH);
           final sz = m.d(e.size);
           if (e.w != null) {
             final w = m.d(e.w!);
@@ -309,7 +312,7 @@ class _W {
               FAlign.left => m.x(e.x),
             };
             final n = math.max(1, (tw(e.text, sz, bold: e.bold) / w).ceil());
-            nodes.add(_N(_K.para, l, l + w, m.y(e.y), m.y(e.y) + sz * e.lineH * n, e));
+            nodes.add(_N(_K.para, l, l + w, m.y(e.y), m.y(e.y) + sz * e.lineH * n, x));
           } else {
             final w = tw(e.text, sz, bold: e.bold) + 1.5;
             final l = switch (e.align) {
@@ -317,7 +320,7 @@ class _W {
               FAlign.center => m.x(e.x) - w / 2,
               FAlign.left => m.x(e.x),
             };
-            nodes.add(_N(_K.text, l, l + w, m.y(e.y), m.y(e.y) + h(e.size), e));
+            nodes.add(_N(_K.text, l, l + w, m.y(e.y), m.y(e.y) + h(e.size), x));
           }
         case FLabeled():
           final lw = tw(e.label, m.d(e.size), bold: e.bold) * 1.02 + m.d(e.gap) + 2;
@@ -364,6 +367,8 @@ class _W {
           nodes.add(_N(_K.text, m.x(e.x) - 3, m.x(e.x + e.w) + 3, m.y(e.y) - 2, m.y(e.y) - 2 + h(14), a));
         case FEmblem():
           nodes.add(_N(_K.emblem, m.x(e.x), m.x(e.x + e.d), m.y(e.y), m.y(e.y + e.d), e));
+        case FRibbon():
+          nodes.add(_N(_K.ribbon, m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e));
         case FPill():
           nodes.add(_N(_K.pill, m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e));
         case FRect(pdfOnly: true):
@@ -371,11 +376,22 @@ class _W {
         case FRect():
           boxes.add(_N(null, m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e));
         case FLineE() when !e.pdfOnly:
+          if (e.cell) cells.add(lineEls.length);
+          if (e.under) unders.add(lineEls.length);
           lineEls.add((m.x(e.x1), m.y(e.y1), m.x(e.x2), m.y(e.y2), e.style, e.width));
         case FDots():
           lineEls.add((m.x(e.x1), m.y(e.y), m.x(e.x2), m.y(e.y), FLine.dotted, 0.8));
         default:
           break;
+      }
+    }
+    // عنوان فوق خانة متعددة السطور مباشرة يبقى في سطره وحده
+    for (final n in nodes) {
+      if (n.k != _K.field) continue;
+      final f = n.el as FField, g = m.d(f.lineGap);
+      if (!f.below) continue;
+      for (final q in nodes) {
+        if (q.k == _K.text && q.r <= n.r + 3 && q.l >= n.l && q.t < n.t && q.b > n.t && q.b - n.t < g * 0.5) n.t = q.b;
       }
     }
     boxes.sort((a, b) => a.area.compareTo(b.area));
@@ -417,7 +433,7 @@ class _W {
     final order = [for (var i = 0; i < lineEls.length; i++) if (lineEls[i].$5 == FLine.dotted) i, for (var i = 0; i < lineEls.length; i++) if (lineEls[i].$5 != FLine.dotted) i];
     for (final i in tableDef ? order : [for (var i = 0; i < lineEls.length; i++) i]) {
       final ln = lineEls[i];
-      if ((ln.$2 - ln.$4).abs() > 1 || tableLine(ln)) continue;
+      if ((ln.$2 - ln.$4).abs() > 1 || cells.contains(i) || (tableLine(ln) && !unders.contains(i))) continue;
       final y = ln.$2, a = math.min(ln.$1, ln.$3), z = math.max(ln.$1, ln.$3);
       for (final n in nodes) {
         if (n.k != _K.field) continue;
@@ -442,7 +458,7 @@ class _W {
       }
     }
     for (var i = 0; i < lineEls.length; i++) {
-      if (used.contains(i)) continue;
+      if (used.contains(i) || unders.contains(i)) continue;
       final ln = lineEls[i];
       final horiz = (ln.$2 - ln.$4).abs() <= 1;
       // أصغر إطار يحوي الخط كله (خطوط الجدول قد تمتد حتى الإطار الخارجي في الإطار المزدوج)
@@ -895,7 +911,7 @@ class _W {
         final d = math.min(n.r - n.l, nh);
         // مربع اختيار عريض (كمربعات أنواع الضريبة): إطار حقيقي وعلامة ✓ في وسطه كالنموذج
         if (e.square && e.width > 0 && (n.r - n.l) > nh * 1.6) {
-          final bd = ['top', 'left', 'bottom', 'right'].map((x) => border(x, 'single', math.max(0.6, m.d(e.width) * 0.8))).join();
+          final bd = '${['top', 'left', 'bottom', 'right'].map((x) => border(x, 'single', math.max(0.6, m.d(e.width) * 0.8))).join()}';
           return (
             par(on ? run('✓', nh * 0.9, f: 'Segoe UI Symbol') : '', line: nh * 0.95, sizePt: nh * 0.8, exact: true),
             bd,
@@ -951,6 +967,9 @@ class _W {
           return ('${before > 0.3 ? spacerIn(before) : ''}${shapePar(cw, nh, cw / 2, nh / 2, m.d(e.width))}${par(run(e.text, sz, bold: true), line: sz * 1.35, sizePt: sz, exact: true, before: math.max(0, pad - 0.6))}', '', 'top', before + nh);
         }
         return (par(run(e.text, sz, bold: true), line: sz * 1.35, sizePt: sz, exact: true, before: pad), bd, 'top', nh);
+      case _K.ribbon:
+        final e = n.el as FRibbon;
+        return ('${before > 0.3 ? spacerIn(before) : ''}${shapePar(cw, nh, 0, 0, 0, png: linesPng(ribbonLines(e.w, e.h), e.w, e.h, cw, nh, m.d(e.width)))}$_tail', '', 'top', before + nh);
       case _K.hline:
         final ln = n.el as _Ln;
         final val = switch (ln.$5) {
@@ -1081,6 +1100,20 @@ class _W {
         return l.isEmpty ? w : math.max(0.6, m.d(l.reduce(math.max)) * 0.8);
       }
 
+      if (e.exact) {
+        // كل ضلع بسُمك أعرض خط يمر عليه
+        double side(double x) {
+          final l = vs.where((ln) => (ln.$1 - x).abs() <= 1.5 && math.min(ln.$2, ln.$4) < y1 - 1 && math.max(ln.$2, ln.$4) > y0 + 1).map((ln) => ln.$6);
+          return l.isEmpty ? w : math.max(0.6, m.d(l.reduce(math.max)) * 0.8);
+        }
+
+        double edge(double y) {
+          final l = hLines.where((ln) => (ln.$2 - y).abs() <= 1.5 && math.min(math.max(ln.$1, ln.$3), x0) - math.max(math.min(ln.$1, ln.$3), x1) > (x0 - x1) * 0.5).map((ln) => ln.$6);
+          return l.isEmpty ? w : math.max(0.6, m.d(l.reduce(math.max)) * 0.8);
+        }
+
+        return [border('top', val, edge(y0)), border('left', val, side(x0)), border('bottom', val, edge(y1)), border('right', val, side(x1))].join();
+      }
       final vw = vIn.isEmpty ? w : math.max(0.6, m.d(vIn[vIn.length ~/ 2]) * 0.8);
       String v(bool edge) => dv && edge ? 'double' : val;
       String hv(double y) => (y - bx.t).abs() >= 1 && (y - bx.b).abs() >= 1 && hLines.any((ln) => ln.$5 == FLine.grid && (ln.$2 - y).abs() <= 1.5) ? 'dotted' : v((y - bx.t).abs() < 1 || (y - bx.b).abs() < 1);
@@ -1333,11 +1366,76 @@ Uint8List combPng(FRect e, double wPt, double hPt) {
   return grayPng(px, w, h);
 }
 
+/// خطوط منكسرة صورة PNG بمقاس [wPt]×[hPt]؛ المواضع بوحدات [w]×[h].
+Uint8List linesPng(List<List<(double, double)>> lines, double w, double h, double wPt, double hPt, double line) {
+  const k = 300 / 72;
+  final pw = (wPt * k).ceil() + 1, ph = (hPt * k).ceil() + 1, t = math.max(1.6, line * k);
+  final px = Uint8List(pw * ph)..fillRange(0, pw * ph, 255);
+  double sx(double v) => t / 2 + v / w * (pw - t);
+  double sy(double v) => t / 2 + v / h * (ph - t);
+  for (final l in lines) {
+    for (var i = 1; i < l.length; i++) {
+      final ax = sx(l[i - 1].$1), ay = sy(l[i - 1].$2), bx = sx(l[i].$1), by = sy(l[i].$2);
+      final n = math.max(1, (math.max((bx - ax).abs(), (by - ay).abs()) * 2).ceil());
+      for (var s = 0; s <= n; s++) {
+        final x = ax + (bx - ax) * s / n, y = ay + (by - ay) * s / n;
+        for (var yy = math.max(0, (y - t).floor()); yy < math.min(ph, y + t); yy++) {
+          for (var xx = math.max(0, (x - t).floor()); xx < math.min(pw, x + t); xx++) {
+            final d = math.sqrt(math.pow(xx + .5 - x, 2) + math.pow(yy + .5 - y, 2));
+            final c = (t / 2 + 0.5 - d).clamp(0.0, 1.0);
+            px[yy * pw + xx] = math.min(px[yy * pw + xx], (255 - 238 * c).round());
+          }
+        }
+      }
+    }
+  }
+  return grayPng(px, pw, ph);
+}
+
+/// الإطار المتموج ([FOrnament.wave]) صورة PNG ملونة بمقاس الصفحة، بنفس رسم PDF.
+Uint8List _wavePng(FMap m, FOrnament e, double k, int w, int h) {
+  final px = Uint8List(w * h * 3)..fillRange(0, w * h * 3, 255);
+  final l = m.x(e.x) * k, t = m.y(e.y) * k, r = m.x(e.x + e.w) * k, b = m.y(e.y + e.h) * k, bw = m.d(e.band) * k;
+  void set(int x, int y, int c) {
+    final i = (y * w + x) * 3;
+    px[i] = c >> 16 & 255;
+    px[i + 1] = c >> 8 & 255;
+    px[i + 2] = c & 255;
+  }
+
+  for (var y = math.max(0, t.round()); y < math.min(h, b.round()); y++) {
+    for (var x = math.max(0, l.round()); x < math.min(w, r.round()); x++) {
+      final d = math.min(math.min(x + .5 - l, r - x - .5), math.min(y + .5 - t, b - y - .5));
+      if (d > bw) continue;
+      set(x, y, kWaveRules.any((a) => (d - bw * a).abs() <= 0.5) ? 0xFFFFFF : 0x111111);
+    }
+  }
+  for (final p in wavePolys(e.w, e.h, e.band)) {
+    final q = [for (final (a, z) in p) (l + m.d(a) * k, t + m.d(z) * k)];
+    final y0 = q.map((v) => v.$2).reduce(math.min).floor(), y1 = q.map((v) => v.$2).reduce(math.max).ceil();
+    for (var y = y0; y <= y1; y++) {
+      final yc = y + .5, xs = <double>[];
+      for (var i = 0; i < q.length; i++) {
+        final a = q[i], z = q[(i + 1) % q.length];
+        if ((a.$2 <= yc) != (z.$2 <= yc)) xs.add(a.$1 + (yc - a.$2) / (z.$2 - a.$2) * (z.$1 - a.$1));
+      }
+      xs.sort();
+      for (var i = 0; i + 1 < xs.length; i += 2) {
+        for (var x = xs[i].round(); x < xs[i + 1].round(); x++) {
+          set(x, y, kWaveColor & 0xFFFFFF);
+        }
+      }
+    }
+  }
+  return grayPng(px, w, h, rgb: true);
+}
+
 /// الإطار المزخرف ([FOrnament]) صورة PNG بمقاس الصفحة (150 نقطة/بوصة)، بنفس رسم PDF.
 Uint8List ornamentPng(FormDef def, int page, FOrnament e) {
   const k = 150 / 72;
   final m = FMap(def, page);
   final w = (m.pageW * k).round(), h = (m.pageH * k).round();
+  if (e.wave) return _wavePng(m, e, k, w, h);
   final px = Uint8List(w * h)..fillRange(0, w * h, 255);
   if (e.lines.isNotEmpty) {
     for (final (x1, y1, x2, y2, lw) in e.lines) {
@@ -1374,12 +1472,13 @@ Uint8List ornamentPng(FormDef def, int page, FOrnament e) {
   return grayPng(px, w, h);
 }
 
-Uint8List grayPng(Uint8List px, int w, int h) {
+Uint8List grayPng(Uint8List px, int w, int h, {bool rgb = false}) {
+  final row = rgb ? w * 3 : w;
   final raw = BytesBuilder();
   for (var y = 0; y < h; y++) {
     raw
       ..addByte(0)
-      ..add(Uint8List.sublistView(px, y * w, (y + 1) * w));
+      ..add(Uint8List.sublistView(px, y * row, (y + 1) * row));
   }
   final out = BytesBuilder()..add(const [137, 80, 78, 71, 13, 10, 26, 10]);
   void chunk(String type, List<int> data) {
@@ -1390,7 +1489,7 @@ Uint8List grayPng(Uint8List px, int w, int h) {
       ..add((ByteData(4)..setUint32(0, getCrc32(body))).buffer.asUint8List());
   }
 
-  chunk('IHDR', [...(ByteData(8)..setUint32(0, w)..setUint32(4, h)).buffer.asUint8List(), 8, 0, 0, 0, 0]);
+  chunk('IHDR', [...(ByteData(8)..setUint32(0, w)..setUint32(4, h)).buffer.asUint8List(), 8, rgb ? 2 : 0, 0, 0, 0]);
   chunk('IDAT', const ZLibEncoder().encode(raw.toBytes()));
   chunk('IEND', const []);
   return out.toBytes();
