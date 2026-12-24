@@ -33,7 +33,7 @@ class _IntroScreenState extends State<IntroScreen> {
         title: 'المجموعات والبحث',
         text: catalogLine,
         points: const [
-          (Icons.format_list_numbered_rounded, 'الحصر والتسجيل، والفحص والربط، والطعن، والسداد والتحصيل، وحسابات الممولين، والدفعات المقدمة'),
+          (Icons.format_list_numbered_rounded, 'الحصر والتسجيل، والفحص والربط، والطعن، والتحصيل والحجز، وحسابات الممولين، والدفعات المقدمة'),
           (Icons.search_rounded, 'ابحث برقم النموذج مثل «2 طعن»، أو بأي كلمة من اسمه'),
           (Icons.print_outlined, 'افتح أي نموذج فارغاً، واطبعه كما هو'),
         ],

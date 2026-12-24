@@ -27,7 +27,7 @@ class _HomeTabState extends State<HomeTab> {
 
   @override
   Widget build(BuildContext context) {
-    final recent = context.watch<AppStore>().forms.take(3).toList();
+    final recent = context.watch<AppStore>().forms.where((f) => !f.isExample).take(3).toList();
     return Column(
       children: [
         PageHead(kAppName, sub: catalogLine, back: false, tm: true),

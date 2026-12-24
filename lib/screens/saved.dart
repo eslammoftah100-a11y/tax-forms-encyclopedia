@@ -16,7 +16,7 @@ import 'preview.dart';
 /// حذف نموذج محفوظ: رسالة تأكيد باسمه أولاً (طلبه 2026-12-24 00:38)، ثم إلى سلة المهملات. [then] قبل الحذف نفسه.
 Future<void> deleteSaved(BuildContext context, SavedForm f, {VoidCallback? then}) async {
   final who = f.taxpayer.isEmpty ? '' : ' الخاص بـ«${f.taxpayer}»';
-  if (!await confirm(context, 'حذف النموذج؟', 'سيُنقل «${f.title}»$who، المحفوظ في ${dmy(f.updatedAt)}، إلى سلة المهملات، ويمكنك استرجاعه خلال $kTrashDays يوماً.', 'حذف', danger: true)) return;
+  if (!await confirm(context, 'حذف النموذج؟', 'سيُنقل «${f.label}»$who، المحفوظ في ${dmy(f.updatedAt)}، إلى سلة المهملات، ويمكنك استرجاعه خلال $kTrashDays يوماً.', 'حذف', danger: true)) return;
   if (!context.mounted) return;
   final s = context.read<AppStore>();
   final done = act(context, () => s.deleteForm(f.id), done: 'تم نقل النموذج إلى سلة المهملات', failed: 'لم يُحذف النموذج');
@@ -33,7 +33,7 @@ class SavedRow extends StatelessWidget {
   Widget build(BuildContext context) => RowTile(
     icon: Icons.task_outlined,
     hit: hit,
-    title: f.title,
+    title: f.label,
     name: f.taxpayer,
     sub: [if (hit.trim().isNotEmpty && f.regNo.isNotEmpty) f.regNo, if (savedPeriod(f.values) case final p when p.isNotEmpty) 'الفترة $p', dmy(f.updatedAt)].join('، '),
     trailing: canDelete ? DeleteBtn('حذف النموذج', onTap: () => deleteSaved(context, f)) : null,
@@ -593,13 +593,13 @@ class SavedScreen extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           flex: 2,
-          child: MainBtn('عرض ومشاركة وطباعة', icon: Icons.ios_share_rounded, onTap: () => showPreview(context, def, f.values, f.title)),
+          child: MainBtn('عرض ومشاركة وطباعة', icon: Icons.ios_share_rounded, onTap: () => showPreview(context, def, f.values, f.label)),
         ),
       ]),
       body: Column(
         children: [
           PageHead(
-            f.title,
+            f.label,
             sub: f.taxpayer,
             actions: [
               DeleteBtn(
@@ -618,12 +618,12 @@ class SavedScreen extends StatelessWidget {
                     color: kWash,
                     padding: const EdgeInsets.symmetric(vertical: 18),
                     child: Center(
-                      child: FormThumb(def: def, values: f.values, width: 270, onTap: () => showPreview(context, def, f.values, f.title)),
+                      child: FormThumb(def: def, values: f.values, width: 270, onTap: () => showPreview(context, def, f.values, f.label)),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                    child: Text([if (savedPeriod(f.values) case final p when p.isNotEmpty) 'الفترة $p', 'آخر حفظ ${dmy(f.updatedAt)}'].join('، '), style: tx(13, c: kMut)),
+                    child: Text([if (savedPeriod(f.values) case final p when p.isNotEmpty) 'الفترة $p', f.isExample ? 'مثال ببيانات وهمية، عدّله أو احذفه' : 'آخر حفظ ${dmy(f.updatedAt)}'].join('، '), style: tx(13, c: kMut)),
                   ),
                 ],
               ),

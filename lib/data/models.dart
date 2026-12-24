@@ -52,7 +52,7 @@ class TrashItem {
   final Map<String, dynamic> data;
   final DateTime at;
   String get id => _s(data['id']);
-  String get title => isForm ? _s(data['title']) : _s((data['data'] as Map?)?['name']);
+  String get title => isForm ? SavedForm.fromMap(data).label : _s((data['data'] as Map?)?['name']);
   String get sub => isForm ? _s((data['values'] as Map?)?['taxpayer']) : 'جهة';
   int daysLeft(DateTime now) => (kTrashDays - now.difference(at).inDays).clamp(0, kTrashDays);
   Map<String, dynamic> toMap() => {'form': isForm, 'data': data, 'at': at.toIso8601String()};
@@ -61,6 +61,9 @@ class TrashItem {
 
 const kTrashDays = 30;
 
+/// بداية معرّف المثال المملوء الذي ينزل مع كل نموذج جديد.
+const kExamplePre = 'example-';
+
 class SavedForm {
   SavedForm({required this.id, required this.formId, required this.title, required this.values, required this.createdAt, required this.updatedAt});
   final String id, formId, title;
@@ -68,6 +71,10 @@ class SavedForm {
   final DateTime createdAt, updatedAt;
   String get taxpayer => _s(values['taxpayer']);
   String get regNo => _s(values['regNo']);
+
+  /// مثال لم يعدله المستخدم. بعد أول تعديل يصير نموذجاً عادياً له.
+  bool get isExample => id.startsWith(kExamplePre) && updatedAt == createdAt;
+  String get label => isExample ? 'مثال: $title' : title;
 
   Map<String, dynamic> toMap() => {'id': id, 'formId': formId, 'title': title, 'values': values, 'createdAt': createdAt.toIso8601String(), 'updatedAt': updatedAt.toIso8601String()};
   factory SavedForm.fromMap(Map<String, dynamic> m) => SavedForm(

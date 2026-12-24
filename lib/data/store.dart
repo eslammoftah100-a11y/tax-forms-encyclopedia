@@ -195,7 +195,7 @@ class AppStore extends ChangeNotifier {
       ? forms
       : [
           for (final f in forms)
-            if (matches('${f.title} ${f.taxpayer} ${f.regNo}', q)) f,
+            if (matches('${f.label} ${f.taxpayer} ${f.regNo}', q)) f,
         ];
 
   // ---------- سلة المهملات ----------

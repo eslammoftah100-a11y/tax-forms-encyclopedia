@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import 'data/store.dart';
+import 'logic/examples.dart';
 import 'logic/trial.dart';
 import 'screens/form_page.dart' show defOf;
 import 'screens/start.dart';
@@ -24,6 +25,8 @@ Future<void> main() async {
 /// نسخة التجربة وحدها: أول فتح يجد النماذج كلها مملوءة في «المحفوظات».
 Future<void> _ready(AppStore store) async {
   await warmUpForms();
+  // لو تعذرت الكتابة لا يتوقف التطبيق، ويُعاد في الفتح التالي
+  if (!kTrial) await addExamples(store).catchError((_) {});
   if (!kTrial || store.settings[kTrialSeeded] == true) return;
   await store.saveForms(trialForms((d) => defOf(store, d), DateTime.now()));
   await store.setSetting(kTrialSeeded, true);
