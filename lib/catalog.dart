@@ -1,4 +1,4 @@
-/// فهرس الموسوعة: 55 نموذجاً في ست مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
+/// فهرس الموسوعة: 66 نموذجاً في سبع مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
 library;
 
 import 'forms/eta/advance_payments.dart';
@@ -12,6 +12,7 @@ import 'forms/eta/cessation.dart';
 import 'forms/eta/clearance.dart';
 import 'forms/eta/data_change.dart';
 import 'forms/eta/dispute.dart';
+import 'forms/eta/exemptions.dart';
 import 'forms/eta/field_visit.dart';
 import 'forms/eta/installments.dart';
 import 'forms/eta/legal_entities.dart';
@@ -19,6 +20,7 @@ import 'forms/eta/natural_persons.dart';
 import 'forms/eta/renew.dart';
 import 'forms/eta/replacement.dart';
 import 'forms/eta/settlement.dart';
+import 'forms/eta/writeoff.dart';
 import 'forms/form_dsl.dart';
 
 enum FormGroup {
@@ -27,7 +29,8 @@ enum FormGroup {
   appeal('الطعن', 'جلسات اللجان والإحالة والقرارات وتسوية أوجه الخلاف'),
   collection('التحصيل والحجز', 'المطالبات والحجز الإداري والتقسيط'),
   accounts('حسابات الممولين', 'الموقف الضريبي وبراءة الذمة'),
-  advance('الدفعات المقدمة', 'طلب النظام والموافقة عليه وتعديله والعدول عنه وإلغاؤه');
+  advance('الدفعات المقدمة', 'طلب النظام والموافقة عليه وتعديله والعدول عنه وإلغاؤه'),
+  exempt('الإعفاءات', 'طلبات الإعفاء من ضريبة القيمة المضافة ومذكراتها وشهاداتها');
 
   const FormGroup(this.title, this.about);
   final String title, about;
@@ -51,7 +54,7 @@ class CatalogItem {
 /// نماذج التقسيط مطبوع عليها «استمارة رقم».
 String noLabel(CatalogItem c) => RegExp(r'^\d').hasMatch(c.no) ? '${c.no.endsWith(' تقسيط') ? 'استمارة' : 'نموذج'} ${c.no}' : c.no;
 
-const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, _c = FormGroup.collection, _m = FormGroup.accounts, _d = FormGroup.advance;
+const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, _c = FormGroup.collection, _m = FormGroup.accounts, _d = FormGroup.advance, _e = FormGroup.exempt;
 
 /// الأرقام الفرعية مكتوبة بترتيبها المطبوع في الأصل.
 final List<CatalogItem> catalog = [
@@ -105,6 +108,9 @@ final List<CatalogItem> catalog = [
   CatalogItem(_c, '3 تقسيط', 'محضر اتفاق بالسداد على أقساط', '', def: formInstallmentAgreement, topic: 'التقسيط'),
   CatalogItem(_c, '5 تقسيط', 'إنذار بإلغاء اتفاق تقسيط', '', def: formInstallmentWarning, topic: 'التقسيط'),
   CatalogItem(_c, '7 تقسيط', 'قرار إلغاء اتفاق تقسيط', '', def: formInstallmentCancel, topic: 'التقسيط'),
+  CatalogItem(_c, 'مذكرة إسقاط', 'مذكرة إسقاط طبقاً للمادة 51 (المأمورية)', '', pages: 2, def: formWriteOffMemo, topic: 'الإسقاط الضريبي'),
+  CatalogItem(_c, 'محضر لجنة الإسقاط', 'محضر اجتماع وتوصية اللجنة الفرعية للإسقاط بالمنطقة', '', def: formWriteOffMinutes, topic: 'الإسقاط الضريبي'),
+  CatalogItem(_c, 'مذكرة دراسة إسقاط', 'مذكرة بدراسة أوراق ملف الإسقاط (الإدارة العامة)', '', def: formWriteOffStudy, topic: 'الإسقاط الضريبي'),
   // خامساً: حسابات الممولين
   CatalogItem(_m, '1 حسابات ممولين', 'طلب إصدار شهادة الموقف الضريبي / براءة الذمة', '131', def: formClearance),
   CatalogItem(_m, '3 حسابات ممولين', 'شهادة براءة الذمة', '93', def: formClearanceCertificate),
@@ -116,11 +122,22 @@ final List<CatalogItem> catalog = [
   CatalogItem(_d, '5 دفعات مقدمة', 'إخطار برفض طلب الممول بالعدول عن نظام الدفعات المقدمة', '', def: formAdvanceRefusal),
   CatalogItem(_d, '6 دفعات مقدمة', 'إخطار بإعفاء الممول من تطبيق نظام الدفعات المقدمة', '', def: formAdvanceExemption),
   CatalogItem(_d, '7 دفعات مقدمة', 'إخطار بإلغاء تطبيق نظام الدفعات المقدمة', '', def: formAdvanceCancel),
+  // سابعاً: الإعفاءات من ضريبة القيمة المضافة. نموذج 1 (أمن قومي / حربي / مدني) غير متاح أصله، ومكانه أول المجموعة
+  CatalogItem(_e, '2 إعفاءات', 'طلب إعفاء: اتفاقيات دولية / منظمات دولية / منظمات إقليمية', '', pages: 2, def: formExemption2),
+  CatalogItem(_e, '3 إعفاءات', 'طلب إعفاء: شركة بترول / شركة تعدين', '', def: formExemption3),
+  CatalogItem(_e, '4 إعفاءات', 'طلب إعفاء: سفارة / قنصلية / عضو دبلوماسي', '', def: formExemption4),
+  CatalogItem(_e, '5 إعفاءات', 'طلب إفراج مؤقت', '', def: formExemption5),
+  CatalogItem(_e, '6 إعفاءات', 'طلب تعديل / تجديد / مد إعفاء', '', def: formExemption6),
+  CatalogItem(_e, '7 إعفاءات', 'مذكرة استيفاء بيانات', '', def: formExemption7),
+  CatalogItem(_e, '8 إعفاءات', 'مذكرة للبت في طلب إعفاء', '', pages: 2, def: formExemption8),
+  CatalogItem(_e, '9 إعفاءات', 'شهادة إعفاء / خطاب تجديد / إخطار الجمرك', '', def: formExemption9),
 ];
 
-/// «55 نموذجاً في ست مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
+const _groupCount = {6: 'ست', 7: 'سبع', 8: 'ثماني', 9: 'تسع'};
+
+/// «66 نموذجاً في سبع مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
 final bool allReady = catalog.every((c) => c.ready);
-String get catalogLine => allReady ? '${catalog.length} نموذجاً في ست مجموعات' : '${catalog.where((c) => c.ready).length} نموذجاً جاهزاً من ${catalog.length}، في ست مجموعات';
+String get catalogLine => allReady ? '${catalog.length} نموذجاً في ${_groupCount[FormGroup.values.length]} مجموعات' : '${catalog.where((c) => c.ready).length} نموذجاً جاهزاً من ${catalog.length}، في ${_groupCount[FormGroup.values.length]} مجموعات';
 
 /// تعريفات النماذج المتاحة.
 final List<FormDef> availableForms = [for (final c in catalog) if (c.def != null) c.def!];

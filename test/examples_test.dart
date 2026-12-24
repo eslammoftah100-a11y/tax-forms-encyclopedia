@@ -10,6 +10,19 @@ import 'package:tax_forms_encyclopedia/logic/session.dart';
 
 import 'helper.dart';
 
+/// خانات تبقى فارغة في المثال لأنها بديل ما اختير، أو صفوف جدول أو بنود لا تنطبق على حالته.
+final _blank = <String, RegExp>{
+  'eta-writeoff-1-memo': RegExp(r'^(r[3-6]_.*|ask4Text|brokeNo|brokeDate|closedDate|noMoney)$'),
+  'eta-writeoff-2-minutes': RegExp(r'^r[34]_'),
+  'eta-writeoff-3-study': RegExp(r'^r3_'),
+  'eta-exemption-2-treaties': RegExp(r'^(ag[1245](No|Date)|inv[3-7]_.*|(item|con|sup|ord|cus)[2-7]_.*)$'),
+  'eta-exemption-3-petroleum': RegExp(r'^(mineLaw.*|legalOther)$'),
+  'eta-exemption-5-release': RegExp(r'^gift'),
+  'eta-exemption-7-completion': RegExp(r'^((about|with)[134567]|(need|sent)[456])$'),
+  'eta-exemption-8-decision': RegExp(r'^(about|with)[134567]$'),
+  'eta-exemption-9-certificate': RegExp(r'^att[456]_'),
+};
+
 void main() {
   late Directory dir;
   setUp(() => dir = Directory.systemTemp.createTempSync('examples'));
@@ -30,10 +43,16 @@ void main() {
         final t = fv(v, i.key);
         if (id == 'eta-advance-1-request' && i.key == 'taxEstimated') continue; // (أ) أو (ب)
         if (id == 'eta-installment-1-memo' && i.key.startsWith('a3_')) continue; // السطر الثالث اختياري
+        if (_blank[id]?.hasMatch(i.key) ?? false) {
+          expect(t, isEmpty, reason: '$id ${i.key}');
+          continue;
+        }
         expect(t, isNotEmpty, reason: '$id ${i.key}');
         expect(s.problem(i), isNull, reason: '$id ${i.key}');
         if (s.limits[i.key] case final m?) expect(t.length, lessThanOrEqualTo(m), reason: '$id ${i.key}');
-        if (i.options.isNotEmpty) expect(i.options, contains(t), reason: '$id ${i.key}');
+        if (i.kind == FKind.multi) {
+          expect(i.options, containsAll(v[i.key] as List), reason: '$id ${i.key}');
+        } else if (i.options.isNotEmpty) expect(i.options, contains(t), reason: '$id ${i.key}');
         if (i.kind == FKind.date) {
           final p = [for (final x in t.split('/')) int.parse(x)], at = DateTime(p[2], p[1], p[0]);
           expect((at.day, at.month), (p[0], p[1]), reason: '$id ${i.key}');
@@ -45,7 +64,11 @@ void main() {
 
   test('الأمثلة تنزل مرة واحدة بترتيب الفهرس، والمحذوف لا يعود', () async {
     var s = await open();
-    expect([for (final f in s.forms) f.formId], [for (final c in catalog) if (kExamples.containsKey(c.def?.id)) c.def!.id]);
+    expect([for (final f in s.forms) f.formId], [
+      // الدفعة الأحدث أولاً، وداخلها بترتيب الفهرس
+      for (final day in {for (final e in kExamples.values) e.$1}.toList()..sort((a, b) => b.compareTo(a)))
+        for (final c in catalog) if (kExamples[c.def?.id]?.$1 == day) c.def!.id,
+    ]);
     expect(s.forms.every((f) => f.isExample && f.label.startsWith('مثال: ')), isTrue);
     final n = s.forms.length, a = s.forms[0], b = s.forms[1];
     await s.deleteForm(a.id);

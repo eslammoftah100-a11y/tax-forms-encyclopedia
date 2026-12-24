@@ -106,7 +106,10 @@ class FField extends FE {
     this.limit,
     this.bold = false,
     this.ruled = false,
+    this.below = false,
   });
+  /// في Word: خانة متعددة السطور ملاصقة لعنوانها تبدأ في سطر تحته لا بجانبه (نموذج 6 إعفاءات).
+  final bool below;
   /// قيمة بخط عريض كنص النموذج، لخانة لا نص مطبوعاً على سطرها (نماذج التقسيط).
   final bool bold;
   /// خانة على أكثر من سطر متصل أو شرط: تُكتب في Word على سطورها كما في PDF (نماذج التقسيط).
@@ -198,7 +201,11 @@ class FLineE extends FE {
     this.width = 1.2,
     this.style = FLine.solid,
     this.pdfOnly = false,
+    this.cell = false,
+    this.under = false,
   });
+  /// في Word: [cell] حد خلية لا يُحسب خطاً تحت الخانة التي فوقه، و[under] تسطير للجملة التي فوقه كلها (نماذج الإعفاءات والإسقاط).
+  final bool cell, under;
   final double x1, y1, x2, y2, width;
   final FLine style;
   /// يُرسم في PDF فقط (1.26: جوانب خانات نموذج 25 المفتوحة من أعلى؛ Word يكتفي بالخط السفلي).
@@ -218,7 +225,11 @@ class FRect extends FE {
     this.doubled = false,
     this.pdfOnly = false,
     this.comb = const [],
+    this.exact = false,
   });
+  /// تعبئة رمادية لإطار مستدير الأركان (6 إعفاءات)؛ null = أبيض.
+  /// جدول بعض خطوطه أسمك من بعض (الإسقاط): في Word كل حد بسُمك خطه هو.
+  final bool exact;
   /// خانات مشطية مفتوحة من أعلى (4 دفعات مقدمة): فواصلها (بُعدها عن يسار الإطار، وهل هي بكامل الارتفاع).
   /// في Word صورة خلف الأرقام كالأشكال المستديرة.
   final List<(double, bool)> comb;
@@ -307,10 +318,18 @@ class FSlots extends FE {
 
 /// إطار مزخرف حول الصفحة (شهادة براءة الذمة): شريط أسود عرضه [band] فيه حلزونات بيضاء.
 class FOrnament extends FE {
-  const FOrnament(this.x, this.y, this.w, this.h, {this.band = 12, this.lines = const []});
+  const FOrnament(this.x, this.y, this.w, this.h, {this.band = 12, this.lines = const [], this.wave = false});
+  /// شريط متموج أصفر فاتح على إطار أسود بين خطين أبيضين (9 إعفاءات).
+  final bool wave;
   /// إطار صفحة بخطوط رفيعة بدل الشريط (4 دفعات مقدمة): كل خط (س1، ص1، س2، ص2، سُمكه) ببكسل الأصل.
   final List<(double, double, double, double, double)> lines;
   final double x, y, w, h, band;
+}
+
+/// شريط زينة مطوي الطرفين فارغ (رأس نموذجي الإسقاط).
+class FRibbon extends FE {
+  const FRibbon(this.x, this.y, this.w, this.h, {this.width = 0.6});
+  final double x, y, w, h, width;
 }
 
 /// شعار مصلحة الضرائب الجديد (الدائرة فقط).
