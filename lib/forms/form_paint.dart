@@ -493,7 +493,8 @@ class _Painter {
         // سطور الكلام فقط؛ السطور الباقية الفارغة تبقى نقطاً
         final (vs, vb) = valueStyle(f, els);
         final w = math.max(1.0, D(f.w));
-        k = math.min(under.length, (para(v, vs, bold: vb).maxIntrinsicWidth / (w * 0.97)).ceil());
+        // كل فقرة (سطر جديد كتبه المستخدم) تُحسب سطورها وحدها
+        k = math.min(under.length, v.split('\n').fold(0, (a, t) => a + math.max(1, (para(t, vs, bold: vb).maxIntrinsicWidth / (w * 0.97)).ceil())));
       }
       for (final ln in under.take(k)) {
         out.add(ln.$1);
@@ -611,6 +612,9 @@ class _Painter {
           dots(X(e.x1), X(e.x2), Y(e.y), step: e.step, r: e.r);
         case FLineE():
           _line(Offset(X(e.x1), Y(e.y1)), Offset(X(e.x2), Y(e.y2)), e.width, e.style);
+        case FCross():
+          c.drawLine(Offset(X(e.x), Y(e.y)), Offset(X(e.x + e.w), Y(e.y + e.h)), stroke(e.width));
+          c.drawLine(Offset(X(e.x + e.w), Y(e.y)), Offset(X(e.x), Y(e.y + e.h)), stroke(e.width));
         case FPill():
           final r = Rect.fromLTWH(X(e.x), Y(e.y), D(e.w), D(e.h));
           final rr = def.dense ? RRect.fromRectXY(r, r.width / 2, r.height / 2) : RRect.fromRectAndRadius(r, Radius.circular(r.height / 2));
@@ -895,10 +899,19 @@ double _flowHeight(_Painter P, Iterable<FBlock> blocks, FValues values, double w
     } else if (b.pairs.isNotEmpty) {
       h += P.D(b.size) * k.font * k.row;
     } else {
-      h += P.para(t, b.size * k.font, bold: b.bold, width: width - P.D(b.indent) - (b.bullet ? P.D(22) : 0), height: k.line).height;
+      h += flowTextHeight(P.para(t, b.size * k.font, bold: b.bold, width: width - P.D(b.indent) - (b.bullet ? P.D(22) : 0), height: k.line).height, P.D(1), b);
     }
   }
   return h;
+}
+
+/// ارتفاع فقرة: خانة السطور المطبوعة [FBlock.rows] لا تقل عن مساحة سطورها. [d] نقطة لكل بكسل أصل.
+double flowTextHeight(double h, double d, FBlock b) => math.max(h, b.rows * b.rowGap * d);
+
+/// ارتفاع خانة نص حر كما يرسمها PDF (بالنقاط)، ليترك Word تحتها نفس الفراغ.
+double flowFreeHeight(FormDef def, int page, FFlow f, FBlock b, FValues values, FlowTight k, {String font = 'IBMPlexSansArabic'}) {
+  final P = _Painter(def, values, FormStyle(font: font), 1, page);
+  return P.para(fv(values, b.key), b.size * k.font, bold: b.bold, width: P.X(f.x1) - P.X(f.x2) - P.D(b.indent), height: k.line).height;
 }
 
 /// كتلة التوقيع كاملة (الختام ثم سطور الاسم والصفة والتوقيع): لا تنقسم بين صفحتين.
@@ -942,10 +955,26 @@ void _paintFlow(
         P.c = newPage();
         y = topNext;
       }
-      P.c.drawLine(Offset(left - P.D(40), y), Offset(right + P.D(40), y), P.stroke(1.4));
+      if (b.dash > 0) {
+        final w = width * b.dash, x0 = left + (width - w) / 2;
+        for (var x = x0; x < x0 + w; x += P.D(10)) {
+          P.c.drawLine(Offset(x, y), Offset(x + P.D(6.5), y), P.stroke(1.8));
+        }
+      } else {
+        P.c.drawLine(Offset(left - P.D(40), y), Offset(right + P.D(40), y), P.stroke(1.4));
+      }
       y += P.D(6);
       continue;
     }
+    if (b.rows > 0 && lines.isEmpty) {
+      for (var i = 0; i < b.rows; i++) {
+        P.dots(right, left, y + P.D(b.rowGap) * (i + .55), step: 4, r: .75);
+      }
+      y += P.D(b.rowGap) * b.rows;
+      continue;
+    }
+    final freeTop = y;
+    var broke = false;
     if (b.pairs.isNotEmpty) {
       // سطر عناوين وقيم
       final h = P.D(size) * k.row;
@@ -957,6 +986,7 @@ void _paintFlow(
         final x = right - width * pr.at;
         final (lw, _) = P.drawText(pr.label, x, y, size, bold: b.bold);
         final v = formValueText(values, pr.key, words: pr.words);
+        if (v.isEmpty && pr.dots) P.dots(x - lw - P.D(6), left, y + P.D(size) * 1.2, step: 4.2, r: .78);
         if (v.isNotEmpty) {
           // حتى بداية الزوج التالي
           final nextAt = b.pairs
@@ -1024,6 +1054,7 @@ void _paintFlow(
         _drawSlice(P, p, xRight, y, drawnTop, lineTop, b);
         P.c = newPage();
         y = topNext;
+        broke = true;
         drawnTop = lineTop;
       }
     }
@@ -1036,6 +1067,7 @@ void _paintFlow(
       );
     }
     y += p.height - drawnTop;
+    if (b.rows > 0 && !broke) y = math.max(y, math.min(freeTop + P.D(b.rowGap) * b.rows, math.max(y, bottom)));
   }
 }
 
@@ -1367,7 +1399,7 @@ Map<String, int> formInputLimits(FormDef def, {String font = 'IBMPlexSansArabic'
               final avail = (x - lw - P.D(6)) - (P.X(e.x1) - width * nextAt) - P.D(8);
               put(pr.key, avail, P.D(b.size), b.bold);
             }
-            if (b.key.isNotEmpty && b.text.isEmpty) out[b.key] = 4000;
+            if (b.key.isNotEmpty && b.text.isEmpty) out[b.key] = b.limit;
             // خانة داخل جملة (مثل «عن الفترة : {period}»): ما يتبقى من سطرها بعد نصها الثابت
             final inline = RegExp(r'\{(\w+)(!w)?\}').allMatches(b.text).map((mm) => mm[1]!).toList();
             if (inline.isNotEmpty) {

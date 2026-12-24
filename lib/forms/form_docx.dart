@@ -72,6 +72,7 @@ class _W {
   double get _pageR => pageW - 18.0;
   /// نماذج الموسوعة المضافة (بعد الـ19): قواعد جداولها الكثيفة لا تمس نماذج السايح.
   bool get tableDef => def.dense;
+  var crosses = <(double, double, double, double, double)>[]; // الخلايا المشطوبة ([FCross]): يسار، يمين، أعلى، أسفل، سُمك الخط
   var shades = <(double, double, double, double, int)>[]; // تظليل الصفحة: يسار، يمين، أعلى، أسفل، الدرجة
 
   /// بادئة تظليل الخلية التي مركزها داخل منطقة مظللة.
@@ -389,6 +390,7 @@ class _W {
     }
 
     shades = [for (final e in els) if (e is FShade) (m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), e.gray)];
+    crosses = [for (final e in els) if (e is FCross) (m.x(e.x), m.x(e.x + e.w), m.y(e.y), m.y(e.y + e.h), m.d(e.width))];
     final top = <_N>[];
     for (final bx in boxes) {
       _N? parent;
@@ -1144,7 +1146,11 @@ class _W {
           FField e => !e.centerValue && (e.fit ? n.fitLines.isNotEmpty : e.kind == FKind.text || e.lines > 1),
           _ => false,
         };
-        if (single && !(tableDef && atRight(inCell.first))) {
+        final cross = crosses.where((q) => ((q.$1 + q.$2) / 2 - (x0 + x1) / 2).abs() < 3 && ((q.$3 + q.$4) / 2 - (y0 + yEnd) / 2).abs() < 3).firstOrNull;
+        if (inCell.isEmpty && cross != null) {
+          final cw = x0 - x1 - 1, ch = yEnd - y0 - 1 - (k - i - 1) * 2.4;
+          cells.add((x0 - x1, shapePar(cw, ch, 0, 0, 0, png: crossPng(cw, ch, cross.$5)), bdx, 'top'));
+        } else if (single && !(tableDef && atRight(inCell.first))) {
           final c = inset(inCell.first, cellOf(inCell.first, width: x0 - x1 - (inCell.first.k == _K.field ? 6 : 2))!);
           cells.add((x0 - x1, c.$1, bdx, 'center'));
           if (!merged) rh = math.max(rh, c.$4 - (inCell.first.t - y0) + 2);
@@ -1183,6 +1189,26 @@ class _W {
       final ind = '<w:ind w:left="${_tw(math.max(0, fl - l))}" w:right="${_tw(math.max(0, r - fr) + m.d(b.indent))}"/>';
       out.write(spacer(m.d(b.before) * k.gap, keepNext: head));
       head = b.underline || hold;
+      if (b.rule && b.dash > 0) {
+        // فاصل الحواشي المتقطع: شرط في الوسط كما في الأصل
+        final n = (width * b.dash / tw('--------------------', sz) * 20).floor();
+        out.write(par(run('-' * n, sz, bold: true), line: sz * 0.8, exact: true, sizePt: sz, pPrExtra: ind));
+        continue;
+      }
+      if (b.rows > 0 && t.isEmpty) {
+        // خانة النص الحر فارغة: سطور نقطها كما في الأصل
+        final h = m.d(b.rowGap);
+        out.write(table([
+          for (var i = 0; i < b.rows; i++)
+            [
+              if (r - fr > 0.3) (r - fr, '', '', 'bottom'),
+              (width, '', '<w:bottom w:val="dotted" w:sz="6" w:space="0" w:color="000000"/>', 'bottom'),
+              if (fl - l > 0.3) (fl - l, '', '', 'bottom'),
+            ],
+        ], [for (var i = 0; i < b.rows; i++) i == 0 ? h * .55 : h]));
+        out.write(spacer(h * .45, force: true));
+        continue;
+      }
       if (b.rule) {
         out.write(par(
           '',
@@ -1218,7 +1244,7 @@ class _W {
           final vsz = v.isEmpty ? sz : fit(v, sz, avail, bold: b.bold);
           cells.add((
             cw,
-            par('${run(pr.label, sz, bold: b.bold)}${v.isEmpty ? '' : '${run('  ', sz)}${run(v, vsz, bold: b.bold)}'}', jc: _jcR, line: sz * 1.3 * k.row / 1.5, sizePt: sz, exact: tight, keepNext: hold),
+            par('${run(pr.label, sz, bold: b.bold)}${v.isEmpty ? (pr.dots ? run(' ${'.' * ((avail + 4) / (tw('..........', sz) / 10)).floor()}', sz) : '') : '${run('  ', sz)}${run(v, vsz, bold: b.bold)}'}', jc: _jcR, line: sz * 1.3 * k.row / 1.5, sizePt: sz, exact: tight, keepNext: hold),
             '',
             'bottom',
           ));
@@ -1240,6 +1266,7 @@ class _W {
           keepNext: b.underline || hold, // 1.26: عنوان القسم لا يبقى وحده آخر الصفحة
         ));
       }
+      if (b.rows > 0) out.write(spacer(m.d(b.rowGap) * b.rows - flowFreeHeight(def, page, f, b, values, k, font: mfont)));
     }
     return out.toString();
   }
@@ -1309,6 +1336,22 @@ Uint8List roundPng(double wPt, double hPt, double rx, double ry, double line) {
     for (var x = 0; x < w; x++) {
       final d = depth(x + 0.5, y + 0.5);
       final cover = math.min((d + 0.5).clamp(0.0, 1.0), (t - d + 0.5).clamp(0.0, 1.0));
+      if (cover > 0) px[y * w + x] = (255 - 238 * cover).round();
+    }
+  }
+  return grayPng(px, w, h);
+}
+
+/// الخلية المشطوبة ([FCross]) صورة PNG بمقاسها: قطران.
+Uint8List crossPng(double wPt, double hPt, double line) {
+  const k = 220 / 72;
+  final w = math.max(8, (wPt * k).round()), h = math.max(8, (hPt * k).round()), t = math.max(1.6, line * k);
+  final px = Uint8List(w * h)..fillRange(0, w * h, 255);
+  final n = math.sqrt(w * w + h * h);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final a = (x + .5) * h, b = (y + .5) * w, d = math.min((a - b).abs(), (w * h - a - b).abs()) / n;
+      final cover = (t / 2 - d + 0.5).clamp(0.0, 1.0);
       if (cover > 0) px[y * w + x] = (255 - 238 * cover).round();
     }
   }

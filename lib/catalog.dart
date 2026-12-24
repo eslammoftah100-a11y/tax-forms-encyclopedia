@@ -1,11 +1,13 @@
-/// فهرس الموسوعة: 55 نموذجاً في ست مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
+/// فهرس الموسوعة: 60 نموذجاً في ست مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
 library;
 
 import 'forms/eta/advance_payments.dart';
 import 'forms/eta/appeal.dart';
 import 'forms/eta/appeal_notices.dart';
 import 'forms/eta/assessment_notices.dart';
+import 'forms/eta/audit_decisions.dart';
 import 'forms/eta/audit_notices.dart';
+import 'forms/eta/audit_reports.dart';
 import 'forms/eta/collection_notices.dart';
 import 'forms/eta/registration_notices.dart';
 import 'forms/eta/cessation.dart';
@@ -70,7 +72,12 @@ final List<CatalogItem> catalog = [
   CatalogItem(_u, '1/4 فحص', 'طلب إلغاء / مد تاريخ الزيارة الميدانية', '64', def: formFieldVisit, topic: 'مواعيد الفحص والزيارات'),
   CatalogItem(_u, '2/4 فحص', 'إخطار نتيجة طلب مد تاريخ الزيارة', '65', def: formVisitResult, topic: 'مواعيد الفحص والزيارات'),
   CatalogItem(_u, '3/4 فحص', 'إخطار تجهيز المستندات', '63', def: formPrepareDocs, topic: 'مواعيد الفحص والزيارات'),
+  CatalogItem(_u, '7 فحص', 'تقرير فحص حسابات', '', pages: 16, def: formAuditReport, topic: 'تقارير الفحص'),
+  CatalogItem(_u, '1/7 فحص', 'تقرير فحص تقديري', '', pages: 10, def: formEstimateReport, topic: 'تقارير الفحص'),
+  CatalogItem(_u, '3/7 فحص', 'تقرير التفتيش لضريبة الدمغة', '', pages: 3, def: formStampInspection, topic: 'تقارير الفحص'),
   CatalogItem(_u, '5/7 فحص', 'إخطار بسداد ضريبة سيارة', '38', def: formCarTax, topic: 'السداد والمطالبة'),
+  CatalogItem(_u, '3/10 فحص', 'قرار إلغاء ربط وعاء', '', def: formAuditCancel, topic: 'قرارات بعد الفحص'),
+  CatalogItem(_u, '4/10 فحص', 'إخطار شعبة الحجز لتنفيذ القرار', '', def: formAuditExecution, topic: 'قرارات بعد الفحص'),
   CatalogItem(_u, '11 فحص', 'مطالبة (فحص حسابات الخصم والتحصيل)', '40', def: formWithholdingClaim, topic: 'السداد والمطالبة'),
   CatalogItem(_u, '14 فحص', 'إخطار بتقدير ضريبة القيمة المضافة لعدم تقديم الإقرار', '78', def: formVatEstimate, topic: 'ضريبة القيمة المضافة'),
   CatalogItem(_u, '15 فحص', 'إخطار بتعديل إقرار القيمة المضافة', '79', def: formVatAdjust, topic: 'ضريبة القيمة المضافة'),
@@ -118,7 +125,7 @@ final List<CatalogItem> catalog = [
   CatalogItem(_d, '7 دفعات مقدمة', 'إخطار بإلغاء تطبيق نظام الدفعات المقدمة', '', def: formAdvanceCancel),
 ];
 
-/// «55 نموذجاً في ست مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
+/// «60 نموذجاً في ست مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
 final bool allReady = catalog.every((c) => c.ready);
 String get catalogLine => allReady ? '${catalog.length} نموذجاً في ست مجموعات' : '${catalog.where((c) => c.ready).length} نموذجاً جاهزاً من ${catalog.length}، في ست مجموعات';
 

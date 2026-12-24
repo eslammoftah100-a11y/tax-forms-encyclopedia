@@ -3,8 +3,11 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/advance_payments.dart';
+import 'package:tax_forms_encyclopedia/forms/eta/appeal.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/assessment_notices.dart';
+import 'package:tax_forms_encyclopedia/forms/eta/audit_decisions.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/audit_notices.dart';
+import 'package:tax_forms_encyclopedia/forms/eta/audit_reports.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/collection_notices.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/installments.dart';
 import 'package:tax_forms_encyclopedia/forms/eta/registration_notices.dart';
@@ -14,7 +17,7 @@ import 'package:tax_forms_encyclopedia/forms/form_paint.dart' show FMap, formTex
 import 'helper.dart';
 
 /// النماذج المضافة بعد الإصدار الأول.
-final newForms = [...auditNotices, ...registrationNotices, ...collectionNotices, ...accountsNotices, ...assessmentNotices, ...advancePayments, ...installmentForms];
+final newForms = [...auditNotices, ...registrationNotices, ...collectionNotices, ...accountsNotices, ...assessmentNotices, ...advancePayments, ...installmentForms, ...auditDecisions, ...auditReports, formAppeal];
 
 /// نص أو خانة على الصفحة: (وصف، يسار، يمين، مركز السطر، حجم الخط) ببكسل الأصل.
 typedef _Box = (String, double, double, double, double);
