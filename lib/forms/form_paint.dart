@@ -1138,7 +1138,8 @@ Future<List<ui.Image>> renderForm(
   final values = formPrepared(def, raw);
   final out = <ui.Image>[];
   final w = ((def.landscape ? kA4H : kA4W) * k).round(), h = ((def.landscape ? kA4W : kA4H) * k).round();
-  for (final (pi, els) in def.pages.indexed) {
+  for (final (pi, all) in def.pages.indexed) {
+    final els = fshown(all, values);
     final P = _Painter(def, values, style, k, pi)..m.warp = wordsWarp(def, pi, font: style.font);
     final recs = <ui.PictureRecorder>[];
     ui.Canvas start() {

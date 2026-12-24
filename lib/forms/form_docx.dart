@@ -1275,7 +1275,7 @@ class _W {
     final body = StringBuffer();
     for (var i = 0; i < def.pages.length; i++) {
       m = FMap(def, i)..warp = wordsWarp(def, i, font: mfont);
-      final els = def.pages[i];
+      final els = fshown(def.pages[i], values);
       final top = collect(i, els);
       final flows = els.whereType<FFlow>().toList();
       if (flows.isNotEmpty) {

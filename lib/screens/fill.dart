@@ -139,7 +139,7 @@ class _FillScreenState extends State<FillScreen> {
     final r = await pickOne(context, i.label, opts, selected: fv(_s.values, i.key), add: types ? 'إضافة نموذج آخر' : null);
     if (r == null || !mounted) return;
     if (types && !opts.contains(r)) await act(context, () => store.setSetting('formTypes', [...store.extraFormTypes, r]), done: 'تم إضافة النموذج إلى القائمة', failed: 'لم يُضف النموذج إلى القائمة');
-    if (mounted) setState(() => _s.values[i.key] = r);
+    if (mounted) setState(() => _s.choose(i.key, r));
   }
 
   Future<void> _multi(FInput i) async {
@@ -262,7 +262,7 @@ class _FillScreenState extends State<FillScreen> {
     final v = fv(_s.values, i.key);
     switch (i.kind) {
       case FKind.choice:
-        return PickField(key: ValueKey(i.key), label: i.label, value: v, hint: 'اختر', onTap: () => _choice(i), onClear: () => setState(() => _s.values.remove(i.key)));
+        return PickField(key: ValueKey(i.key), label: i.label, value: v, hint: 'اختر', onTap: () => _choice(i), onClear: () => setState(() => _s.choose(i.key, null)));
       case FKind.multi:
         return PickField(key: ValueKey(i.key), label: i.label, value: v, hint: 'اختر واحداً أو أكثر', onTap: () => _multi(i), onClear: () => setState(() => _s.values.remove(i.key)));
       case FKind.date:

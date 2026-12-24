@@ -2,6 +2,7 @@
 library;
 
 import '../data/models.dart';
+import '../forms/eta/appeal.dart' show kAppealTaxOf;
 import '../forms/forms.dart';
 
 const kBodySection = 'بيانات الجهة';
@@ -113,6 +114,19 @@ class FormSession {
     if (cur.isNotEmpty && !weekdays.contains(cur)) return null;
     d == null ? values.remove(day) : values[day] = weekdays[d.weekday - 1];
     return day;
+  }
+
+  /// اختيار من قائمة، أو مسحه بـ null. في صحيفة الطعن: اختيار النموذج المطعون عليه يعلّم نوع ضريبته المعروف،
+  /// والمستخدم يغيره بيده بعدها. ونموذج لا يُعرف نوعه يزيل ما عُلّم تلقائياً للنموذج السابق وحده، لا ما اختاره المستخدم.
+  void choose(String key, String? v) {
+    final old = fv(values, key);
+    v == null ? values.remove(key) : values[key] = v;
+    if (key != 'formType' || def.id != kAppealFormId || (old == (v ?? '') && fv(values, 'taxType').isNotEmpty)) return;
+    if (kAppealTaxOf[v] case final tax?) {
+      values['taxType'] = tax;
+    } else if (kAppealTaxOf[old] case final auto? when fv(values, 'taxType') == auto) {
+      values.remove('taxType');
+    }
   }
 
   /// ما يُحفظ ويُطبع: بلا فراغات ولا خانات الاختيار غير المختار.

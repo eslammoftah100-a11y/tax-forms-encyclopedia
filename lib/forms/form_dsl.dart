@@ -106,7 +106,10 @@ class FField extends FE {
     this.limit,
     this.bold = false,
     this.ruled = false,
+    this.showIf = '',
   });
+  /// خانة تُطبع في هذا المكان فقط لو تحقق الشرط كما في [FText.showIf]، وإلا فكأنها غير موجودة (مكان أوسع للاسم الطويل بين قوسي صحيفة الطعن).
+  final String showIf;
   /// قيمة بخط عريض كنص النموذج، لخانة لا نص مطبوعاً على سطرها (نماذج التقسيط).
   final bool bold;
   /// خانة على أكثر من سطر متصل أو شرط: تُكتب في Word على سطورها كما في PDF (نماذج التقسيط).
@@ -625,6 +628,16 @@ bool fwhen(String when, FValues v) {
   final i = when.indexOf('=');
   if (i < 0) return fv(v, when).isNotEmpty;
   return fv(v, when.substring(0, i)) == when.substring(i + 1);
+}
+
+/// عناصر الصفحة كما تُطبع بهذه القيم. الصفحة التي ليس فيها خانة مشروطة [FField.showIf] ترجع كما هي.
+List<FE> fshown(List<FE> els, FValues v) {
+  if (!els.any((e) => e is FField && e.showIf.isNotEmpty)) return els;
+  bool on(String c) => fshow(c, v, (v, k) => fv(v, k));
+  return [
+    for (final e in els)
+      if (e is FField ? on(e.showIf) : e is! FText || on(e.showIf)) e,
+  ];
 }
 
 /// شرط ظهور نص ثابت [FText.showIf] (1.27): «مفتاح» = مملوءة، «مفتاح=قيمة»، أو «!مفتاح=قيمة» للنفي.

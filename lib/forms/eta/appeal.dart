@@ -13,6 +13,18 @@ import 'notice_kit.dart';
 const kAppealFormTypes = ['19 ض', '38 مرتبات', '19 دمغة', '15 قيمة مضافة', '8 عقاري', '5 تحصيل جبري'];
 const kAppealTaxTypes = ['ضريبة الدخل', 'ضريبة القيمة المضافة', 'ضريبة الدمغة', 'رسم التنمية'];
 
+/// نوع الضريبة المعروف من النموذج المطعون عليه، يُعلَّم في المربع الأيسر عند اختياره (قراره 2026-12-24 22:54).
+/// ما ليس هنا (8 عقاري، 5 تحصيل جبري، وما يضيفه المستخدم) لا مربع له في الأصل، فلا يُعلَّم له شيء.
+const kAppealTaxOf = {'19 ض': 'ضريبة الدخل', '38 مرتبات': 'ضريبة الدخل', '19 دمغة': 'ضريبة الدمغة', '15 قيمة مضافة': 'ضريبة القيمة المضافة'};
+
+/// مكان الاسم بين القوسين 88 كالأصل. الاسم الأطول («15 قيمة مضافة»، أو ما يضيفه المستخدم) يبعد له القوس الأيسر
+/// فيُطبع بحجم «19 ض» نفسه بدل أن يصغر أو يخرج من القوس. الفارغ والقصير كالأصل تماماً.
+Map<String, String> _derive(FValues v) {
+  final t = fv(v, 'formType').trim();
+  if (t.length < 10) return const {};
+  return {'formTypeW': '1', t.length < 16 ? 'formTypeM' : 'formTypeL': t};
+}
+
 const _g = 'بيانات الممول';
 const _f = 'النموذج المطعون عليه';
 const _sg = 'مقدّم الطلب';
@@ -31,6 +43,7 @@ final formAppeal = FormDef(
   category: 'الطعون',
   dense: true,
   dotScale: 1.6,
+  derive: _derive,
   sources: const ['1-طعن'],
   crop: kAuditCrop,
   extraInputs: const [
@@ -65,8 +78,12 @@ final formAppeal = FormDef(
       nc(677, 240, 'صحيفـة طعن', 44),
       nc(677, 295.5, 'وفقاً لأحكام قانون الإجراءات الضريبية الموحد', 25.9),
       nt(817, 342, 'على النموذج رقم (', 24.3, b: true),
-      nt(541, 342, ')', 24.3, b: true),
-      FField('formType', 'على النموذج رقم', 634, nTop(342.4, 23), 88, size: 23, own: true, centerValue: true, kind: FKind.choice, options: kAppealFormTypes, group: _f, empty: ' ..........'),
+      FText(541, nTop(342, 24.3), ')', size: 24.3, bold: true, showIf: '!formTypeW'),
+      FText(480, nTop(342, 24.3), ')', size: 24.3, bold: true, showIf: 'formTypeM'),
+      FText(380, nTop(342, 24.3), ')', size: 24.3, bold: true, showIf: 'formTypeL'),
+      FField('formTypeM', '', 634, nTop(342.4, 23), 150, size: 23, own: true, centerValue: true, input: false, showIf: 'formTypeM'),
+      FField('formTypeL', '', 634, nTop(342.4, 23), 249, size: 23, own: true, centerValue: true, input: false, showIf: 'formTypeL'),
+      FField('formType', 'على النموذج رقم', 634, nTop(342.4, 23), 88, size: 23, own: true, centerValue: true, showIf: '!formTypeW', kind: FKind.choice, options: kAppealFormTypes, group: _f, empty: ' ..........'),
       FLabeled(1160, nTop(405, 30), 'السيد الأستاذ / رئيس مأمورية ضرائب :', 'office', 384, size: 30, bold: true, gap: 10, strip: 'ضرائب', src: FSrc.office, inputLabel: 'المأمورية المختصة', group: _g),
       nc(631.5, 464.9, 'تحية طيبة وبعد ،،،', 28.1),
       nt(1160, 530.9, 'أتقدم بطعني هذا برجاء إحالته إلى اللجنة الداخلية المختصة.', 24.3, b: true),
