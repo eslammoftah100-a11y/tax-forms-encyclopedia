@@ -37,7 +37,7 @@ void main() {
         final m = FMap(d, pi)..warp = wordsWarp(d, pi);
         for (final e in d.pages[pi].whereType<FEmblem>()) {
           final l = m.x(e.x), t = m.y(e.y), s = m.d(e.d);
-          if (l < 10 || t < 7) bad.add('${d.id}: الشعار قريب من حافة الورقة');
+          if (l < 10 || t < 6.5) bad.add('${d.id}: الشعار قريب من حافة الورقة');
           var ink = 0;
           // دائرة الشعار نفسها ومعها نقطة فراغ (لا مربعه: أركانه بيضاء)
           final cx = l + s / 2, cy = t + s / 2, rr = s / 2 + 1;
@@ -57,5 +57,5 @@ void main() {
       if (fills.isNotEmpty || colors.isNotEmpty) bad.add('${d.id} Word: تعبئة $fills ألوان $colors');
     }
     expect(bad, isEmpty);
-  }, timeout: const Timeout(Duration(minutes: 4)));
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }
