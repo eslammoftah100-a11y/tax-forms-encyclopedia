@@ -25,7 +25,7 @@ enum FormGroup {
   registration('الحصر والتسجيل', 'حصر الممولين وبطاقات التسجيل وتعديل بياناتها'),
   audit('الفحص والربط', 'إخطارات الفحص والزيارات ونماذج ربط الضريبة'),
   appeal('الطعن', 'جلسات اللجان والإحالة والقرارات وتسوية أوجه الخلاف'),
-  collection('التحصيل والحجز', 'المطالبات وأوامر ومحاضر الحجز الإداري'),
+  collection('التحصيل والحجز', 'المطالبات والحجز الإداري والتقسيط'),
   accounts('حسابات الممولين', 'الموقف الضريبي وبراءة الذمة'),
   advance('الدفعات المقدمة', 'طلب النظام والموافقة عليه وتعديله والعدول عنه وإلغاؤه');
 
@@ -35,73 +35,76 @@ enum FormGroup {
 
 /// نموذج في الفهرس. [def] فارغ = لم يُضف بعد.
 class CatalogItem {
-  const CatalogItem(this.group, this.no, this.title, this.gazettePages, {this.def, this.pages = 1});
+  const CatalogItem(this.group, this.no, this.title, this.gazettePages, {this.def, this.pages = 1, this.topic = ''});
   final FormGroup group;
   final String no; // «2 طعن»
   final String title;
   final String gazettePages; // صفحات الوقائع المصرية
   final int pages;
+  /// موضوع النموذج داخل مجموعته: نماذج الموضوع الواحد وراء بعضها تحت عنوانه (قراره 2026-12-24 17:16).
+  final String topic;
   final FormDef? def;
   bool get ready => def != null;
 }
 
 /// «2 طعن» ← «نموذج 2 طعن». ما لا رقم له يُكتب كما هو.
-String noLabel(CatalogItem c) => RegExp(r'^\d').hasMatch(c.no) ? 'نموذج ${c.no}' : c.no;
+/// نماذج التقسيط مطبوع عليها «استمارة رقم».
+String noLabel(CatalogItem c) => RegExp(r'^\d').hasMatch(c.no) ? '${c.no.endsWith(' تقسيط') ? 'استمارة' : 'نموذج'} ${c.no}' : c.no;
 
 const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, _c = FormGroup.collection, _m = FormGroup.accounts, _d = FormGroup.advance;
 
 /// الأرقام الفرعية مكتوبة بترتيبها المطبوع في الأصل.
 final List<CatalogItem> catalog = [
   // أولاً: الحصر والتسجيل
-  CatalogItem(_r, '1 حصر', 'نموذج للبيانات والمعلومات الواردة من المصادر الخارجية', '37', def: formSourceData),
-  CatalogItem(_r, '1 تسجيل', 'طلب تسجيل الأشخاص الطبيعيين', '41–42', pages: 2, def: formNaturalPersons),
-  CatalogItem(_r, '2 تسجيل', 'طلب تسجيل الأشخاص الاعتبارية', '43–44', pages: 2, def: formLegalEntities),
-  CatalogItem(_r, '4 تسجيل', 'طلب استخراج بدل فاقد / تالف من البطاقة الضريبية', '49', def: formReplacement),
-  CatalogItem(_r, '5 تسجيل', 'طلب تجديد البطاقة الضريبية / شهادة التسجيل', '48', def: formRenew),
-  CatalogItem(_r, '6 تسجيل', 'طلب تعديل بيانات تسجيل', '47', def: formDataChange),
-  CatalogItem(_r, '8/1 تسجيل', 'إخطار برفض طلب التسجيل لحين استيفاء البيانات', '45', def: formRegistrationRefusal),
-  CatalogItem(_r, '10 تسجيل', 'إخطار بالمصادقة أو التسجيل الجبري', '46', def: formForcedRegistration),
-  CatalogItem(_r, '25 توقف', 'إخطار بالتوقف عن النشاط', '', def: formCessation),
+  CatalogItem(_r, '1 حصر', 'نموذج للبيانات والمعلومات الواردة من المصادر الخارجية', '37', def: formSourceData, topic: 'الحصر'),
+  CatalogItem(_r, '1 تسجيل', 'طلب تسجيل الأشخاص الطبيعيين', '41–42', pages: 2, def: formNaturalPersons, topic: 'التسجيل'),
+  CatalogItem(_r, '2 تسجيل', 'طلب تسجيل الأشخاص الاعتبارية', '43–44', pages: 2, def: formLegalEntities, topic: 'التسجيل'),
+  CatalogItem(_r, '8/1 تسجيل', 'إخطار برفض طلب التسجيل لحين استيفاء البيانات', '45', def: formRegistrationRefusal, topic: 'التسجيل'),
+  CatalogItem(_r, '10 تسجيل', 'إخطار بالمصادقة أو التسجيل الجبري', '46', def: formForcedRegistration, topic: 'التسجيل'),
+  CatalogItem(_r, '4 تسجيل', 'طلب استخراج بدل فاقد / تالف من البطاقة الضريبية', '49', def: formReplacement, topic: 'البطاقة الضريبية'),
+  CatalogItem(_r, '5 تسجيل', 'طلب تجديد البطاقة الضريبية / شهادة التسجيل', '48', def: formRenew, topic: 'البطاقة الضريبية'),
+  CatalogItem(_r, '6 تسجيل', 'طلب تعديل بيانات تسجيل', '47', def: formDataChange, topic: 'تعديل البيانات والتوقف'),
+  CatalogItem(_r, '25 توقف', 'إخطار بالتوقف عن النشاط', '', def: formCessation, topic: 'تعديل البيانات والتوقف'),
   // ثانياً: الفحص والربط
-  CatalogItem(_u, '4 فحص', 'إخطار بموعد الفحص المكتبي / الميداني', '62', def: formAuditDate),
-  CatalogItem(_u, '1/4 فحص', 'طلب إلغاء / مد تاريخ الزيارة الميدانية', '64', def: formFieldVisit),
-  CatalogItem(_u, '2/4 فحص', 'إخطار نتيجة طلب مد تاريخ الزيارة', '65', def: formVisitResult),
-  CatalogItem(_u, '3/4 فحص', 'إخطار تجهيز المستندات', '63', def: formPrepareDocs),
-  CatalogItem(_u, '5/7 فحص', 'إخطار بسداد ضريبة سيارة', '38', def: formCarTax),
-  CatalogItem(_u, '11 فحص', 'مطالبة (فحص حسابات الخصم والتحصيل)', '40', def: formWithholdingClaim),
-  CatalogItem(_u, '14 فحص', 'إخطار بتقدير ضريبة القيمة المضافة لعدم تقديم الإقرار', '78', def: formVatEstimate),
-  CatalogItem(_u, '15 فحص', 'إخطار بتعديل إقرار القيمة المضافة', '79', def: formVatAdjust),
-  CatalogItem(_u, '1/14 فحص', 'إخطار بعناصر الربط الإضافية (عدم تقديم الإقرار)', '84', def: formVatExtra14),
-  CatalogItem(_u, '1/15 فحص', 'إخطار بعناصر الربط الإضافية (تقديم الإقرار)', '85', def: formVatExtra15),
-  CatalogItem(_u, '19 ضريبة', 'إخطار بعناصر ربط الضريبة وقيمتها', '66–75', pages: 10, def: formTax19),
-  CatalogItem(_u, '19 ضريبة مكرر', 'إخطار بعناصر الربط الإضافي', '80–81', pages: 2, def: formTax19Extra),
-  CatalogItem(_u, '19 ض دمغة', 'إخطار بعناصر ربط الضريبة وقيمة التعامل وأسس التقدير', '76–77', pages: 2, def: formStamp19),
-  CatalogItem(_u, '19 ض دمغة مكرر', 'إخطار بعناصر الربط الإضافي (دمغة)', '82–83', pages: 2, def: formStamp19Extra),
-  CatalogItem(_u, '38 مرتبات', 'إخطار بفروق ضريبة المرتبات وما في حكمها الناتجة عن الفحص', '96', def: formPayroll38),
+  CatalogItem(_u, '4 فحص', 'إخطار بموعد الفحص المكتبي / الميداني', '62', def: formAuditDate, topic: 'مواعيد الفحص والزيارات'),
+  CatalogItem(_u, '1/4 فحص', 'طلب إلغاء / مد تاريخ الزيارة الميدانية', '64', def: formFieldVisit, topic: 'مواعيد الفحص والزيارات'),
+  CatalogItem(_u, '2/4 فحص', 'إخطار نتيجة طلب مد تاريخ الزيارة', '65', def: formVisitResult, topic: 'مواعيد الفحص والزيارات'),
+  CatalogItem(_u, '3/4 فحص', 'إخطار تجهيز المستندات', '63', def: formPrepareDocs, topic: 'مواعيد الفحص والزيارات'),
+  CatalogItem(_u, '5/7 فحص', 'إخطار بسداد ضريبة سيارة', '38', def: formCarTax, topic: 'السداد والمطالبة'),
+  CatalogItem(_u, '11 فحص', 'مطالبة (فحص حسابات الخصم والتحصيل)', '40', def: formWithholdingClaim, topic: 'السداد والمطالبة'),
+  CatalogItem(_u, '14 فحص', 'إخطار بتقدير ضريبة القيمة المضافة لعدم تقديم الإقرار', '78', def: formVatEstimate, topic: 'ضريبة القيمة المضافة'),
+  CatalogItem(_u, '15 فحص', 'إخطار بتعديل إقرار القيمة المضافة', '79', def: formVatAdjust, topic: 'ضريبة القيمة المضافة'),
+  CatalogItem(_u, '1/14 فحص', 'إخطار بعناصر الربط الإضافية (عدم تقديم الإقرار)', '84', def: formVatExtra14, topic: 'ضريبة القيمة المضافة'),
+  CatalogItem(_u, '1/15 فحص', 'إخطار بعناصر الربط الإضافية (تقديم الإقرار)', '85', def: formVatExtra15, topic: 'ضريبة القيمة المضافة'),
+  CatalogItem(_u, '19 ضريبة', 'إخطار بعناصر ربط الضريبة وقيمتها', '66–75', pages: 10, def: formTax19, topic: 'ربط الضريبة'),
+  CatalogItem(_u, '19 ضريبة مكرر', 'إخطار بعناصر الربط الإضافي', '80–81', pages: 2, def: formTax19Extra, topic: 'ربط الضريبة'),
+  CatalogItem(_u, '19 ض دمغة', 'إخطار بعناصر ربط الضريبة وقيمة التعامل وأسس التقدير', '76–77', pages: 2, def: formStamp19, topic: 'ضريبة الدمغة'),
+  CatalogItem(_u, '19 ض دمغة مكرر', 'إخطار بعناصر الربط الإضافي (دمغة)', '82–83', pages: 2, def: formStamp19Extra, topic: 'ضريبة الدمغة'),
+  CatalogItem(_u, '38 مرتبات', 'إخطار بفروق ضريبة المرتبات وما في حكمها الناتجة عن الفحص', '96', def: formPayroll38, topic: 'ضريبة المرتبات'),
   // ثالثاً: الطعن
-  CatalogItem(_a, '1 طعن', 'صحيفة طعن', '', def: formAppeal),
-  CatalogItem(_a, '2 طعن', 'إخطار بالحضور لجلسة نظر الطعن', '94', def: formAppealSession),
-  CatalogItem(_a, '3/2 طعن', 'إخطار ثان بالحضور لجلسة نظر الطعن', '97', def: formAppealSession2),
-  CatalogItem(_a, '4/3 طعن', 'إخطار بإحالة الخلاف إلى لجنة الطعن المختصة', '95', def: formAppealReferral),
-  CatalogItem(_a, '5 طعن', 'إخطار بميعاد جلسة نظر الطعن', '98', def: formAppealCommitteeSession),
-  CatalogItem(_a, '1/8 طعن', 'إعلان بقرار لجنة الطعن', '99', def: formAppealDecision),
-  CatalogItem(_a, '6 طعن', 'طلب تسوية أوجه الخلاف', '100', def: formSettlement),
-  CatalogItem(_a, '1/6 طعن', 'إخطار بوقف نظر الطعن لتقديم طلب تسوية أوجه الخلاف', '101', def: formAppealSuspend),
-  CatalogItem(_a, '2/6 طعن', 'محضر إثبات تسوية أوجه خلاف', '103', def: formAppealSettlementMinutes),
-  CatalogItem(_a, '3/6 طعن', 'إخطار بما تم بشأن طلب تسوية أوجه الخلاف', '102', def: formAppealSettlementResult),
-  CatalogItem(_a, 'إنهاء منازعة', 'طلب إنهاء منازعة ضريبية (القانون 152 لسنة 2026)', '', def: disputeForm()),
+  CatalogItem(_a, '1 طعن', 'صحيفة طعن', '', def: formAppeal, topic: 'صحيفة الطعن'),
+  CatalogItem(_a, '2 طعن', 'إخطار بالحضور لجلسة نظر الطعن', '94', def: formAppealSession, topic: 'اللجنة الداخلية'),
+  CatalogItem(_a, '3/2 طعن', 'إخطار ثان بالحضور لجلسة نظر الطعن', '97', def: formAppealSession2, topic: 'اللجنة الداخلية'),
+  CatalogItem(_a, '4/3 طعن', 'إخطار بإحالة الخلاف إلى لجنة الطعن المختصة', '95', def: formAppealReferral, topic: 'اللجنة الداخلية'),
+  CatalogItem(_a, '5 طعن', 'إخطار بميعاد جلسة نظر الطعن', '98', def: formAppealCommitteeSession, topic: 'لجنة الطعن'),
+  CatalogItem(_a, '1/8 طعن', 'إعلان بقرار لجنة الطعن', '99', def: formAppealDecision, topic: 'لجنة الطعن'),
+  CatalogItem(_a, '6 طعن', 'طلب تسوية أوجه الخلاف', '100', def: formSettlement, topic: 'تسوية أوجه الخلاف'),
+  CatalogItem(_a, '1/6 طعن', 'إخطار بوقف نظر الطعن لتقديم طلب تسوية أوجه الخلاف', '101', def: formAppealSuspend, topic: 'تسوية أوجه الخلاف'),
+  CatalogItem(_a, '2/6 طعن', 'محضر إثبات تسوية أوجه خلاف', '103', def: formAppealSettlementMinutes, topic: 'تسوية أوجه الخلاف'),
+  CatalogItem(_a, '3/6 طعن', 'إخطار بما تم بشأن طلب تسوية أوجه الخلاف', '102', def: formAppealSettlementResult, topic: 'تسوية أوجه الخلاف'),
+  CatalogItem(_a, 'إنهاء منازعة', 'طلب إنهاء منازعة ضريبية (القانون 152 لسنة 2026)', '', def: disputeForm(), topic: 'إنهاء المنازعات'),
   // رابعاً: التحصيل والحجز
-  CatalogItem(_c, '3 سداد', 'مطالبة بالسداد', '39', def: formPaymentClaim),
-  CatalogItem(_c, '1 تحصيل جبري', 'أمر حجز إداري تنفيذي', '86', def: formSeizureOrder),
-  CatalogItem(_c, '2/1 تحصيل جبري', 'إعلان بالتنبيه بالأداء والإنذار بالحجز', '92', def: formSeizureWarning),
-  CatalogItem(_c, '4 تحصيل جبري', 'محضر حجز إداري على منقولات لدى المدين', '87–88', pages: 2, def: formMovablesSeizure),
-  CatalogItem(_c, '3/3 تحصيل جبري', 'محضر حجز إداري على عقار مملوك للمدين', '89–90', pages: 2, def: formPropertySeizure),
-  CatalogItem(_c, '5 تحصيل جبري', 'محضر حجز ما للمدين لدى الغير', '91', def: formThirdPartySeizure),
-  CatalogItem(_c, 'قرار تقسيط', 'قرار تقسيط الضريبة المستحقة', '', def: formInstallmentDecision),
-  CatalogItem(_c, '1 تقسيط', 'مذكرة تقسيط أو تعديل تقسيط', '', def: formInstallmentMemo),
-  CatalogItem(_c, '3 تقسيط', 'محضر اتفاق بالسداد على أقساط', '', def: formInstallmentAgreement),
-  CatalogItem(_c, '5 تقسيط', 'إنذار بإلغاء اتفاق تقسيط', '', def: formInstallmentWarning),
-  CatalogItem(_c, '7 تقسيط', 'قرار إلغاء اتفاق تقسيط', '', def: formInstallmentCancel),
+  CatalogItem(_c, '3 سداد', 'مطالبة بالسداد', '39', def: formPaymentClaim, topic: 'المطالبة بالسداد'),
+  CatalogItem(_c, '1 تحصيل جبري', 'أمر حجز إداري تنفيذي', '86', def: formSeizureOrder, topic: 'الحجز الإداري'),
+  CatalogItem(_c, '2/1 تحصيل جبري', 'إعلان بالتنبيه بالأداء والإنذار بالحجز', '92', def: formSeizureWarning, topic: 'الحجز الإداري'),
+  CatalogItem(_c, '4 تحصيل جبري', 'محضر حجز إداري على منقولات لدى المدين', '87–88', pages: 2, def: formMovablesSeizure, topic: 'الحجز الإداري'),
+  CatalogItem(_c, '3/3 تحصيل جبري', 'محضر حجز إداري على عقار مملوك للمدين', '89–90', pages: 2, def: formPropertySeizure, topic: 'الحجز الإداري'),
+  CatalogItem(_c, '5 تحصيل جبري', 'محضر حجز ما للمدين لدى الغير', '91', def: formThirdPartySeizure, topic: 'الحجز الإداري'),
+  CatalogItem(_c, 'قرار تقسيط', 'قرار تقسيط الضريبة المستحقة', '', def: formInstallmentDecision, topic: 'التقسيط'),
+  CatalogItem(_c, '1 تقسيط', 'مذكرة تقسيط أو تعديل تقسيط', '', def: formInstallmentMemo, topic: 'التقسيط'),
+  CatalogItem(_c, '3 تقسيط', 'محضر اتفاق بالسداد على أقساط', '', def: formInstallmentAgreement, topic: 'التقسيط'),
+  CatalogItem(_c, '5 تقسيط', 'إنذار بإلغاء اتفاق تقسيط', '', def: formInstallmentWarning, topic: 'التقسيط'),
+  CatalogItem(_c, '7 تقسيط', 'قرار إلغاء اتفاق تقسيط', '', def: formInstallmentCancel, topic: 'التقسيط'),
   // خامساً: حسابات الممولين
   CatalogItem(_m, '1 حسابات ممولين', 'طلب إصدار شهادة الموقف الضريبي / براءة الذمة', '131', def: formClearance),
   CatalogItem(_m, '3 حسابات ممولين', 'شهادة براءة الذمة', '93', def: formClearanceCertificate),

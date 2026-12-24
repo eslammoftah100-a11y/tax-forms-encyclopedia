@@ -114,6 +114,9 @@ void main() {
       await shot('$look-1-splash', Splash(ready: Completer<void>().future, next: (_) => const SizedBox()));
       await shot('$look-2-home', const Shell());
       await shot('$look-3-group', const GroupScreen(FormGroup.registration));
+      for (final g in [FormGroup.audit, FormGroup.appeal, FormGroup.collection]) {
+        await shot('$look-3-${g.name}', GroupScreen(g));
+      }
       await shot('$look-4-fill', FillScreen(def: item.def!, edit: f));
       await shot('$look-5-about', const AboutScreen());
       await shot('$look-6-form', FormPage(item));

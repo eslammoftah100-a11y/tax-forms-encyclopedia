@@ -185,7 +185,7 @@ class _Results extends StatelessWidget {
   Widget build(BuildContext context) {
     final hits = [
       for (final c in catalog)
-        if (matches('${c.no} ${c.title} ${c.group.title} ${noLabel(c)}', q)) c,
+        if (matches('${c.no} ${c.title} ${c.group.title} ${c.topic} ${noLabel(c)}', q)) c,
     ]..sort((a, b) => (a.ready ? 0 : 1) - (b.ready ? 0 : 1));
     if (hits.isEmpty) return ListView(padding: EdgeInsets.zero, children: const [EmptyNote(Icons.search_off_rounded, 'لا يوجد نموذج بهذا الاسم', 'جرّب رقم النموذج، مثل «2 طعن»، أو كلمة من عنوانه.')]);
     return Mid(
@@ -195,6 +195,32 @@ class _Results extends StatelessWidget {
       ),
     );
   }
+}
+
+/// عنوان موضوع داخل المجموعة، وعلى يساره عدد نماذجه.
+class _TopicHead extends StatelessWidget {
+  const _TopicHead(this.title, this.count);
+  final String title;
+  final int count;
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Container(
+      decoration: BoxDecoration(
+        color: kSoft,
+        border: BorderDirectional(start: BorderSide(color: kGreen, width: 5)),
+      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(15, 9, 20, 9),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(title, style: tx(14.5, w: w6, c: kGreenInk)),
+          ),
+          Text('$count', style: tx(13, w: w6, c: kGreenInk)),
+        ],
+      ),
+    ),
+  );
 }
 
 class GroupScreen extends StatelessWidget {
@@ -220,7 +246,10 @@ class GroupScreen extends StatelessWidget {
               ListView(
                 padding: const EdgeInsets.only(bottom: 20),
                 children: [
-                  for (final c in ready) CatalogRow(c),
+                  for (final (i, c) in ready.indexed) ...[
+                    if (c.topic.isNotEmpty && (i == 0 || ready[i - 1].topic != c.topic)) _TopicHead(c.topic, ready.where((x) => x.topic == c.topic).length),
+                    CatalogRow(c),
+                  ],
                   if (later.isNotEmpty) ...[
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 18, 20, 8),

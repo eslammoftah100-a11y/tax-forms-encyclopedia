@@ -334,7 +334,7 @@ class _KindList extends StatelessWidget {
       int count(CatalogItem c) => n[c.def!.id] ?? 0;
       final all = [
         for (final c in catalog)
-          if (c.ready && (q.isEmpty || matches('${c.no} ${c.title} ${c.group.title} ${noLabel(c)}', q))) c,
+          if (c.ready && (q.isEmpty || matches('${c.no} ${c.title} ${c.group.title} ${c.topic} ${noLabel(c)}', q))) c,
       ];
       final used = all.where((c) => count(c) > 0).toList();
       Widget row(CatalogItem? c, int n) =>

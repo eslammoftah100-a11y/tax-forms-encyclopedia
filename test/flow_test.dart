@@ -261,6 +261,20 @@ void main() {
     await t.pump(const Duration(seconds: 4));
   });
 
+  testWidgets('نماذج الموضوع الواحد وراء بعضها، وعنوانه يظهر مرة واحدة', (t) async {
+    for (final g in FormGroup.values) {
+      final l = [for (final c in catalog) if (c.group == g) c.topic];
+      expect(l.toSet().length == 1 || !l.contains(''), isTrue, reason: g.title);
+      expect([for (final (i, x) in l.indexed) if (i == 0 || l[i - 1] != x) x].length, l.toSet().length, reason: g.title);
+    }
+    expect([for (final c in catalog) if (c.topic == 'التقسيط') c.no], ['قرار تقسيط', '1 تقسيط', '3 تقسيط', '5 تقسيط', '7 تقسيط']);
+    await start(t, const GroupScreen(FormGroup.collection));
+    await t.drag(find.byType(ListView), const Offset(0, -500));
+    await settle(t, 2);
+    expect(find.text('التقسيط'), findsOneWidget);
+    expect(find.text('استمارة 7 تقسيط'), findsOneWidget);
+  });
+
   testWidgets('شاشة الفتح لا تعلق حتى لو تأخر التجهيز', (t) async {
     final bad = Future<void>.delayed(const Duration(milliseconds: 100), () => throw 'x');
     await start(
