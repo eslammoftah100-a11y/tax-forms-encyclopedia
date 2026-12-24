@@ -43,9 +43,12 @@ void main() {
     }
   });
 
-  test('الأمثلة تنزل مرة واحدة بترتيب الفهرس، والمحذوف لا يعود', () async {
+  test('الأمثلة تنزل مرة واحدة بترتيب دفعاتها، والمحذوف لا يعود', () async {
     var s = await open();
-    expect([for (final f in s.forms) f.formId], [for (final c in catalog) if (kExamples.containsKey(c.def?.id)) c.def!.id]);
+    // الدفعة الأحدث أولاً، وداخل الدفعة بترتيب الفهرس
+    final ids = [for (final c in catalog) if (kExamples.containsKey(c.def?.id)) c.def!.id];
+    final days = {for (final id in ids) kExamples[id]!.$1}.toList()..sort((a, b) => b.compareTo(a));
+    expect([for (final f in s.forms) f.formId], [for (final d in days) for (final id in ids) if (kExamples[id]!.$1 == d) id]);
     expect(s.forms.every((f) => f.isExample && f.label.startsWith('مثال: ')), isTrue);
     final n = s.forms.length, a = s.forms[0], b = s.forms[1];
     await s.deleteForm(a.id);

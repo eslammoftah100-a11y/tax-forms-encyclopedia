@@ -1,4 +1,4 @@
-/// فهرس الموسوعة: 55 نموذجاً في ست مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
+/// فهرس الموسوعة: 58 نموذجاً في سبع مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
 library;
 
 import 'forms/eta/advance_payments.dart';
@@ -19,6 +19,7 @@ import 'forms/eta/natural_persons.dart';
 import 'forms/eta/renew.dart';
 import 'forms/eta/replacement.dart';
 import 'forms/eta/settlement.dart';
+import 'forms/eta/withholding.dart';
 import 'forms/form_dsl.dart';
 
 enum FormGroup {
@@ -27,7 +28,8 @@ enum FormGroup {
   appeal('الطعن', 'جلسات اللجان والإحالة والقرارات وتسوية أوجه الخلاف'),
   collection('التحصيل والحجز', 'المطالبات والحجز الإداري والتقسيط'),
   accounts('حسابات الممولين', 'الموقف الضريبي وبراءة الذمة'),
-  advance('الدفعات المقدمة', 'طلب النظام والموافقة عليه وتعديله والعدول عنه وإلغاؤه');
+  advance('الدفعات المقدمة', 'طلب النظام والموافقة عليه وتعديله والعدول عنه وإلغاؤه'),
+  withholding('الخصم والتحصيل', 'توريد ما تم حجزه تحت حساب الضريبة وتسويته');
 
   const FormGroup(this.title, this.about);
   final String title, about;
@@ -51,7 +53,7 @@ class CatalogItem {
 /// نماذج التقسيط مطبوع عليها «استمارة رقم».
 String noLabel(CatalogItem c) => RegExp(r'^\d').hasMatch(c.no) ? '${c.no.endsWith(' تقسيط') ? 'استمارة' : 'نموذج'} ${c.no}' : c.no;
 
-const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, _c = FormGroup.collection, _m = FormGroup.accounts, _d = FormGroup.advance;
+const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, _c = FormGroup.collection, _m = FormGroup.accounts, _d = FormGroup.advance, _w = FormGroup.withholding;
 
 /// الأرقام الفرعية مكتوبة بترتيبها المطبوع في الأصل.
 final List<CatalogItem> catalog = [
@@ -116,11 +118,16 @@ final List<CatalogItem> catalog = [
   CatalogItem(_d, '5 دفعات مقدمة', 'إخطار برفض طلب الممول بالعدول عن نظام الدفعات المقدمة', '', def: formAdvanceRefusal),
   CatalogItem(_d, '6 دفعات مقدمة', 'إخطار بإعفاء الممول من تطبيق نظام الدفعات المقدمة', '', def: formAdvanceExemption),
   CatalogItem(_d, '7 دفعات مقدمة', 'إخطار بإلغاء تطبيق نظام الدفعات المقدمة', '', def: formAdvanceCancel),
+  // سابعاً: الخصم والتحصيل تحت حساب الضريبة. وجوه 43 و45 و46 و47 جاهزة في withholdingFronts، وتُضاف بعد وصول ظهورها:
+  // 43 و45 في «الأرباح الرأسمالية» قبل 48، و46 و47 في موضوع «الإخطار بالتعاملات».
+  CatalogItem(_w, '42 توزيعات أرباح', 'توريد ما تم حجزه من ضريبة على توزيعات الأرباح (المادة 46 مكرراً 2)', '', pages: 2, def: formDividends42, topic: 'توزيعات الأرباح'),
+  CatalogItem(_w, '44 توزيعات أرباح', 'توريد ما تم حجزه من ضريبة على توزيعات الأرباح (المادة 56 مكرر)', '', pages: 2, def: formDividends44, topic: 'توزيعات الأرباح'),
+  CatalogItem(_w, '48 تسوية', 'تسوية ما تم رده من الضريبة على الأرباح الرأسمالية (المادة 56 مكرراً)', '', def: formGains48, topic: 'الأرباح الرأسمالية'),
 ];
 
-/// «55 نموذجاً في ست مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
+/// «58 نموذجاً في سبع مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
 final bool allReady = catalog.every((c) => c.ready);
-String get catalogLine => allReady ? '${catalog.length} نموذجاً في ست مجموعات' : '${catalog.where((c) => c.ready).length} نموذجاً جاهزاً من ${catalog.length}، في ست مجموعات';
+String get catalogLine => allReady ? '${catalog.length} نموذجاً في سبع مجموعات' : '${catalog.where((c) => c.ready).length} نموذجاً جاهزاً من ${catalog.length}، في سبع مجموعات';
 
 /// تعريفات النماذج المتاحة.
 final List<FormDef> availableForms = [for (final c in catalog) if (c.def != null) c.def!];

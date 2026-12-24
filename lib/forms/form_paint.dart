@@ -723,9 +723,9 @@ class _Painter {
     final len = (b - a).distance;
     if (len == 0) return;
     final dir = (b - a) / len;
-    final dash = st == FLine.dashed ? D(10) : D(1.4);
-    final gap = st == FLine.dashed ? D(7) : D(3);
-    if (st == FLine.dotted) p.strokeCap = StrokeCap.round;
+    final dash = st == FLine.dashed ? D(10) : (st == FLine.grid ? D(0.1) : D(1.4));
+    final gap = st == FLine.dashed ? D(7) : (st == FLine.grid ? D(2.1) : D(3));
+    if (st == FLine.dotted || st == FLine.grid) p.strokeCap = StrokeCap.round;
     for (var t = 0.0; t < len; t += dash + gap) {
       c.drawLine(a + dir * t, a + dir * math.min(len, t + dash), p);
     }

@@ -11,7 +11,8 @@ import 'arabic_words.dart';
 
 enum FAlign { right, center, left }
 
-enum FLine { solid, dotted, dashed }
+/// [grid]: خط جدول منقط بين الصفوف (42 و44)، يبقى تحت المكتوب ولا يُعد نقطاً لخانة.
+enum FLine { solid, dotted, dashed, grid }
 
 /// نوع الخانة في شاشة الملء.
 enum FKind {

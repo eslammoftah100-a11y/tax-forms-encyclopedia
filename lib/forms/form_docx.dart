@@ -405,7 +405,7 @@ class _W {
     final used = <int>{};
     // الموسوعة: خط جدول كامل العرض (في إطار فيه أعمدة) لا يُحسب خطاً تحت الخانة التي فوقه، وكذلك خط متصل تحت خانة لها نقطها
     bool tableLine(_Ln ln) {
-      if (ln.$5 != FLine.solid) return false;
+      if (ln.$5 != FLine.solid && ln.$5 != FLine.grid) return false;
       for (final bx in boxes) {
         if (inside(bx, ln.$1, ln.$2) && inside(bx, ln.$3, ln.$4) && (ln.$1 - ln.$3).abs() > (bx.r - bx.l) * 0.12) {
           if (lineEls.any((v) => v.$5 == FLine.solid && (v.$1 - v.$3).abs() <= 1 && inside(bx, v.$1, v.$2) && inside(bx, v.$3, v.$4))) return true;
@@ -430,7 +430,7 @@ class _W {
         if (math.min(z, n.r) - math.max(a, n.l) < (n.r - n.l) * 0.3) continue;
         n.dotted = true;
         n.uline = switch (ln.$5) {
-          FLine.dotted => 'dotted',
+          FLine.dotted || FLine.grid => 'dotted',
           FLine.dashed => 'dashed',
           FLine.solid => 'single',
         };
@@ -529,7 +529,7 @@ class _W {
     final e = bx.el as FRect;
     final w = math.max(0.6, m.d(e.width) * 0.8);
     final val = switch (e.style) {
-      FLine.dotted => 'dotted',
+      FLine.dotted || FLine.grid => 'dotted',
       FLine.dashed => 'dashed',
       FLine.solid => 'single',
     };
@@ -954,7 +954,7 @@ class _W {
       case _K.hline:
         final ln = n.el as _Ln;
         final val = switch (ln.$5) {
-          FLine.dotted => 'dotted',
+          FLine.dotted || FLine.grid => 'dotted',
           FLine.dashed => 'dashed',
           FLine.solid => 'single',
         };
@@ -1001,7 +1001,7 @@ class _W {
     final e = bx.el as FRect;
     final w = math.max(0.6, m.d(e.width) * 0.8);
     final val = switch (e.style) {
-      FLine.dotted => 'dotted',
+      FLine.dotted || FLine.grid => 'dotted',
       FLine.dashed => 'dashed',
       FLine.solid => tableDef && e.doubled && bx.lines.isEmpty ? 'double' : 'single',
     };
@@ -1083,10 +1083,11 @@ class _W {
 
       final vw = vIn.isEmpty ? w : math.max(0.6, m.d(vIn[vIn.length ~/ 2]) * 0.8);
       String v(bool edge) => dv && edge ? 'double' : val;
+      String hv(double y) => (y - bx.t).abs() >= 1 && (y - bx.b).abs() >= 1 && hLines.any((ln) => ln.$5 == FLine.grid && (ln.$2 - y).abs() <= 1.5) ? 'dotted' : v((y - bx.t).abs() < 1 || (y - bx.b).abs() < 1);
       return [
-        border('top', v((y0 - bx.t).abs() < 1), hw(y0)),
+        border('top', hv(y0), hw(y0)),
         border('left', v((x0 - br).abs() < 1), vw),
-        border('bottom', v((y1 - bx.b).abs() < 1), hw(y1)),
+        border('bottom', hv(y1), hw(y1)),
         border('right', v((x1 - bl).abs() < 1), vw),
       ].join();
     }
