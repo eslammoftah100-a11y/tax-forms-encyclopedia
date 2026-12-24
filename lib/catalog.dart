@@ -1,4 +1,4 @@
-/// فهرس الموسوعة: 50 نموذجاً في ست مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
+/// فهرس الموسوعة: 55 نموذجاً في ست مجموعات بترتيب الجرد، والمتاح منها في هذه النسخة.
 library;
 
 import 'forms/eta/advance_payments.dart';
@@ -115,7 +115,7 @@ final List<CatalogItem> catalog = [
   CatalogItem(_d, '7 دفعات مقدمة', 'إخطار بإلغاء تطبيق نظام الدفعات المقدمة', '', def: formAdvanceCancel),
 ];
 
-/// «50 نموذجاً في ست مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
+/// «55 نموذجاً في ست مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
 final bool allReady = catalog.every((c) => c.ready);
 String get catalogLine => allReady ? '${catalog.length} نموذجاً في ست مجموعات' : '${catalog.where((c) => c.ready).length} نموذجاً جاهزاً من ${catalog.length}، في ست مجموعات';
 

@@ -12,6 +12,9 @@ import 'session.dart';
 /// الدفعات المقدمة، الإصدار 1.5.
 final _b1 = DateTime(2026, 12, 24, 12);
 
+/// نماذج التقسيط، الإصدار 1.6.
+final _b2 = DateTime(2026, 12, 24, 18);
+
 const _who = {'regNo': '000123456', 'fileNo': '5/123/456/78/9', 'taxpayer': 'شركة المثال للتجارة والتوزيع'};
 const _by = {
   ..._who,
@@ -33,6 +36,16 @@ const _to = {
   'office_fax': '0200000',
   'office_email': 'office@example.com',
 };
+
+const _debtor = {
+  'fileNo': '5/123/456/78/9',
+  'taxpayer': 'شركة المثال للتجارة والتوزيع',
+  'activity': 'تجارة أدوات مكتبية',
+  'address': '10 شارع المثال، مدينة النموذج',
+  'office_region': 'النموذج',
+  'office_name': 'النموذج أول',
+};
+const _team = {'officer': 'مأمور المثال', 'reviewer': 'مراجع المثال', 'manager': 'مدير المثال'};
 
 final kExamples = <String, (DateTime, FValues)>{
   'eta-advance-1-request': (
@@ -142,6 +155,101 @@ final kExamples = <String, (DateTime, FValues)>{
       'approvalDate': '1/12/2026',
       'periodFrom': '1/1/2028',
       'signDate': '1/5/2028',
+    },
+  ),
+  // حالة واحدة من المذكرة حتى الإلغاء: رصيد 96000 على 12 قسطاً، كل قسط 8000
+  'eta-installment-decision': (
+    _b2,
+    {
+      'office': 'النموذج أول',
+      'officeCode': '123',
+      'partnerNo': '1',
+      'district': 'قسم النموذج',
+      'village': 'شياخة المثال',
+      'activityCode': '456',
+      'serial': '1234',
+      'fileTax': 'أرباح تجارية',
+      'decisionNo': '25',
+      'decisionYear': '2027',
+      'taxpayer': 'شركة المثال للتجارة والتوزيع',
+      'requestDate': '10/1/2027',
+      'yearFrom': '2022',
+      'yearTo': '2024',
+      'agreementDate': '20/1/2027',
+      'total': '96000',
+      'count': '12',
+      'schedule': '12 قسطاً شهرياً متساوياً، قيمة كل قسط 8000 جنيه.\nالقسط الأول في 1/2/2027، والقسط الأخير في 1/1/2028.',
+      'firstDue': '1/2/2027',
+      'nextDue': 'يوم 1',
+      'docDate': '21/1/2027',
+      ..._team,
+    },
+  ),
+  'eta-installment-1-memo': (
+    _b2,
+    {
+      ..._debtor,
+      'requestDate': '10/1/2027',
+      'a1_years': '2022 / 2023',
+      'a1_date': '15/11/2026',
+      'a1_tax': '70000',
+      'a1_paid': '10000',
+      'a1_rest': '60000',
+      'a2_years': '2024',
+      'a2_date': '1/12/2026',
+      'a2_tax': '50000',
+      'a2_paid': '14000',
+      'a2_rest': '36000',
+      'profits': '2023: 90000\n2024: 100000\n2025: 110000',
+      'movables': '45000',
+      'property': '150000',
+      'turnover': '2023: 900000\n2024: 950000\n2025: 990000',
+      'wealth': 'لا توجد بيانات أخرى',
+      'reasons': 'سداد 24000 جنيه من المستحق، والانتظام في تقديم الإقرارات.\nقيمة المحجوزات تغطي الرصيد المطلوب تقسيطه.',
+      'docDate': '15/1/2027',
+      ..._team,
+    },
+  ),
+  'eta-installment-3-agreement': (
+    _b2,
+    {
+      ..._debtor,
+      'requestDate': '10/1/2027',
+      'taxes': '96000',
+      'yearsCount': '3',
+      'claimDate': '1/12/2026',
+      'proposed': '8000',
+      'count': '12',
+      'amount': '8000',
+      'firstDue': '1/2/2027',
+      'nextDue': 'اليوم الأول من كل شهر',
+      'signerName': 'ممثل شركة المثال',
+      'signerRole': 'الممثل القانوني للشركة',
+      ..._team,
+    },
+  ),
+  'eta-installment-5-warning': (
+    _b2,
+    {
+      ..._debtor,
+      'agreementDate': '20/1/2027',
+      'lateAmount': '24000',
+      'lateCount': '3',
+      'docDate': '10/7/2027',
+      ..._team,
+    },
+  ),
+  'eta-installment-7-cancel': (
+    _b2,
+    {
+      ..._debtor,
+      'decisionNo': '25 / 2027',
+      'agreementDate': '20/1/2027',
+      'yearFrom': '2022',
+      'yearTo': '2024',
+      'taxAmount': '96000',
+      'warningDate': '10/7/2027',
+      'docDate': '1/8/2027',
     },
   ),
 };

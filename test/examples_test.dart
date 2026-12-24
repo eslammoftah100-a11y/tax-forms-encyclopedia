@@ -29,6 +29,7 @@ void main() {
       for (final i in d.inputs) {
         final t = fv(v, i.key);
         if (id == 'eta-advance-1-request' && i.key == 'taxEstimated') continue; // (أ) أو (ب)
+        if (id == 'eta-installment-1-memo' && i.key.startsWith('a3_')) continue; // السطر الثالث اختياري
         expect(t, isNotEmpty, reason: '$id ${i.key}');
         expect(s.problem(i), isNull, reason: '$id ${i.key}');
         if (s.limits[i.key] case final m?) expect(t.length, lessThanOrEqualTo(m), reason: '$id ${i.key}');
