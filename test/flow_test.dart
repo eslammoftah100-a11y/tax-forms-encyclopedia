@@ -17,6 +17,7 @@ import 'package:tax_forms_encyclopedia/screens/backup.dart';
 import 'package:tax_forms_encyclopedia/screens/bodies.dart';
 import 'package:tax_forms_encyclopedia/screens/fill.dart';
 import 'package:tax_forms_encyclopedia/screens/form_page.dart';
+import 'package:tax_forms_encyclopedia/screens/home.dart';
 import 'package:tax_forms_encyclopedia/screens/more.dart';
 import 'package:tax_forms_encyclopedia/screens/preview.dart';
 import 'package:tax_forms_encyclopedia/screens/saved.dart';
