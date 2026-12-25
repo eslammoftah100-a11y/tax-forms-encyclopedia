@@ -406,6 +406,7 @@ class FBlock {
     this.pairs = const [],
     this.group = '',
     this.signer = false,
+    this.keep = false,
     this.rule = false,
     this.dash = 0,
     this.rows = 0,
@@ -433,6 +434,8 @@ class FBlock {
   final List<FPair> pairs; // سطر بأكثر من «عنوان : قيمة»
   final String group;
   final bool signer;
+  /// من هنا إلى آخر المنطقة كتلة واحدة لا تنقسم بين صفحتين (الختام والتوقيعات في توصية إنهاء المنازعة).
+  final bool keep;
 }
 
 /// «عنوان : قيمة» داخل سطر في المنطقة المتدفقة.
@@ -525,11 +528,14 @@ class FormDef {
     this.amountWords = const [],
     this.dense = false,
     this.derive,
+    this.expand,
     this.landscape = false,
     this.landscapePages = const {},
   });
   /// قيم مطبوعة تُحسب من الخانات (الموسوعة): أجزاء المبلغ «قرش/جنيه»، ومسلسل صفوف الجدول المكتوبة.
   final Map<String, String> Function(FValues v)? derive;
+  /// تعريف صفحاته تتبع القيم (نسخة لكل جهة مخاطَبة): يُطبَّق قبل الرسم وكتابة Word.
+  final FormDef Function(FValues v)? expand;
   /// صفحة A4 بالعرض (1 حصر).
   final bool landscape;
   /// صفحات بالعرض (بالفهرس من 0) في نموذج باقيه بالطول (ظهر 9 و10 دمغة، وجداول 13).

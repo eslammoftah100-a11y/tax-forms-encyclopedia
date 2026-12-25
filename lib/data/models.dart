@@ -6,6 +6,7 @@ enum BodyKind {
   office('مأمورية', [('name', 'اسم المأمورية'), ('region', 'المنطقة الضريبية'), ('address', 'العنوان'), ('phone', 'التليفون')]),
   innerCommittee('لجنة داخلية', [('name', 'اسم اللجنة الداخلية'), ('seat', 'مقر اللجنة'), ('phone', 'التليفون')]),
   appealCommittee('لجنة طعن', [('name', 'اسم لجنة الطعن'), ('seat', 'مقر اللجنة'), ('phone', 'التليفون')]),
+  disputeCommittee('لجنة إنهاء المنازعات الضريبية', [('name', 'الدائرة'), ('address', 'العنوان'), ('phone', 'التليفون'), ('fax', 'فاكس اللجنة')]),
   agent('مكتب محاسبة أو وكيل', [('name', 'الاسم'), ('role', 'الصفة'), ('poaNo', 'رقم التوكيل'), ('nationalId', 'الرقم القومي')]);
 
   const BodyKind(this.title, this.fields);

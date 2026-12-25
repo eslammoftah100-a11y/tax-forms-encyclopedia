@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../data/models.dart';
 import '../data/store.dart';
+import '../forms/eta/dispute_committee.dart' show kAddableChoices;
 import '../forms/arabic_words.dart' show amountText;
 import '../forms/forms.dart';
 import '../logic/session.dart';
@@ -129,16 +130,19 @@ class _FillScreenState extends State<FillScreen> {
   Future<void> _choice(FInput i) async {
     FocusScope.of(context).unfocus();
     final store = context.read<AppStore>();
-    final types = i.key == 'formType' && i.options.isNotEmpty;
+    // قوائم يضيف إليها المستخدم، ويبقى ما أضافه: النماذج المطعون عليها، وجهات مخاطبة إنهاء المنازعة
+    final types = (i.key == 'formType' || kAddableChoices.contains(i.key)) && i.options.isNotEmpty;
+    final list = i.key == 'formType' ? 'formTypes' : 'extra_${i.key}';
+    final added = store.extraChoices(list);
     final opts = [
       ...i.options,
       if (types)
-        for (final x in store.extraFormTypes)
+        for (final x in added)
           if (!i.options.contains(x)) x,
     ];
-    final r = await pickOne(context, i.label, opts, selected: fv(_s.values, i.key), add: types ? 'إضافة نموذج آخر' : null);
+    final r = await pickOne(context, i.label, opts, selected: fv(_s.values, i.key), add: types ? (i.key == 'formType' ? 'إضافة نموذج آخر' : 'إضافة آخر') : null);
     if (r == null || !mounted) return;
-    if (types && !opts.contains(r)) await act(context, () => store.setSetting('formTypes', [...store.extraFormTypes, r]), done: 'تم إضافة النموذج إلى القائمة', failed: 'لم يُضف النموذج إلى القائمة');
+    if (types && !opts.contains(r)) await act(context, () => store.setSetting(list, [...added, r]), done: 'تم إضافة النموذج إلى القائمة', failed: 'لم يُضف النموذج إلى القائمة');
     if (mounted) setState(() => _s.choose(i.key, r));
   }
 
@@ -225,6 +229,7 @@ class _FillScreenState extends State<FillScreen> {
       return false;
     }
     if (!await _valid() || !mounted) return false;
+    if (!await confirmRecipients(context, widget.def, v, 'حفظ') || !mounted) return false;
     final now = DateTime.now(), store = context.read<AppStore>();
     final f = SavedForm(id: widget.edit?.id ?? AppStore.newId(), formId: widget.def.id, title: savedTitle(widget.def, v), values: v, createdAt: widget.edit?.createdAt ?? now, updatedAt: now);
     try {

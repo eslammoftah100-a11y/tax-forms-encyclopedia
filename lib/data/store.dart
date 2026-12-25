@@ -229,7 +229,7 @@ class AppStore extends ChangeNotifier {
   // ---------- النسخة الاحتياطية ----------
 
   static const _backupMark = 'tax-forms-encyclopedia';
-  static const _kept = ['look', 'mode', 'font', 'lawNo', 'lawYear', 'formTypes'];
+  static const _kept = ['look', 'mode', 'font', 'lawNo', 'lawYear', 'formTypes', 'extra_judge', 'extra_sirTitle', 'extra_court1'];
 
   /// ملف واحد فيه المحفوظات والجهات والإعدادات. المستخدم وحده يختار مكان حفظه.
   String backupText(DateTime at) => jsonEncode({
@@ -274,7 +274,7 @@ class AppStore extends ChangeNotifier {
       bodies.add(Body(id: x.id, kind: x.kind, data: x.data, auto: auto));
     }
     for (final k in _kept) {
-      if (b.settings[k] != null) settings[k] = k == 'formTypes' ? {...extraFormTypes, for (final t in b.settings[k] as List) '$t'}.toList() : b.settings[k];
+      if (b.settings[k] != null) settings[k] = k == 'formTypes' || k.startsWith('extra_') ? {...extraChoices(k), for (final t in b.settings[k] as List) '$t'}.toList() : b.settings[k];
     }
     _sort();
     notifyListeners();
@@ -303,7 +303,10 @@ class AppStore extends ChangeNotifier {
   String get lawYear => '${settings['lawYear'] ?? '2026'}';
 
   /// نماذج ربط يضيفها المستخدم لقائمة «النموذج المطعون عليه».
-  List<String> get extraFormTypes => [for (final x in (settings['formTypes'] as List? ?? const [])) '$x'];
+  List<String> get extraFormTypes => extraChoices('formTypes');
+
+  /// ما أضافه المستخدم لقائمة اختيار (مفتاحها في الإعدادات).
+  List<String> extraChoices(String k) => [for (final x in (settings[k] as List? ?? const [])) '$x'];
 
   Future<void> setSetting(String k, Object? v) => setSettings({k: v});
 

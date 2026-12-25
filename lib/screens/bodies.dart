@@ -7,7 +7,7 @@ import '../forms/forms.dart';
 import '../ui/look.dart';
 import '../ui/widgets.dart';
 
-const _icons = {BodyKind.office: Icons.account_balance_outlined, BodyKind.innerCommittee: Icons.groups_outlined, BodyKind.appealCommittee: Icons.gavel_rounded, BodyKind.agent: Icons.badge_outlined};
+const _icons = {BodyKind.office: Icons.account_balance_outlined, BodyKind.innerCommittee: Icons.groups_outlined, BodyKind.appealCommittee: Icons.gavel_rounded, BodyKind.disputeCommittee: Icons.handshake_outlined, BodyKind.agent: Icons.badge_outlined};
 
 /// كحذف النموذج: رسالة تأكيد بالاسم، ثم إلى سلة المهملات.
 Future<void> deleteBodyAsk(BuildContext context, Body b, {VoidCallback? then}) async {
@@ -98,7 +98,7 @@ class _BodyEditState extends State<BodyEdit> {
         if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
     };
     if (!data.containsKey('name')) {
-      setState(() => _err = 'اكتب الاسم أولاً');
+      setState(() => _err = widget.kind == BodyKind.disputeCommittee ? 'اكتب الدائرة أولاً' : 'اكتب الاسم أولاً');
       return _name.requestFocus();
     }
     final b = Body(id: widget.edit?.id ?? AppStore.newId(), kind: widget.kind, data: data, auto: _auto);
@@ -140,11 +140,12 @@ class _BodyEditState extends State<BodyEdit> {
                         error: k == 'name' ? _err : null,
                         focusNode: k == 'name' ? _name : null,
                         limit: switch (k) {
+                          'fax' => 11,
                           'nationalId' => 14,
                           'phone' => 11,
                           _ => null,
                         },
-                        rule: k == 'nationalId' || k == 'phone' ? const FInputRule(digits: true) : const FInputRule(),
+                        rule: k == 'nationalId' || k == 'phone' || k == 'fax' ? const FInputRule(digits: true) : const FInputRule(),
                         hint: k == 'role' ? 'مثل: وكيل عن الممول' : '',
                         next: n < widget.kind.fields.length - 1,
                       ),

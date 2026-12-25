@@ -988,6 +988,7 @@ double flowFreeHeight(FormDef def, int page, FFlow f, FBlock b, FValues values, 
 /// ترجع فقراتها إن كانت [b] أولها، وإلا فارغة.
 List<FBlock> flowSignBlocks(FFlow f, FBlock b) {
   final i = f.blocks.indexOf(b), n = f.blocks.length;
+  if (b.keep) return f.blocks.sublist(i);
   if (i < 1 || b.pairs.isNotEmpty || b.rule || b.underline || b.key.isNotEmpty || b.align != FAlign.center) return const [];
   var j = i + 1;
   while (j < n && f.blocks[j].pairs.isNotEmpty) {
@@ -1205,6 +1206,7 @@ Future<List<ui.Image>> renderForm(
   FormStyle style, {
   double k = 3,
 }) async {
+  def = def.expand?.call(raw) ?? def;
   final values = formPrepared(def, raw);
   final out = <ui.Image>[];
   for (final (pi, all) in def.pages.indexed) {

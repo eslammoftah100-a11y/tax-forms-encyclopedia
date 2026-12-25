@@ -12,6 +12,7 @@ const _bodyKeys = <BodyKind, Map<String, String>>{
   BodyKind.office: {'office': 'name', 'office_name': 'name', 'office_region': 'region', 'office_address': 'address', 'office_phone': 'phone'},
   BodyKind.innerCommittee: {'inner_name': 'name', 'inner_seat': 'seat', 'inner_phone': 'phone'},
   BodyKind.appealCommittee: {'appeal_name': 'name', 'appeal_seat': 'seat', 'appeal_phone': 'phone', 'committee': 'name'},
+  BodyKind.disputeCommittee: {'disp_circle': 'name', 'disp_address': 'address', 'disp_phone': 'phone', 'disp_fax': 'fax'},
   BodyKind.agent: {'signerName': 'name', 'signerRole': 'role', 'poaNo': 'poaNo', 'poa': 'poaNo', 'nationalId': 'nationalId'},
 };
 

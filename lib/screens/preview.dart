@@ -2,11 +2,23 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../forms/eta/dispute_committee.dart';
 import '../forms/forms.dart';
 import '../logic/session.dart';
 import '../services/output.dart';
 import '../ui/look.dart';
 import '../ui/widgets.dart';
+
+/// إخطار إنهاء المنازعة (نموذج 5) يُرسل لثلاث جهات: قبل الحفظ أو الإرسال يُعرض المختار، ويُنبَّه لما تُرك منها.
+Future<bool> confirmRecipients(BuildContext context, FormDef def, FValues values, String action) async {
+  if (def.id != kDispute5Id) return true;
+  final on = dispute5Recipients(values), off = [for (final r in kRecipients) if (!on.contains(r)) r];
+  final text = [
+    on.isEmpty ? 'لم تختر أي جهة، فستخرج نسخة واحدة.' : 'الجهات المختارة (نسخة لكل جهة):\n${on.map((r) => '• $r').join('\n')}',
+    off.isEmpty ? 'الجهات الثلاث مختارة.' : 'تنبيه: لم تختر:\n${off.map((r) => '• $r').join('\n')}',
+  ].join('\n\n');
+  return confirm(context, 'الجهات المخاطَبة', text, action);
+}
 
 /// معاينة نموذج: صفحاته المرسومة تظهر مباشرة، وPDF وWord يُبنيان عند طلبهما فقط.
 Future<void> showPreview(BuildContext context, FormDef def, FValues values, String title, {bool blank = false}) async {
@@ -37,6 +49,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
 
   /// يبني الملف مع مؤشر انتظار، ثم يسلّمه ([then]) بعد اختفاء المؤشر.
   Future<void> _do(String msg, Future<Uint8List> Function() build, Future<bool> Function(Uint8List) then, String done) async {
+    if (!await confirmRecipients(context, widget.def, widget.values, 'متابعة') || !mounted) return;
     try {
       final b = await busy(context, msg, build);
       if (b != null && await then(b) && mounted) toast(context, done);

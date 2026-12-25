@@ -1265,6 +1265,7 @@ class _W {
           sizePt: 1,
           bdr: '<w:pBdr><w:bottom w:val="single" w:sz="8" w:space="1" w:color="000000"/></w:pBdr>',
           pPrExtra: ind,
+          keepNext: hold,
         ));
         continue;
       }
@@ -1635,6 +1636,7 @@ Uint8List formDocx(
 }) {
   final embed = fontRegular != null;
   final wf = wordFont ?? (embed ? _kFontName : 'Arial');
+  def = def.expand?.call(values) ?? def;
   final writer = _W(def, formPrepared(def, values), wf, measureFont);
   final doc = writer.build();
   const ct =
