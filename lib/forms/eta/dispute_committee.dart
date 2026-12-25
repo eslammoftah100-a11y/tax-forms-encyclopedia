@@ -155,7 +155,6 @@ final formDispute4 = FormDef(
           _cols(const [('يعتمد ،،،', 0.79)], before: 2),
           _cols(const [('وزير المالية أو من يفوضه', 0.73)], before: 0),
           _cols(const [('..................................', 0.74)], before: 14, bold: false),
-          _line('صورة إلى : $kRecipientOffice  –  $kRecipientCourt  –  $kRecipientTaxpayer .', before: 8, size: 21),
         ],
       ),
     ],
@@ -254,7 +253,6 @@ List<FE> _page5() => [
   ..._f(1075, 560, 1630, 'disp_address', 'عنوان اللجنة', size: 22, input: false),
   nt(540, 1630, 'فاكس اللجنة :', 22, b: true),
   ..._f(385, _l, 1630, 'disp_fax', 'فاكس اللجنة', size: 22, group: _gCom),
-  nt(_r, 1690, 'صورة إلى : $kRecipientOffice  –  $kRecipientCourt  –  $kRecipientTaxpayer .', 21, b: true),
 ];
 
 /// نسخة لكل جهة مختارة بنفس البيانات في ملف واحد.
@@ -292,6 +290,7 @@ FormDef _dispute5(List<List<FE>> pages, {Map<String, String> Function(FValues)? 
     FInput(key: 'recipients', label: 'الجهات المخاطَبة (نسخة لكل جهة)', kind: FKind.multi, options: kRecipients, group: _gTo),
     FInput(key: 'judge', label: 'السيد المستشار', kind: FKind.choice, options: kDisputeJudges, group: _gTo),
     FInput(key: 'sirTitle', label: 'السيد الأستاذ (للمأمورية أو المركز)', kind: FKind.choice, options: kDisputeSirs, group: _gTo),
+    FInput(key: 'office', label: 'اسم المأمورية أو المركز', src: FSrc.office, group: _gTo),
   ],
   pages: pages,
 );
@@ -360,7 +359,7 @@ final formDispute1 = FormDef(
       nc(270, 1360, 'رئيس اللجنة', 24),
       const FDots(385, 155, 1445, step: 5, r: 0.8),
       nt(_r, 1520, 'تحريراً في :', 23, b: true),
-      nd(1035, 1520, 820, 'docDate', 'تحريراً في', 23, empty: '      /        /       ٢٠م', group: _gSession),
+      nd(1035, 1520, 820, 'docDate', 'تحريراً في', 23, empty: '          /          /', group: _gSession),
       const FLineE(_l, 1590, _r, 1590, width: 1.8),
       nt(_r, 1635, 'العنوان :', 22, b: true),
       ..._f(1075, 640, 1635, 'disp_address', 'عنوان اللجنة', size: 22, input: false),

@@ -21,6 +21,7 @@ final _blank = <String, RegExp>{
   'eta-exemption-7-completion': RegExp(r'^((about|with)[134567]|(need|sent)[456])$'),
   'eta-exemption-8-decision': RegExp(r'^(about|with)[134567]$'),
   'eta-exemption-9-certificate': RegExp(r'^att[456]_'),
+  'eta-dispute-1-court-notice': RegExp(r'^committee$'), // الإخطار للمحكمة أو للجنة
 };
 
 void main() {

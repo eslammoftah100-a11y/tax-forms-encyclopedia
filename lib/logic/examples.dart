@@ -22,6 +22,13 @@ final _b2 = DateTime(2026, 12, 24, 18);
 /// ضريبة الدمغة، الإصدار 1.7 (كل أمثلة 1.7 بوقت واحد، فتظهر بترتيب الفهرس).
 final _b3 = DateTime(2026, 12, 24, 21);
 
+/// نماذج لجنة إنهاء المنازعات 1 و4 و5.
+final _b4 = DateTime(2026, 12, 24, 23);
+
+const _committee = {'disp_circle': 'الدائرة النموذجية', 'disp_address': '5 شارع النموذج، مدينة النموذج'};
+const _dispute = {'caseNo': '1234', 'caseYear': '2024'};
+const _party = {..._who, 'activity': 'تجارة أدوات مكتبية', 'office': 'النموذج أول'};
+
 const _who = {'regNo': '000123456', 'fileNo': '5/123/456/78/9', 'taxpayer': 'شركة المثال للتجارة والتوزيع'};
 const _by = {
   ..._who,
@@ -58,6 +65,52 @@ final kExamples = <String, (DateTime, FValues)>{
   ...exemptionExamples,
   ...kAuditExamples,
   for (final e in stampExamples.entries) e.key: (_b3, e.value),
+  'eta-dispute-1-court-notice': (
+    _b4,
+    {..._committee, ..._party, ..._dispute, 'disp_phone': '0200000000', 'disp_fax': '0200000001', 'baseType': 'الأشخاص الاعتبارية', 'addressKind': 'المحكمة', 'court1': 'القضاء الإداري', 'toAddress': 'مدينة النموذج', 'yearFrom': '2018', 'yearTo': '2021', 'docDate': '1/12/2026'},
+  ),
+  'eta-dispute-4-recommendation': (
+    _b4,
+    {
+      ..._committee,
+      ..._party,
+      ..._dispute,
+      'entity': 'شركة مساهمة',
+      'sessionDate': '10/12/2026',
+      'sessionDay': 'الخميس',
+      'chairman': 'رئيس المثال',
+      'councilMember': 'عضو المثال',
+      'technicalMember': 'العضو الفني للمثال',
+      'yearFrom': '2018',
+      'yearTo': '2021',
+      'requestNo': '53',
+      'requestDate': '1/10/2026',
+      'forumName': 'محكمة القضاء الإداري',
+      'subject': 'الأشخاص الاعتبارية',
+      'agreement': 'أولاً : قبول طلب إنهاء النزاع من الناحية الشكلية.\nثانياً : وفي الموضوع تخفيض الوعاء محل النزاع ليصبح 1500000 جنيه.\nثالثاً : إخطار الجهات المعنية بهذا الاتفاق لحساب الضريبة المستحقة.',
+    },
+  ),
+  'eta-dispute-5-notice': (
+    _b4,
+    {
+      ..._committee,
+      ..._party,
+      ..._dispute,
+      'disp_fax': '0200000001',
+      'address': '10 شارع المثال، مدينة النموذج',
+      'baseType': 'الأشخاص الاعتبارية',
+      'entity': 'شركة مساهمة',
+      'result': 'بالاتفاق',
+      'requestDate': '1/10/2026',
+      'requestNo': '53',
+      'requestFrom': 'الممول',
+      'forumName': 'محكمة القضاء الإداري',
+      'recipients': ['المحكمة المختصة أو لجنة الطعن', 'المأمورية المختصة أو المركز', 'الممول'],
+      'judge': 'رئيس محكمة القضاء الإداري',
+      'sirTitle': 'رئيس المأمورية',
+      'docDate': '12/12/2026',
+    },
+  ),
   'eta-advance-1-request': (
     _b1,
     {

@@ -15,7 +15,7 @@ void main() {
         if (tag == 'full') {
           expect(im.length, greaterThan(1), reason: d.id);
         } else {
-          expect(im.length, d.pages.length, reason: '${d.id} $tag');
+          expect(im.length, (d.expand?.call(v) ?? d).pages.length, reason: '${d.id} $tag'); // نسخة لكل جهة
         }
         for (final i in im) {
           i.dispose();
