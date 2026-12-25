@@ -381,7 +381,9 @@ class FArrow extends FE {
 
 /// منطقة نص متدفق (صحيفة الطعن): فقرات تبدأ من [y] وتتابع على صفحات تالية إن طالت.
 class FFlow extends FE {
-  const FFlow(this.y, this.blocks, {this.x1 = 0, this.x2 = 0});
+  const FFlow(this.y, this.blocks, {this.x1 = 0, this.x2 = 0, this.cont = ''});
+  /// سطر أعلى كل صفحة متابعة (لا الأولى): «{page}» رقمها و«{pages}» العدد الفعلي، و«{مفتاح}» قيمة خانة.
+  final String cont;
   final double y;
   final double x1, x2; // حدود العرض ببكسل الأصل
   final List<FBlock> blocks;
@@ -658,6 +660,13 @@ String cleanLabel(String s) {
   }
   return t.replaceAll(RegExp(r'^[\-–]?\s*[٠-٩0-9]+\s*[\-–.]\s*'), '').trim();
 }
+
+/// سطر صفحة المتابعة بقيمه؛ الخانة الفارغة نقط.
+String flowContText(String cont, FValues v, String page, String pages) => cont.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => switch (m[1]!) {
+  'page' => page,
+  'pages' => pages,
+  final k => fv(v, k).isEmpty ? '..........' : fv(v, k),
+});
 
 /// قيم الطلب: نص لكل خانة، وقائمة للاختيارات المتعددة.
 typedef FValues = Map<String, dynamic>;

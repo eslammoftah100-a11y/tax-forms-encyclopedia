@@ -143,6 +143,7 @@ final formDispute4 = FormDef(
         1046,
         x1: _r,
         x2: _l,
+        cont: 'تابع توصية طلب رقم {requestNo} (صفحة {page} من {pages})',
         [
           const FBlock(key: 'agreement', label: 'ما تم الاتفاق عليه', size: 23, justify: true, before: 0, group: _gAgree, rows: 8, rowGap: 41, limit: 40000),
           _line('وتعرض التوصية أعلاه على الممول / المكلف وقع أدناه بقبولها .', before: 10, keep: true),

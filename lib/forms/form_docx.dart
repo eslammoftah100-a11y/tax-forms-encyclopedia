@@ -1361,10 +1361,28 @@ class _W {
   }
 
   /// مقاس الصفحة الجارية وهوامشها.
+  /// نموذج له سطر أعلى صفحات المتابعة: رأس صفحة لغير الأولى، ورقمها والعدد من حقول Word.
+  FFlow? get contFlow => def.pages.expand((p) => p).whereType<FFlow>().where((f) => f.cont.isNotEmpty).firstOrNull;
+
+  String contHeader(FFlow f) {
+    final sz = m.d(21);
+    const mark = '\u0001';
+    final parts = flowContText(f.cont, values, '${mark}PAGE$mark', '${mark}NUMPAGES$mark').split(mark);
+    final runs = [
+      for (final (i, t) in parts.indexed)
+        if (i.isOdd) '<w:fldSimple w:instr=" $t ">${run(t == 'PAGE' ? '2' : '2', sz, bold: true)}</w:fldSimple>' else if (t.isNotEmpty) run(t, sz, bold: true),
+    ].join();
+    final ind = '<w:ind w:right="${_tw(math.max(0, _pageR - m.x(f.x1)))}"/>';
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '${par(runs, jc: _jcR, sizePt: sz, line: sz * 1.4, pPrExtra: ind)}</w:hdr>';
+  }
+
   String get _sect =>
-      '<w:sectPr>${def.isLandscape(page) ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>'}'
+      '<w:sectPr>${contFlow == null ? '' : '<w:headerReference w:type="default" r:id="rIdHdr"/>'}${def.isLandscape(page) ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>'}'
       '<w:pgMar w:top="${_tw(_pageT)}" w:right="${_tw(pageW - _pageR)}" w:bottom="${_tw(2)}" '
-      'w:left="${_tw(_pageL)}" w:header="0" w:footer="0" w:gutter="0"/>'
+      'w:left="${_tw(_pageL)}" w:header="${contFlow == null ? 0 : _tw(10)}" w:footer="0" w:gutter="0"/>'
+      '${contFlow == null ? '' : '<w:titlePg/>'}'
       '<w:bidi/></w:sectPr>';
 }
 
@@ -1639,7 +1657,8 @@ Uint8List formDocx(
   def = def.expand?.call(values) ?? def;
   final writer = _W(def, formPrepared(def, values), wf, measureFont);
   final doc = writer.build();
-  const ct =
+  final cont = writer.contFlow;
+  final ct =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
       '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
@@ -1650,6 +1669,7 @@ Uint8List formDocx(
       '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
       '<Override PartName="/word/settings.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml"/>'
       '<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>'
+      '${cont == null ? '' : '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>'}'
       '</Types>';
   const rels =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -1663,6 +1683,7 @@ Uint8List formDocx(
       '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
       '<Relationship Id="rIdSettings" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>'
       '<Relationship Id="rIdFonts" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/fontTable" Target="fontTable.xml"/>'
+      '${cont == null ? '' : '<Relationship Id="rIdHdr" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/header" Target="header1.xml"/>'}'
       '<Relationship Id="rIdEmblem" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/emblem.png"/>'
       '${frame == null ? '' : '<Relationship Id="rIdFrame" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/frame.png"/>'}'
       '${[for (var i = 1; i <= writer.shapes.length; i++) '<Relationship Id="rIdShape$i" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/shape$i.png"/>'].join()}'
@@ -1708,6 +1729,7 @@ Uint8List formDocx(
   for (final (i, s) in writer.shapes.indexed) {
     add('word/media/shape${i + 1}.png', s);
   }
+  if (cont != null) add('word/header1.xml', utf8.encode(writer.contHeader(cont)));
   add('word/styles.xml', utf8.encode(styles));
   add('word/settings.xml', utf8.encode(settings));
   add('word/fontTable.xml', utf8.encode(fontTable));

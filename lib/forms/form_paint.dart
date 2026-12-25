@@ -1214,6 +1214,7 @@ Future<List<ui.Image>> renderForm(
     final wide = def.isLandscape(pi), w = ((wide ? kA4H : kA4W) * k).round(), h = ((wide ? kA4W : kA4H) * k).round();
     final P = _Painter(def, values, style, k, pi)..m.warp = wordsWarp(def, pi, font: style.font);
     final recs = <ui.PictureRecorder>[];
+    final canvases = <ui.Canvas>[];
     ui.Canvas start() {
       final r = ui.PictureRecorder();
       recs.add(r);
@@ -1222,6 +1223,7 @@ Future<List<ui.Image>> renderForm(
         Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
         Paint()..color = const Color(0xFFFFFFFF),
       );
+      canvases.add(c);
       return c;
     }
 
@@ -1229,6 +1231,13 @@ Future<List<ui.Image>> renderForm(
     P.paintPage(els);
     for (final e in els.whereType<FFlow>()) {
       _paintFlow(P, e, values, start);
+      // رأس صفحات المتابعة بعد معرفة العدد الفعلي
+      if (e.cont.isNotEmpty) {
+        for (var i = 1; i < canvases.length; i++) {
+          P.c = canvases[i];
+          P.drawText(flowContText(e.cont, values, '${i + 1}', '${canvases.length}'), P.X(e.x1), P.Y(P.m.crop[1]) + P.D(26), 21, bold: true);
+        }
+      }
     }
     for (final r in recs) {
       out.add(await r.endRecording().toImage(w, h));
