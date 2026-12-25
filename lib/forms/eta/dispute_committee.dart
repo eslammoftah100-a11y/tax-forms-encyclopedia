@@ -1,9 +1,10 @@
 /// نماذج لجنة إنهاء المنازعات الضريبية: 1 (إخطار للمحكمة أو اللجنة) و4 (توصية بالاتفاق) و5 (إخطار بإنهاء منازعة).
 /// النص كالأصل المطبوع الذي أرسله أستاذ إسلام 2026-12-25 بلا خط يد ولا أختام، مع تصحيح الإملاء
-/// (الاتفاق، للاتفاق، إثباتاً، اتخاذ، في، الآتي، فني، الإخطار، باسم، الضريبي، بناءً، وفقاً، قانوناً). رقم القانون ثابت «79 لسنة 2016» كالأصل.
+/// (الاتفاق، للاتفاق، وبعرض، إثباتاً، اتخاذ، في، الآتي، فني، الإخطار، باسم، الضريبي، بناءً، وفقاً، قانوناً). رقم القانون ثابت «79 لسنة 2016» كالأصل.
 library;
 
 import '../form_dsl.dart';
+import '../form_paint.dart' show FlowTight, flowFreeHeight;
 import 'notice_kit.dart';
 
 const kDispute1Id = 'eta-dispute-1-court-notice';
@@ -69,29 +70,45 @@ List<FE> _brace(double x, double top, double bottom, String t) {
 
 const _sigAt = [0.0, 0.38, 0.75];
 
-FBlock _line(String t, {double before = 6, double size = 23, bool bold = true, bool keep = false, FAlign align = FAlign.right}) =>
-    FBlock(text: t, size: size, bold: bold, before: before, align: align, keep: keep);
+FBlock _line(String t, {double before = 6, double size = 23, bool bold = true, FAlign align = FAlign.right}) =>
+    FBlock(text: t, size: size, bold: bold, before: before, align: align);
 
 /// سطر أعمدة ثابتة: كل نص عند نسبته من العرض من اليمين.
 FBlock _cols(List<(String, double)> cells, {double before = 8, double size = 23, bool bold = true}) =>
     FBlock(size: size, bold: bold, before: before, pairs: [for (final (t, at) in cells) FPair(t, '', at: at)]);
 
-final formDispute4 = FormDef(
-  id: kDispute4Id,
-  title: 'توصية بالاتفاق على إنهاء منازعة ضريبية',
-  formNo: 'نموذج رقم (4) توصية بإنهاء منازعة',
-  category: _cat,
-  dense: true,
-  dotScale: 1.6,
-  crop: _crop,
-  years: const [FYears('periods', 'yearFrom', 'yearTo')],
-  extraInputs: const [
-    FInput(key: 'yearFrom', label: 'الفترة الضريبية من سنة', kind: FKind.year, group: _gCase),
-    FInput(key: 'yearTo', label: 'إلى سنة', kind: FKind.year, group: _gCase),
-  ],
-  pages: [
-    [
-      ..._head('( نموذج رقم ٤ توصية بإنهاء منازعة )'),
+const _dots4 = '................................';
+
+/// هامش التوقيعات واعتماد الوزير: أسفل كل صفحة من المحضر (قراره 2026-12-25)، فلا صفحة بلا توقيعات.
+List<FBlock> _foot4() => [
+  _cols([('توقيع الممول / المسجل', _sigAt[0]), ('توقيع أعضاء اللجنة', _sigAt[1]), ('توقيع رئيس اللجنة', _sigAt[2])], before: 10),
+  _cols([(_dots4, _sigAt[0]), (_dots4, _sigAt[1]), (_dots4, _sigAt[2])], before: 10, bold: false),
+  _cols([(_dots4, _sigAt[1])], before: 4, bold: false),
+  const FBlock(rule: true, size: 20, before: 4),
+  _line('للعرض على السيد الأستاذ وزير المالية أو من يفوضه للنظر في مدى اعتماد هذا المحضر .', before: 2, size: 22),
+  _cols(const [('يعتمد ،،،', 0.79)], before: 0),
+  _cols(const [('وزير المالية أو من يفوضه', 0.73)], before: 0),
+  _cols(const [('..................................', 0.74)], before: 8, bold: false),
+];
+
+/// سطر الختام في الصفحة الأخيرة، و«يتبع» في غيرها.
+List<FBlock> _end4(bool last) => last
+    ? [_line('وبعرض التوصية أعلاه على الممول / المكلف وقع أدناه بقبولها .', before: 6), _line('وقد أقفل المحضر في تاريخه إثباتاً لما تقدم .', before: 0)]
+    : [_line('يتبع ،،،', before: 6, align: FAlign.left)];
+
+/// سطور نص الاتفاق التي تسعها الصفحة: الوحيدة، والأولى إن تلتها صفحات، وما بعدها.
+const _rowsOne = 9, _rowsFirst = 10, _rowsNext = 25;
+const _rowGap = 33.5;
+
+FFlow _flow4(double y, String key, int rows, bool last) => FFlow(y, x1: _r, x2: _l, [
+  FBlock(key: key, label: 'ما تم الاتفاق عليه', size: 23, justify: true, before: 0, group: _gAgree, rows: rows, rowGap: _rowGap, limit: 40000),
+  ..._end4(last),
+  ..._foot4(),
+]);
+
+/// أعلى الصفحة الأولى كالأصل.
+List<FE> _top4() => [
+  ..._head('( نموذج رقم ٤ توصية بإنهاء منازعة )'),
       const FLineE(_l, 302, _r, 302, width: 2.4),
       nc(635, 342, 'توصيـــة بالاتفـــاق', 38),
       nc(635, 389, 'على إنهاء منازعة ضريبية وفقاً للقانون رقم ٧٩ لسنة ٢٠١٦', 26),
@@ -139,28 +156,121 @@ final formDispute4 = FormDef(
       nt(608, 980, 'بخصوص', 23, b: true),
       ..._f(515, _l, 980, 'subject', 'بخصوص', group: _gCase),
       nt(_r, 1024, 'وقد تم التوصل للاتفاق معه كالآتي :', 23, b: true),
-      FFlow(
-        1046,
-        x1: _r,
-        x2: _l,
-        cont: 'تابع توصية طلب رقم {requestNo} (صفحة {page} من {pages})',
-        [
-          const FBlock(key: 'agreement', label: 'ما تم الاتفاق عليه', size: 23, justify: true, before: 0, group: _gAgree, rows: 8, rowGap: 41, limit: 40000),
-          _line('وتعرض التوصية أعلاه على الممول / المكلف وقع أدناه بقبولها .', before: 10, keep: true),
-          _line('وقد أقفل المحضر في تاريخه إثباتاً لما تقدم .', before: 2),
-          _cols([('توقيع الممول / المسجل', _sigAt[0]), ('توقيع أعضاء اللجنة', _sigAt[1]), ('توقيع رئيس اللجنة', _sigAt[2])], before: 12),
-          _cols([('................................', _sigAt[0]), ('................................', _sigAt[1]), ('................................', _sigAt[2])], before: 16, bold: false),
-          _cols([('................................', _sigAt[1])], before: 14, bold: false),
-          const FBlock(rule: true, size: 20, before: 8),
-          _line('للعرض على السيد الأستاذ وزير المالية أو من يفوضه للنظر في مدى اعتماد هذا المحضر .', before: 4, size: 22),
-          _cols(const [('يعتمد ،،،', 0.79)], before: 2),
-          _cols(const [('وزير المالية أو من يفوضه', 0.73)], before: 0),
-          _cols(const [('..................................', 0.74)], before: 14, bold: false),
-        ],
-      ),
+];
+
+/// خلية في جدول البيانات: العنوان ثم قيمته.
+List<FE> _cell(double right, double left, double c, double labelW, String label, String key) => [
+  nt(right - 10, c, label, 19, b: true),
+  FField(key, label, right - labelW, nTop(c, 19), right - labelW - left - 8, size: 19, lineGap: 34, fit: true, input: false, own: true),
+];
+
+const _sheetRows = [
+  [('اسم الممول / المكلف :', 'taxpayer'), ('رقم التسجيل :', 'regNo')],
+  [('النشاط :', 'activity'), ('رقم الملف :', 'fileNo')],
+  [('الكيان القانوني :', 'entity'), ('المأمورية المختصة :', 'office')],
+  [('رقم الطلب وتاريخه :', 'sheetRequest'), ('الفترة الضريبية :', 'periods')],
+  [('الدعوى / الطعن / التظلم :', 'sheetCase'), ('المنظور أمام :', 'forumName')],
+  [('نوع الوعاء :', 'subject'), ('تاريخ التوصية :', 'sessionDate')],
+];
+
+/// أعلى صفحات المتابعة: ترويسة مختصرة، وجدول بيانات متقارب من المكتوب في النموذج نفسه، وسطر خفيف، ثم «تابع».
+List<FE> _sheet4(int page, int pages) {
+  const top = 176.0, h = 42.0, mid = 635.0;
+  final bottom = top + h * _sheetRows.length;
+  return [
+    nc(1000, 50, 'مصلحة الضرائب المصرية', 22),
+    nc(1000, 86, 'لجنة إنهاء المنازعات الضريبية', 21),
+    nt(_r, 134, 'الدائرة :', 21, b: true),
+    FField('disp_circle', 'الدائرة', 1080, nTop(134, 21), 380, size: 21, lineGap: 34, fit: true, input: false),
+    const FEmblem(195, 30, 88),
+    nc(240, 138, '( نموذج رقم ٤ توصية بإنهاء منازعة )', 19),
+    FRect(_l, top, _r - _l, bottom - top, width: 1.4),
+    FLineE(mid, top, mid, bottom, width: 1),
+    for (var i = 1; i < _sheetRows.length; i++) FLineE(_l, top + h * i, _r, top + h * i, width: 1),
+    for (final (i, row) in _sheetRows.indexed) ...[
+      ..._cell(_r, mid, top + h * (i + .5), 270, row[0].$1, row[0].$2),
+      ..._cell(mid, _l, top + h * (i + .5), 215, row[1].$1, row[1].$2),
     ],
+    FLineE(_l, bottom + 22, _r, bottom + 22, width: .7),
+    nt(_r, bottom + 54, 'تابع توصية بالاتفاق على إنهاء منازعة ضريبية (صفحة $page من $pages)', 23, b: true),
+  ];
+}
+
+String _join(List<String> l) => l.where((x) => x.isNotEmpty).join(' ');
+
+Map<String, String> _sheetValues(FValues v) => {
+  'sheetRequest': _join([fv(v, 'requestNo'), if (fv(v, 'requestDate').isNotEmpty) 'بتاريخ ${fv(v, 'requestDate')}']),
+  'sheetCase': _join([if (fv(v, 'caseNo').isNotEmpty) 'رقم ${fv(v, 'caseNo')}', if (fv(v, 'caseYear').isNotEmpty) 'لسنة ${fv(v, 'caseYear')}']),
+};
+
+/// أطول أول جزء من [text] يسعه [rows] سطراً، مقطوعاً على كلمة، والباقي.
+(String, String) _take(String text, int rows) {
+  final probe = _dispute4([_top4()]);
+  const measureKey = '_m';
+  final flow = _flow4(1046, measureKey, rows, true), block = flow.blocks.first;
+  double height(String t) => flowFreeHeight(probe, 0, flow, block, {measureKey: t}, const FlowTight(0));
+  final room = height(List.filled(rows, 'س').join('\n')) + 0.5;
+  if (height(text) <= room) return (text, '');
+  final tokens = [for (final m in RegExp(r'\n|[^\s]+|[^\S\n]+').allMatches(text)) m[0]!];
+  var lo = 1, hi = tokens.length - 1;
+  while (lo < hi) {
+    final m = (lo + hi + 1) ~/ 2;
+    height(tokens.take(m).join().trimRight()) <= room ? lo = m : hi = m - 1;
+  }
+  return (tokens.take(lo).join().trimRight(), tokens.skip(lo).join().trimLeft());
+}
+
+/// نص الاتفاق موزعاً على الصفحات.
+List<String> dispute4Chunks(String text) {
+  if (_take(text, _rowsOne).$2.isEmpty) return [text];
+  var (first, rest) = _take(text, _rowsFirst);
+  // لا صفحة أخيرة بلا كلام
+  if (rest.isEmpty) (first, rest) = _take(text, _rowsOne - 2);
+  final out = [first];
+  while (_take(rest, _rowsNext).$2.isNotEmpty) {
+    var (part, left) = _take(rest, _rowsNext);
+    out.add(part);
+    rest = left;
+  }
+  return out..add(rest);
+}
+
+FormDef _expand4(FValues v) {
+  final parts = dispute4Chunks(fv(v, 'agreement'));
+  final n = parts.length;
+  return _dispute4(
+    [
+      for (var i = 0; i < n; i++)
+        [
+          if (i == 0) ..._top4() else ..._sheet4(i + 1, n),
+          _flow4(i == 0 ? 1046 : 520, 'agreement$i', i == 0 ? (n == 1 ? _rowsOne : _rowsFirst) : _rowsNext, i == n - 1),
+        ],
+    ],
+    derive: (v) => {for (var i = 0; i < n; i++) 'agreement$i': parts[i], ..._sheetValues(v)},
+  );
+}
+
+FormDef _dispute4(List<List<FE>> pages, {Map<String, String> Function(FValues)? derive, FormDef Function(FValues)? expand}) => FormDef(
+  id: kDispute4Id,
+  title: 'توصية بالاتفاق على إنهاء منازعة ضريبية',
+  formNo: 'نموذج رقم (4) توصية بإنهاء منازعة',
+  category: _cat,
+  dense: true,
+  dotScale: 1.6,
+  crop: _crop,
+  derive: derive,
+  expand: expand,
+  years: const [FYears('periods', 'yearFrom', 'yearTo')],
+  extraInputs: const [
+    FInput(key: 'yearFrom', label: 'الفترة الضريبية من سنة', kind: FKind.year, group: _gCase),
+    FInput(key: 'yearTo', label: 'إلى سنة', kind: FKind.year, group: _gCase),
   ],
+  pages: pages,
 );
+
+final formDispute4 = _dispute4([
+  [..._top4(), _flow4(1046, 'agreement', _rowsOne, true)],
+], expand: _expand4);
 
 // ---------------- نموذج 5 ----------------
 

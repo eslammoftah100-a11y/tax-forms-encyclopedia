@@ -381,9 +381,7 @@ class FArrow extends FE {
 
 /// منطقة نص متدفق (صحيفة الطعن): فقرات تبدأ من [y] وتتابع على صفحات تالية إن طالت.
 class FFlow extends FE {
-  const FFlow(this.y, this.blocks, {this.x1 = 0, this.x2 = 0, this.cont = ''});
-  /// سطر أعلى كل صفحة متابعة (لا الأولى): «{page}» رقمها و«{pages}» العدد الفعلي، و«{مفتاح}» قيمة خانة.
-  final String cont;
+  const FFlow(this.y, this.blocks, {this.x1 = 0, this.x2 = 0});
   final double y;
   final double x1, x2; // حدود العرض ببكسل الأصل
   final List<FBlock> blocks;
@@ -408,7 +406,6 @@ class FBlock {
     this.pairs = const [],
     this.group = '',
     this.signer = false,
-    this.keep = false,
     this.rule = false,
     this.dash = 0,
     this.rows = 0,
@@ -436,8 +433,6 @@ class FBlock {
   final List<FPair> pairs; // سطر بأكثر من «عنوان : قيمة»
   final String group;
   final bool signer;
-  /// من هنا إلى آخر المنطقة كتلة واحدة لا تنقسم بين صفحتين (الختام والتوقيعات في توصية إنهاء المنازعة).
-  final bool keep;
 }
 
 /// «عنوان : قيمة» داخل سطر في المنطقة المتدفقة.
@@ -536,7 +531,7 @@ class FormDef {
   });
   /// قيم مطبوعة تُحسب من الخانات (الموسوعة): أجزاء المبلغ «قرش/جنيه»، ومسلسل صفوف الجدول المكتوبة.
   final Map<String, String> Function(FValues v)? derive;
-  /// تعريف صفحاته تتبع القيم (نسخة لكل جهة مخاطَبة): يُطبَّق قبل الرسم وكتابة Word.
+  /// تعريف صفحاته تتبع القيم (نسخة لكل جهة مخاطَبة، أو محضر يزيد على صفحة): يُطبَّق قبل الرسم وكتابة Word.
   final FormDef Function(FValues v)? expand;
   /// صفحة A4 بالعرض (1 حصر).
   final bool landscape;
@@ -660,13 +655,6 @@ String cleanLabel(String s) {
   }
   return t.replaceAll(RegExp(r'^[\-–]?\s*[٠-٩0-9]+\s*[\-–.]\s*'), '').trim();
 }
-
-/// سطر صفحة المتابعة بقيمه؛ الخانة الفارغة نقط.
-String flowContText(String cont, FValues v, String page, String pages) => cont.replaceAllMapped(RegExp(r'\{(\w+)\}'), (m) => switch (m[1]!) {
-  'page' => page,
-  'pages' => pages,
-  final k => fv(v, k).isEmpty ? '..........' : fv(v, k),
-});
 
 /// قيم الطلب: نص لكل خانة، وقائمة للاختيارات المتعددة.
 typedef FValues = Map<String, dynamic>;

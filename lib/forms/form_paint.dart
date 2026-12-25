@@ -988,7 +988,6 @@ double flowFreeHeight(FormDef def, int page, FFlow f, FBlock b, FValues values, 
 /// ترجع فقراتها إن كانت [b] أولها، وإلا فارغة.
 List<FBlock> flowSignBlocks(FFlow f, FBlock b) {
   final i = f.blocks.indexOf(b), n = f.blocks.length;
-  if (b.keep) return f.blocks.sublist(i);
   if (i < 1 || b.pairs.isNotEmpty || b.rule || b.underline || b.key.isNotEmpty || b.align != FAlign.center) return const [];
   var j = i + 1;
   while (j < n && f.blocks[j].pairs.isNotEmpty) {
@@ -1214,7 +1213,6 @@ Future<List<ui.Image>> renderForm(
     final wide = def.isLandscape(pi), w = ((wide ? kA4H : kA4W) * k).round(), h = ((wide ? kA4W : kA4H) * k).round();
     final P = _Painter(def, values, style, k, pi)..m.warp = wordsWarp(def, pi, font: style.font);
     final recs = <ui.PictureRecorder>[];
-    final canvases = <ui.Canvas>[];
     ui.Canvas start() {
       final r = ui.PictureRecorder();
       recs.add(r);
@@ -1223,7 +1221,6 @@ Future<List<ui.Image>> renderForm(
         Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
         Paint()..color = const Color(0xFFFFFFFF),
       );
-      canvases.add(c);
       return c;
     }
 
@@ -1231,13 +1228,6 @@ Future<List<ui.Image>> renderForm(
     P.paintPage(els);
     for (final e in els.whereType<FFlow>()) {
       _paintFlow(P, e, values, start);
-      // رأس صفحات المتابعة بعد معرفة العدد الفعلي
-      if (e.cont.isNotEmpty) {
-        for (var i = 1; i < canvases.length; i++) {
-          P.c = canvases[i];
-          P.drawText(flowContText(e.cont, values, '${i + 1}', '${canvases.length}'), P.X(e.x1), P.Y(P.m.crop[1]) + P.D(26), 21, bold: true);
-        }
-      }
     }
     for (final r in recs) {
       out.add(await r.endRecording().toImage(w, h));
