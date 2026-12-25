@@ -100,10 +100,12 @@ List<FBlock> _end4(bool last) => last
 const _rowsOne = 9, _rowsFirst = 10, _rowsNext = 25;
 const _rowGap = 33.5;
 
-FFlow _flow4(double y, String key, int rows, bool last) => FFlow(y, x1: _r, x2: _l, [
+/// [page] «صفحة س من ص» أسفل كل صفحة حين يزيد المحضر على صفحة (قراره 2026-12-25)، وفارغ في الصفحة الوحيدة.
+FFlow _flow4(double y, String key, int rows, bool last, [String page = '']) => FFlow(y, x1: _r, x2: _l, [
   FBlock(key: key, label: 'ما تم الاتفاق عليه', size: 23, justify: true, before: 0, group: _gAgree, rows: rows, rowGap: _rowGap, limit: 40000),
   ..._end4(last),
   ..._foot4(),
+  if (page.isNotEmpty) _line(page, size: 17, bold: false, before: 4, align: FAlign.center),
 ]);
 
 /// أعلى الصفحة الأولى كالأصل.
@@ -174,7 +176,7 @@ const _sheetRows = [
 ];
 
 /// أعلى صفحات المتابعة: ترويسة مختصرة، وجدول بيانات متقارب من المكتوب في النموذج نفسه، وسطر خفيف، ثم «تابع».
-List<FE> _sheet4(int page, int pages) {
+List<FE> _sheet4() {
   const top = 176.0, h = 42.0, mid = 635.0;
   final bottom = top + h * _sheetRows.length;
   return [
@@ -192,7 +194,7 @@ List<FE> _sheet4(int page, int pages) {
       ..._cell(mid, _l, top + h * (i + .5), 215, row[1].$1, row[1].$2),
     ],
     FLineE(_l, bottom + 22, _r, bottom + 22, width: .7),
-    nt(_r, bottom + 54, 'تابع توصية بالاتفاق على إنهاء منازعة ضريبية (صفحة $page من $pages)', 23, b: true),
+    nt(_r, bottom + 54, 'تابع توصية بالاتفاق على إنهاء منازعة ضريبية', 23, b: true),
   ];
 }
 
@@ -242,8 +244,8 @@ FormDef _expand4(FValues v) {
     [
       for (var i = 0; i < n; i++)
         [
-          if (i == 0) ..._top4() else ..._sheet4(i + 1, n),
-          _flow4(i == 0 ? 1046 : 520, 'agreement$i', i == 0 ? (n == 1 ? _rowsOne : _rowsFirst) : _rowsNext, i == n - 1),
+          if (i == 0) ..._top4() else ..._sheet4(),
+          _flow4(i == 0 ? 1046 : 520, 'agreement$i', i == 0 ? (n == 1 ? _rowsOne : _rowsFirst) : _rowsNext, i == n - 1, n == 1 ? '' : 'صفحة ${i + 1} من $n'),
         ],
     ],
     derive: (v) => {for (var i = 0; i < n; i++) 'agreement$i': parts[i], ..._sheetValues(v)},
