@@ -21,6 +21,11 @@ final _blank = <String, RegExp>{
   'eta-exemption-7-completion': RegExp(r'^((about|with)[134567]|(need|sent)[456])$'),
   'eta-exemption-8-decision': RegExp(r'^(about|with)[134567]$'),
   'eta-exemption-9-certificate': RegExp(r'^att[456]_'),
+  'eta-refund-3-purchases': RegExp(r'^p([4-9]|\d\d+)_'),
+  'eta-refund-4-customs': RegExp(r'^c([4-9]|\d\d+)_'),
+  'eta-refund-5-income': RegExp(r'^i([4-9]|\d\d+)_'),
+  'dispute-termination': RegExp(r'^(court|caseNo)$'), // المنازعة أمام لجنة الطعن
+  'eta-dispute-5-notice': RegExp(r'^toName$'), // يأخذ اسم الممول
   'eta-dispute-1-court-notice': RegExp(r'^committee$'), // الإخطار للمحكمة أو للجنة
 };
 
@@ -105,7 +110,7 @@ void main() {
 
   test('استرجاع نسخة احتياطية: المثال المعدَّل فيها يغلب المثال الجديد على الجهاز', () async {
     final s = await open(), x = s.forms.first;
-    final edited = SavedForm(id: x.id, formId: x.formId, title: x.title, values: {'taxpayer': 'تعديلي'}, createdAt: x.createdAt, updatedAt: DateTime(2026, 12, 25));
+    final edited = SavedForm(id: x.id, formId: x.formId, title: x.title, values: {'taxpayer': 'تعديلي'}, createdAt: x.createdAt, updatedAt: DateTime(2027));
     await s.restoreBackup((forms: [edited], bodies: [], settings: {}, at: null));
     expect(s.forms.firstWhere((f) => f.id == x.id).taxpayer, 'تعديلي');
   });

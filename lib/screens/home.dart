@@ -7,6 +7,7 @@ import '../logic/search.dart';
 import '../ui/look.dart';
 import '../ui/widgets.dart';
 import 'form_page.dart';
+import 'refund_checklist.dart';
 import 'saved.dart';
 
 List<CatalogItem> itemsOf(FormGroup g) => [
@@ -247,6 +248,8 @@ class GroupScreen extends StatelessWidget {
               ListView(
                 padding: const EdgeInsets.only(bottom: 20),
                 children: [
+                  if (g == FormGroup.refund)
+                    RowTile(icon: Icons.checklist_rounded, title: 'بيان المستندات المؤيدة لطلب الرد', sub: 'اختر سبب الرد وأشّر على الموجود واطبعه', onTap: () => push(context, const RefundChecklistScreen())),
                   for (final (i, c) in ready.indexed) ...[
                     if (c.topic.isNotEmpty && (i == 0 || ready[i - 1].topic != c.topic)) _TopicHead(c.topic, ready.where((x) => x.topic == c.topic).length),
                     CatalogRow(c),

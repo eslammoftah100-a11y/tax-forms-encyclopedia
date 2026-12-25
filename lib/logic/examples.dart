@@ -9,6 +9,7 @@ import '../data/store.dart';
 import '../forms/forms.dart';
 import 'examples_audit.dart';
 import 'examples_exemptions.dart';
+import 'examples_refund.dart';
 import 'examples_stamp.dart';
 import 'session.dart';
 import 'withholding_examples.dart';
@@ -24,6 +25,9 @@ final _b3 = DateTime(2026, 12, 24, 21);
 
 /// نماذج لجنة إنهاء المنازعات 1 و4 و5.
 final _b4 = DateTime(2026, 12, 24, 23);
+
+/// رد الضريبة والإيصال الإلكتروني، الإصدار 1.9.
+final _b5 = DateTime(2026, 12, 25, 12);
 
 const _committee = {'disp_circle': 'الدائرة النموذجية', 'disp_address': '5 شارع النموذج، مدينة النموذج'};
 const _dispute = {'caseNo': '1234', 'caseYear': '2024'};
@@ -63,6 +67,7 @@ const _team = {'officer': 'مأمور المثال', 'reviewer': 'مراجع ا�
 
 final kExamples = <String, (DateTime, FValues)>{
   ...exemptionExamples,
+  for (final e in refundExamples.entries) e.key: (_b5, e.value),
   ...kAuditExamples,
   for (final e in stampExamples.entries) e.key: (_b3, e.value),
   'eta-dispute-1-court-notice': (

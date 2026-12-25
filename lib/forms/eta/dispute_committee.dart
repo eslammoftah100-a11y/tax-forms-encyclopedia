@@ -298,7 +298,8 @@ List<String> dispute5Recipients(FValues v) => [
 (String, String) dispute5Address(FValues v, String? to) => switch (to) {
   kRecipientCourt => (fv(v, 'judge'), ''),
   kRecipientOffice => ('', sirOfficeText(v)),
-  kRecipientTaxpayer => ('', fv(v, 'taxpayer')),
+  // الاسم المكتوب بجانب الاختيار، وإلا اسم الممول من بياناته
+  kRecipientTaxpayer => ('', fv(v, 'toName').isEmpty ? fv(v, 'taxpayer') : fv(v, 'toName')),
   _ => (fv(v, 'judge'), sirOfficeText(v)),
 };
 
@@ -401,6 +402,7 @@ FormDef _dispute5(List<List<FE>> pages, {Map<String, String> Function(FValues)? 
   extraInputs: const [
     FInput(key: 'result', label: 'نتيجة المنازعة', kind: FKind.choice, options: kDisputeResults, group: _gCase),
     FInput(key: 'recipients', label: 'الجهات المخاطَبة (نسخة لكل جهة)', kind: FKind.multi, options: kRecipients, group: _gTo),
+    FInput(key: 'toName', label: 'اسم الممول أو الشركة', group: _gTo, when: 'recipients~$kRecipientTaxpayer', hint: 'إن تُرك فارغاً يُكتب اسم الممول من بياناته', limit: 60),
     FInput(key: 'judge', label: 'السيد المستشار', kind: FKind.choice, options: kDisputeJudges, group: _gTo),
     FInput(key: 'sirTitle', label: 'السيد الأستاذ (للمأمورية أو المركز)', kind: FKind.choice, options: kDisputeSirs, group: _gTo),
     FInput(key: 'office', label: 'اسم المأمورية أو المركز', src: FSrc.office, group: _gTo),

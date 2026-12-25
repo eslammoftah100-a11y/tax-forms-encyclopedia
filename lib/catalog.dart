@@ -1,4 +1,4 @@
-/// فهرس الموسوعة: 95 نموذجاً في تسع مجموعات، والمتاح منها في هذه النسخة.
+/// فهرس الموسوعة: 102 نموذجاً في عشر مجموعات، والمتاح منها في هذه النسخة.
 library;
 
 import 'forms/eta/advance_payments.dart';
@@ -15,6 +15,8 @@ import 'forms/eta/clearance.dart';
 import 'forms/eta/data_change.dart';
 import 'forms/eta/dispute.dart';
 import 'forms/eta/dispute_committee.dart';
+import 'forms/eta/ereceipt.dart';
+import 'forms/eta/refund.dart';
 import 'forms/eta/exemptions.dart';
 import 'forms/eta/field_visit.dart';
 import 'forms/eta/installments.dart';
@@ -37,7 +39,8 @@ enum FormGroup {
   accounts('حسابات الممولين', 'الموقف الضريبي وبراءة الذمة'),
   advance('الدفعات المقدمة', 'طلب النظام والموافقة عليه وتعديله والعدول عنه وإلغاؤه'),
   withholding('الخصم والتحصيل', 'توريد ما تم حجزه تحت حساب الضريبة وتسويته'),
-  exempt('الإعفاءات', 'طلبات الإعفاء من ضريبة القيمة المضافة ومذكراتها وشهاداتها');
+  exempt('الإعفاءات', 'طلبات الإعفاء من ضريبة القيمة المضافة ومذكراتها وشهاداتها'),
+  refund('رد الضريبة', 'الإقرار والشهادة وبيانات المستندات المؤيدة لطلب الرد');
 
   const FormGroup(this.title, this.about);
   final String title, about;
@@ -61,7 +64,7 @@ class CatalogItem {
 /// نماذج التقسيط مطبوع عليها «استمارة رقم».
 String noLabel(CatalogItem c) => RegExp(r'^\d').hasMatch(c.no) ? '${c.no.endsWith(' تقسيط') ? 'استمارة' : 'نموذج'} ${c.no}' : c.no;
 
-const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, _x = FormGroup.disputes, _c = FormGroup.collection, _m = FormGroup.accounts, _d = FormGroup.advance, _w = FormGroup.withholding, _e = FormGroup.exempt;
+const _r = FormGroup.registration, _u = FormGroup.audit, _a = FormGroup.appeal, _x = FormGroup.disputes, _c = FormGroup.collection, _m = FormGroup.accounts, _d = FormGroup.advance, _w = FormGroup.withholding, _e = FormGroup.exempt, _f = FormGroup.refund;
 
 /// الأرقام الفرعية مكتوبة بترتيبها المطبوع في الأصل.
 final List<CatalogItem> catalog = [
@@ -75,6 +78,8 @@ final List<CatalogItem> catalog = [
   CatalogItem(_r, '5 تسجيل', 'طلب تجديد البطاقة الضريبية / شهادة التسجيل', '48', def: formRenew, topic: 'البطاقة الضريبية'),
   CatalogItem(_r, '6 تسجيل', 'طلب تعديل بيانات تسجيل', '47', def: formDataChange, topic: 'تعديل البيانات والتوقف'),
   CatalogItem(_r, '25 توقف', 'إخطار بالتوقف عن النشاط', '', def: formCessation, topic: 'تعديل البيانات والتوقف'),
+  CatalogItem(_r, 'تفويض تسجيل إلكتروني', 'تفويض بالتسجيل في منظومة (الفاتورة / الإيصال) الإلكترونية', '', def: formReceiptAuth, topic: 'الإيصال الإلكتروني'),
+  CatalogItem(_r, 'طلب انضمام تطوعي', 'طلب تطوعي للانضمام لمنظومة الإيصال الإلكتروني', '', def: formReceiptJoin, topic: 'الإيصال الإلكتروني'),
   // ثانياً: الفحص والربط
   CatalogItem(_u, '4 فحص', 'إخطار بموعد الفحص المكتبي / الميداني', '62', def: formAuditDate, topic: 'مواعيد الفحص والزيارات'),
   CatalogItem(_u, '1/4 فحص', 'طلب إلغاء / مد تاريخ الزيارة الميدانية', '64', def: formFieldVisit, topic: 'مواعيد الفحص والزيارات'),
@@ -153,11 +158,17 @@ final List<CatalogItem> catalog = [
   CatalogItem(_e, '7 إعفاءات', 'مذكرة استيفاء بيانات', '', def: formExemption7),
   CatalogItem(_e, '8 إعفاءات', 'مذكرة للبت في طلب إعفاء', '', pages: 2, def: formExemption8),
   CatalogItem(_e, '9 إعفاءات', 'شهادة إعفاء / خطاب تجديد / إخطار الجمرك', '', def: formExemption9),
+  // عاشراً: رد الضريبة (قراره 2026-12-25)
+  CatalogItem(_f, 'إقرار المسئولية', 'إقرار بالمسئولية القانونية', '', def: formRefundDeclaration),
+  CatalogItem(_f, 'شهادة المحاسب القانوني', 'شهادة المحاسب القانوني', '', def: formRefundCertificate),
+  CatalogItem(_f, 'بيان فواتير الشراء', 'بيان بفواتير الشراء المحلية', '', def: formRefundPurchases),
+  CatalogItem(_f, 'بيان أذون الإفراج', 'بيان أذون الإفراج الجمركي للمدخلات المستخدمة في المنتجات المصدرة', '', def: formRefundCustoms),
+  CatalogItem(_f, 'حافظة ضريبة الدخل', 'حافظة شهادات رد ضريبة الدخل', '', def: formRefundIncome),
 ];
 
-const _groupCount = {6: 'ست', 7: 'سبع', 8: 'ثماني', 9: 'تسع'};
+const _groupCount = {6: 'ست', 7: 'سبع', 8: 'ثماني', 9: 'تسع', 10: 'عشر'};
 
-/// «95 نموذجاً في تسع مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
+/// «102 نموذجاً في عشر مجموعات»، أو كم منها جاهز لو بقي ما لم يُضف.
 final bool allReady = catalog.every((c) => c.ready);
 String get catalogLine => allReady ? '${catalog.length} نموذجاً في ${_groupCount[FormGroup.values.length]} مجموعات' : '${catalog.where((c) => c.ready).length} نموذجاً جاهزاً من ${catalog.length}، في ${_groupCount[FormGroup.values.length]} مجموعات';
 

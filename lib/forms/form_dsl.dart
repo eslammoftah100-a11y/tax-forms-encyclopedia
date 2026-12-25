@@ -677,6 +677,9 @@ bool fmarked(FValues v, String k, String option) {
 /// هل الخانة ظاهرة حسب شرطها «مفتاح=قيمة»؟
 bool fwhen(String when, FValues v) {
   if (when.isEmpty) return true;
+  // «مفتاح~قيمة»: القيمة ضمن اختيارات متعددة (الموسوعة 1.9)
+  final m = when.indexOf('~');
+  if (m > 0) return fmarked(v, when.substring(0, m), when.substring(m + 1));
   final i = when.indexOf('=');
   if (i < 0) return fv(v, when).isNotEmpty;
   return fv(v, when.substring(0, i)) == when.substring(i + 1);
