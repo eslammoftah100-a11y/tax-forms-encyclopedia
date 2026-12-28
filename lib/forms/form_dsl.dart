@@ -508,6 +508,24 @@ class FWordsOf {
 }
 
 /// تعريف نموذج.
+/// وصف بيان جدولي: منه يُكتب ملف Excel بنفس عنوان وشكل الورقة. أي نموذج يحمله يظهر له زر Excel.
+class FSheet {
+  const FSheet({required this.name, required this.title, this.lines = const [], required this.cols, required this.rowKey, required this.minRows, required this.maxRows, this.sums = const [], this.totalFrom = 0});
+  final String name, title;
+
+  /// السطور تحت العنوان (الفترة، اسم الممول).
+  final List<String Function(FValues)> lines;
+
+  /// المفتاح، العنوان، العرض النسبي، نوع الخانة. الأول عمود المسلسل.
+  final List<(String, String, double, FKind)> cols;
+  final String Function(int row, String col) rowKey;
+  final int minRows, maxRows;
+
+  /// أعمدة لها إجمالي، و[totalFrom] أول عمود في سطر الإجمالي.
+  final List<String> sums;
+  final int totalFrom;
+}
+
 class FormDef {
   const FormDef({
     required this.id,
@@ -527,9 +545,12 @@ class FormDef {
     this.derive,
     this.expand,
     this.landscape = false,
+    this.sheet,
     this.landscapePages = const {},
   });
   /// قيم مطبوعة تُحسب من الخانات (الموسوعة): أجزاء المبلغ «قرش/جنيه»، ومسلسل صفوف الجدول المكتوبة.
+  /// بيان جدولي يُخرج Excel أيضاً.
+  final FSheet? sheet;
   final Map<String, String> Function(FValues v)? derive;
   /// تعريف صفحاته تتبع القيم (نسخة لكل جهة مخاطَبة، أو محضر يزيد على صفحة): يُطبَّق قبل الرسم وكتابة Word.
   final FormDef Function(FValues v)? expand;

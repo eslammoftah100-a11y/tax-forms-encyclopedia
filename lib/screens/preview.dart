@@ -61,22 +61,26 @@ class _PreviewScreenState extends State<PreviewScreen> {
 
   Future<Uint8List> _docx() => formWord(widget.def, widget.values);
 
-  void _word() => sheet<void>(
+  void _word() => _office('Word', 'docx', 'في تطبيق Word أو ما يفتحه على جهازك', _docx);
+
+  void _excel() => _office('Excel', 'xlsx', 'في تطبيق Excel أو ما يفتحه على جهازك', () => formExcel(widget.def, widget.values));
+
+  void _office(String kind, String ext, String openSub, Future<Uint8List> Function() build) => sheet<void>(
     context,
-    'ملف Word',
+    'ملف $kind',
     (c) => Column(
       children: [
         RowTile(
           icon: Icons.open_in_new_rounded,
           title: 'فتح للتعديل',
-          sub: 'في تطبيق Word أو ما يفتحه على جهازك',
+          sub: openSub,
           onTap: () {
             Navigator.pop(c);
-            _do('جارٍ تجهيز Word…', _docx, (b) async {
-              final ok = await openBytes('${widget.name}.docx', b);
-              if (!ok && mounted) toast(context, 'لا يوجد على الجهاز تطبيق يفتح ملفات Word. شاركه بدلاً من ذلك.');
+            _do('جارٍ تجهيز $kind…', build, (b) async {
+              final ok = await openBytes('${widget.name}.$ext', b);
+              if (!ok && mounted) toast(context, 'لا يوجد على الجهاز تطبيق يفتح ملفات $kind. شاركه بدلاً من ذلك.');
               return ok;
-            }, 'تم فتح ملف Word');
+            }, 'تم فتح ملف $kind');
           },
         ),
         RowTile(
@@ -85,7 +89,7 @@ class _PreviewScreenState extends State<PreviewScreen> {
           sub: 'واتساب أو البريد أو حفظ في الملفات',
           onTap: () {
             Navigator.pop(c);
-            _do('جارٍ تجهيز Word…', _docx, (b) => shareBytes('${widget.name}.docx', b), 'تم تسليم ملف Word للتطبيق الذي اخترته');
+            _do('جارٍ تجهيز $kind…', build, (b) => shareBytes('${widget.name}.$ext', b), 'تم تسليم ملف $kind للتطبيق الذي اخترته');
           },
         ),
       ],
@@ -98,25 +102,50 @@ class _PreviewScreenState extends State<PreviewScreen> {
     super.dispose();
   }
 
+  Widget _share() => MainBtn('مشاركة PDF', icon: Icons.ios_share_rounded, onTap: () => _do('جارٍ تجهيز PDF…', _pdfBytes, (b) => shareBytes('${widget.name}.pdf', b), 'تم تسليم ملف PDF للتطبيق الذي اخترته'));
+
+  Widget _print() => MainBtn('طباعة', outline: true, onTap: () => _do('جارٍ تجهيز الطباعة…', _pdfBytes, (b) => printPdf(widget.name, b), 'تم إرسال النموذج للطباعة'));
+
   @override
   Widget build(BuildContext context) {
     final imgs = widget.pages.images;
     return Scaffold(
       backgroundColor: Look.of(context).mat,
-      bottomNavigationBar: BottomBar([
-        Expanded(
-          flex: 3,
-          child: MainBtn(
-            'مشاركة PDF',
-            icon: Icons.ios_share_rounded,
-            onTap: () => _do('جارٍ تجهيز PDF…', _pdfBytes, (b) => shareBytes('${widget.name}.pdf', b), 'تم تسليم ملف PDF للتطبيق الذي اخترته'),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(flex: 2, child: MainBtn('Word', outline: true, onTap: _word)),
-        const SizedBox(width: 10),
-        Expanded(flex: 2, child: MainBtn('طباعة', outline: true, onTap: () => _do('جارٍ تجهيز الطباعة…', _pdfBytes, (b) => printPdf(widget.name, b), 'تم إرسال النموذج للطباعة'))),
-      ]),
+      bottomNavigationBar: BottomBar(
+        widget.def.sheet == null
+            ? [
+                Expanded(flex: 3, child: _share()),
+                const SizedBox(width: 10),
+                Expanded(flex: 2, child: MainBtn('Word', outline: true, onTap: _word)),
+                const SizedBox(width: 10),
+                Expanded(flex: 2, child: _print()),
+              ]
+            // البيانات الجدولية لها Excel أيضاً، فتتوزع الأزرار على سطرين
+            : [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(flex: 3, child: _share()),
+                          const SizedBox(width: 10),
+                          Expanded(flex: 2, child: _print()),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(child: MainBtn('Word', outline: true, onTap: _word)),
+                          const SizedBox(width: 10),
+                          Expanded(child: MainBtn('Excel', outline: true, onTap: _excel)),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+      ),
       body: Column(
         children: [
           PageHead(widget.name, sub: imgs.length > 1 ? 'صفحة ${_i + 1} من ${imgs.length}' : widget.def.formNo, showEmblem: false),

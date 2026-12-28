@@ -18,6 +18,7 @@ export 'form_dsl.dart';
 export 'custom.dart';
 export 'form_paint.dart' show FormStyle, renderForm, renderFormChecked, FormPages, FormRenderException, formPdfFromPages, formPixelPrint, lastFormRenderTries, formPdf, pngOf, formInputLimits, inputRule, FInputRule, isPlaceholderValue, fyEndOf;
 export 'form_docx.dart' show formDocx;
+export 'form_xlsx.dart' show formXlsx, formHasEmblem;
 export 'arabic_words.dart' show amountInWords;
 export 'eta/appeal.dart' show kAppealFormTypes, kAppealTaxTypes;
 export 'eta/cessation.dart' show kStopTypes;

@@ -6,7 +6,9 @@ import '../data/store.dart';
 import '../logic/search.dart';
 import '../ui/look.dart';
 import '../ui/widgets.dart';
+import '../logic/my_parts.dart';
 import 'form_page.dart';
+import 'my_parts.dart';
 import 'refund_checklist.dart';
 import 'saved.dart';
 
@@ -25,10 +27,18 @@ class HomeTab extends StatefulWidget {
 
 class _HomeTabState extends State<HomeTab> {
   TextEditingController get _q => widget.query;
+  bool _all = false; // زر «الكل»: عرض مؤقت لكل الأقسام
 
   @override
   Widget build(BuildContext context) {
-    final recent = context.watch<AppStore>().forms.where((f) => !f.isExample).take(3).toList();
+    final store = context.watch<AppStore>();
+    final recent = store.forms.where((f) => !f.isExample).take(3).toList();
+    final parts = store.myParts, favs = store.favs;
+    final mine = parts.isNotEmpty && !_all;
+    final favItems = [
+      for (final c in catalog)
+        if (c.ready && favs.contains(c.def!.id)) c,
+    ];
     return Column(
       children: [
         PageHead(kAppName, sub: catalogLine, back: false, tm: true),
@@ -61,7 +71,22 @@ class _HomeTabState extends State<HomeTab> {
                         ],
                       ),
                     ),
-                    for (final (i, g) in FormGroup.values.indexed) _GroupRow(i, g),
+                    if (favItems.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 6, 20, 6),
+                        child: Text('مفضلتي', style: tx(14.5, w: w6)),
+                      ),
+                      for (final c in favItems) CatalogRow(c),
+                      const SizedBox(height: 12),
+                    ],
+                    MyPartsBar(
+                      chosen: parts.isNotEmpty,
+                      all: _all,
+                      onAll: (v) => setState(() => _all = v),
+                      onEdit: () => push(context, const MyPartsScreen()),
+                    ),
+                    for (final (i, g) in FormGroup.values.indexed)
+                      if (!mine || itemsOf(g).any((c) => inMyParts(c, parts))) _GroupRow(i, g, mine: mine),
                     if (recent.isNotEmpty) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 16, 12, 2),
@@ -95,14 +120,20 @@ class _HomeTabState extends State<HomeTab> {
 
 /// سطر مجموعة بلسانها على الحافة. حين تكتمل كل النماذج يبقى اللسان الثالث وحده بالأخضر، كالتصميم المعتمد.
 class _GroupRow extends StatelessWidget {
-  const _GroupRow(this.i, this.g);
+  const _GroupRow(this.i, this.g, {this.mine = false});
+  final bool mine; // «أقسامي»: العدد من المختار وحده
   final int i;
   final FormGroup g;
   @override
   Widget build(BuildContext context) {
-    final items = itemsOf(g), ready = items.where((c) => c.ready).length, done = ready == items.length, full = allReady ? i == 2 : done;
+    final parts = context.watch<AppStore>().myParts;
+    final items = [
+          for (final c in itemsOf(g))
+            if (!mine || inMyParts(c, parts)) c,
+        ],
+        ready = items.where((c) => c.ready).length, done = ready == items.length, full = allReady ? i == 2 : done;
     return InkWell(
-      onTap: () => push(context, GroupScreen(g)),
+      onTap: () => push(context, GroupScreen(g, mine: mine)),
       child: Container(
         decoration: BoxDecoration(
           color: kCard,
@@ -175,7 +206,15 @@ class CatalogRow extends StatelessWidget {
     hit: hit,
     dim: !c.ready,
     onTap: c.ready ? () => push(context, FormPage(c)) : () => toast(context, 'هذا النموذج سيُضاف في نسخة قادمة'),
-    trailing: c.ready ? null : const SizedBox.shrink(),
+    trailing: c.ready
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FavStar(c),
+              Icon(Icons.chevron_right_rounded, color: kDots, size: 22),
+            ],
+          )
+        : const SizedBox.shrink(),
   );
 }
 
@@ -225,12 +264,25 @@ class _TopicHead extends StatelessWidget {
   );
 }
 
-class GroupScreen extends StatelessWidget {
-  const GroupScreen(this.g, {super.key});
+class GroupScreen extends StatefulWidget {
+  const GroupScreen(this.g, {super.key, this.mine = false});
   final FormGroup g;
+  final bool mine; // من «أقسامي»: المختار من القسم وحده
+  @override
+  State<GroupScreen> createState() => _GroupScreenState();
+}
+
+class _GroupScreenState extends State<GroupScreen> {
+  bool _all = false;
+
   @override
   Widget build(BuildContext context) {
-    final items = itemsOf(g),
+    final g = widget.g, parts = context.watch<AppStore>().myParts;
+    final filtered = widget.mine && !_all && !parts.contains(g.name) && itemsOf(g).any((c) => inMyParts(c, parts));
+    final items = [
+          for (final c in itemsOf(g))
+            if (!filtered || inMyParts(c, parts)) c,
+        ],
         ready = [
           for (final c in items)
             if (c.ready) c,
@@ -250,6 +302,7 @@ class GroupScreen extends StatelessWidget {
                 children: [
                   if (g == FormGroup.refund)
                     RowTile(icon: Icons.checklist_rounded, title: 'بيان المستندات المؤيدة لطلب الرد', sub: 'اختر سبب الرد وأشّر على الموجود واطبعه', onTap: () => push(context, const RefundChecklistScreen())),
+                  if (filtered) RowTile(icon: Icons.unfold_more_rounded, title: 'عرض كل نماذج القسم', sub: 'المعروض الآن ما اخترته في «أقسامي» فقط', onTap: () => setState(() => _all = true)),
                   for (final (i, c) in ready.indexed) ...[
                     if (c.topic.isNotEmpty && (i == 0 || ready[i - 1].topic != c.topic)) _TopicHead(c.topic, ready.where((x) => x.topic == c.topic).length),
                     CatalogRow(c),

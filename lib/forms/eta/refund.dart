@@ -133,12 +133,15 @@ final formRefundCertificate = FormDef(
 typedef _Col = (String, List<String>, double, FKind);
 
 class _Sheet {
-  const _Sheet({required this.id, required this.title, required this.formNo, required this.prefix, required this.cols, required this.perPage, required this.maxPages, required this.rowH, this.landscape = false, required this.head, this.sums = const [], this.totalFrom = 0});
+  const _Sheet({this.heading, required this.id, required this.title, required this.formNo, required this.prefix, required this.cols, required this.perPage, required this.maxPages, required this.rowH, this.landscape = false, required this.head, this.lines = const [], this.sums = const [], this.totalFrom = 0});
   final String id, title, formNo, prefix;
+  final String? heading;
   final List<_Col> cols;
   final int perPage, maxPages;
   final double rowH;
   final bool landscape;
+  /// السطور تحت العنوان في ملف Excel، و[heading] عنوانه كما على الورقة.
+  final List<String Function(FValues)> lines;
   /// ما فوق الجدول. [first]: أول صفحة (فيها الإدخال).
   final List<FE> Function(double width, bool first) head;
   /// مفاتيح الأعمدة التي يُجمع إجماليها، و[totalFrom] أول عمود منها؛ صفر = لا سطر إجمالي.
@@ -211,6 +214,17 @@ class _Sheet {
     crop: [0, 0, w, h],
     derive: sums.isEmpty ? null : totals,
     expand: expands ? (v) => _def(math.max(1, (filled(v) / perPage).ceil())) : null,
+    sheet: FSheet(
+      name: formNo,
+      title: heading ?? title,
+      lines: lines,
+      cols: [for (final c in cols) (c.$1, c.$2.join(' '), c.$3, c.$4)],
+      rowKey: key,
+      minRows: perPage,
+      maxRows: perPage * maxPages,
+      sums: sums,
+      totalFrom: totalFrom,
+    ),
     note: 'اكتب السطور بالترتيب، وتزيد صفحات الجدول تلقائياً حتى ${perPage * maxPages} سطراً.',
     pages: [for (var p = 0; p < n; p++) page(p, n)],
   );
@@ -236,6 +250,11 @@ String _sum(List<String> values) {
   return p == 0 ? '${total ~/ 100}' : '${total ~/ 100}.${p.toString().padLeft(2, '0')}';
 }
 
+String _periodText(FValues v) {
+  String d(String k) => fv(v, k).isEmpty ? '....................' : fv(v, k);
+  return 'خلال الفترة من  ${d('periodFrom')}  وحتى  ${d('periodTo')}';
+}
+
 /// «... خلال الفترة من ...... وحتى ......» سطر تحت العنوان.
 List<FE> _period(double w, double c, bool first) => [
   nt(w / 2 + 330, c, 'خلال الفترة من', 24, b: true),
@@ -252,6 +271,7 @@ final formRefundPurchases = _Sheet(
   perPage: 10,
   maxPages: 5,
   rowH: 46,
+  lines: const [_periodText],
   totalFrom: 5,
   sums: const ['value', 'vat', 'table'],
   head: (w, first) => [nc(w / 2, 115, 'بيان بفواتير الشراء المحلية', 34), ..._period(w, 185, first)],
@@ -276,6 +296,8 @@ final formRefundCustoms = _Sheet(
   maxPages: 5,
   rowH: 70,
   landscape: true,
+  heading: 'أذون الإفراج الجمركي للمدخلات المستخدمة في المنتجات المصدرة',
+  lines: const [_periodText],
   totalFrom: 7,
   sums: const ['vat', 'table'],
   head: (w, first) => [nc(w / 2, 115, 'أذون الإفراج الجمركي للمدخلات المستخدمة في المنتجات المصدرة', 32), ..._period(w, 185, first)],
@@ -301,6 +323,8 @@ final formRefundIncome = _Sheet(
   perPage: 32,
   maxPages: 4,
   rowH: 42,
+  heading: 'حافظة بيانات الشهادات الداعمة لطلب رد الضريبة غير الواردة بتقرير التعاملات',
+  lines: [(v) => 'الممول /  ${fv(v, 'taxpayer').isEmpty ? '.' * 60 : fv(v, 'taxpayer')}     ( ضريبة دخل )'],
   head: (w, first) => [
     nc(w / 2, 108, 'حافظة بيانات الشهادات الداعمة لطلب رد الضريبة غير الواردة بتقرير التعاملات', 24),
     nt(w / 2 + 330, 172, 'الممول /', 24, b: true),

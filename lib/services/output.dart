@@ -83,3 +83,6 @@ Future<bool> printPdf(String name, Uint8List bytes) => debugDeliver?.call(name) 
 
 /// يفتح الملف في التطبيق المناسب على الجهاز. يرجع false إن لم يوجد تطبيق يفتحه.
 Future<bool> openBytes(String name, Uint8List bytes) async => debugDeliver != null ? debugDeliver!(name) : (await OpenFilex.open((await tempFile(name, bytes)).path)).type == ResultType.done;
+
+/// ملف Excel للبيانات الجدولية؛ الشعار لا يدخل إلا إن كان في النموذج.
+Future<Uint8List> formExcel(FormDef def, FValues v) async => formXlsx(def, v, emblem: formHasEmblem(def) ? await _asset('assets/images/eta_emblem_docx.png') : null);

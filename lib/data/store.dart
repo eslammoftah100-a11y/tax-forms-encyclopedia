@@ -229,7 +229,7 @@ class AppStore extends ChangeNotifier {
   // ---------- النسخة الاحتياطية ----------
 
   static const _backupMark = 'tax-forms-encyclopedia';
-  static const _kept = ['look', 'mode', 'font', 'lawNo', 'lawYear', 'formTypes', 'extra_judge', 'extra_sirTitle', 'extra_court1'];
+  static const _kept = ['look', 'mode', 'font', 'lawNo', 'lawYear', 'formTypes', 'extra_judge', 'extra_sirTitle', 'extra_court1', 'myParts', 'favs'];
 
   /// ملف واحد فيه المحفوظات والجهات والإعدادات. المستخدم وحده يختار مكان حفظه.
   String backupText(DateTime at) => jsonEncode({
@@ -274,7 +274,7 @@ class AppStore extends ChangeNotifier {
       bodies.add(Body(id: x.id, kind: x.kind, data: x.data, auto: auto));
     }
     for (final k in _kept) {
-      if (b.settings[k] != null) settings[k] = k == 'formTypes' || k.startsWith('extra_') ? {...extraChoices(k), for (final t in b.settings[k] as List) '$t'}.toList() : b.settings[k];
+      if (b.settings[k] != null) settings[k] = k == 'formTypes' || k == 'myParts' || k == 'favs' || k.startsWith('extra_') ? {...extraChoices(k), for (final t in b.settings[k] as List) '$t'}.toList() : b.settings[k];
     }
     _sort();
     notifyListeners();
@@ -307,6 +307,20 @@ class AppStore extends ChangeNotifier {
 
   /// ما أضافه المستخدم لقائمة اختيار (مفتاحها في الإعدادات).
   List<String> extraChoices(String k) => [for (final x in (settings[k] as List? ?? const [])) '$x'];
+
+  /// «أقسامي»: مفتاح المجموعة كاملة، أو «المجموعة/الموضوع». فارغ = لم يختر، فتظهر كل النماذج.
+  Set<String> get myParts => {...extraChoices('myParts')};
+
+  /// «مفضلتي»: معرّفات النماذج.
+  Set<String> get favs => {...extraChoices('favs')};
+
+  Future<void> setMyParts(Set<String> parts) => setSetting('myParts', parts.isEmpty ? null : parts.toList());
+
+  Future<void> toggleFav(String id) {
+    final f = favs;
+    f.remove(id) || f.add(id);
+    return setSetting('favs', f.isEmpty ? null : f.toList());
+  }
 
   Future<void> setSetting(String k, Object? v) => setSettings({k: v});
 
