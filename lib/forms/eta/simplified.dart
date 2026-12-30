@@ -302,6 +302,7 @@ final formNoInvoice = FormDef(
   crop: [0, 0, 1000, 1414],
   pages: [
     [
+      const FRect(40, 40, 920, 1334, width: 3, doubled: true),
       _t(500, 140, 'إقــــــــرار', size: 46, align: FAlign.center, underline: true),
       const FLabeled(900, 262, 'أقر أنا /', 'taxpayer', 250, size: 25, bold: true, src: FSrc.taxpayer, inputLabel: 'اسم الممول', group: _g),
       const FLabeled(900, 322, 'رقم التسجيل /', 'regNo', 450, size: 25, bold: true, kind: FKind.regNo, src: FSrc.regNo, inputLabel: 'رقم التسجيل الضريبي', group: _g),
