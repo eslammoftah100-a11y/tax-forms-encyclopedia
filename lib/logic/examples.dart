@@ -6,6 +6,8 @@ library;
 import '../catalog.dart';
 import '../data/models.dart';
 import '../data/store.dart';
+import '../forms/eta/offset.dart';
+import '../forms/eta/simplified.dart';
 import '../forms/forms.dart';
 import 'examples_audit.dart';
 import 'examples_exemptions.dart';
@@ -28,6 +30,12 @@ final _b4 = DateTime(2026, 12, 24, 23);
 
 /// رد الضريبة والإيصال الإلكتروني، الإصدار 1.9.
 final _b5 = DateTime(2026, 12, 25, 12);
+
+/// المقاصة ونماذج القانون 6، الإصدار 1.11.
+final _b6 = DateTime(2026, 12, 30, 12);
+
+const _law6 = {'taxpayer': 'شركة المثال للتجارة والتوزيع', 'regNo': '000123456', 'activity': 'تجارة أدوات مكتبية', 'phone': '01000000000', 'office': 'النموذج أول'};
+const _law6Form = {..._law6, 'nationalId': '29001010000000', 'building': '5', 'street': 'شارع النموذج', 'district': 'الحي الأول', 'markaz': 'مدينة النموذج', 'governorate': 'القاهرة', 'landline': '0200000000', 'signerName': 'ممثل شركة المثال', 'signDate': '10/1/2027', 'agree': 'أوافق'};
 
 const _committee = {'disp_circle': 'الدائرة النموذجية', 'disp_address': '5 شارع النموذج، مدينة النموذج'};
 const _dispute = {'caseNo': '1234', 'caseYear': '2024'};
@@ -67,6 +75,10 @@ const _team = {'officer': 'مأمور المثال', 'reviewer': 'مراجع ا�
 
 final kExamples = <String, (DateTime, FValues)>{
   ...exemptionExamples,
+  kOffsetRequestId: (_b6, kOffsetExample),
+  kLaw6RequestId: (_b6, {..._law6Form, 'turnover': '1250000', 'basis': kLaw6Basis.first, 'legalRep': 'ممثل شركة المثال'}),
+  kLaw6WithdrawalId: (_b6, {..._law6Form, 'reason': 'رغبة الممول'}),
+  kLaw6NoInvoiceId: (_b6, {'taxpayer': 'شركة المثال للتجارة والتوزيع', 'regNo': '000123456', 'activity': 'تجارة أدوات مكتبية', 'phone': '01000000000', 'fromDate': '1/1/2026', 'address': '5 شارع النموذج، مدينة النموذج', 'email': 'info@example.com'}),
   for (final e in refundExamples.entries) e.key: (_b5, e.value),
   ...kAuditExamples,
   for (final e in stampExamples.entries) e.key: (_b3, e.value),
