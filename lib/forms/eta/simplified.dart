@@ -297,6 +297,7 @@ final formNoInvoice = FormDef(
   title: 'إقرار بعدم وجود تعاملات تستوجب فاتورة إلكترونية',
   formNo: 'إقرار',
   category: _cat,
+  dense: true,
   // علامة اتجاه قبل الرقم: بدونها يقلب Word ترتيب مجموعاته.
   derive: (v) => {if (fv(v, 'regNo').isNotEmpty) 'regNo': '\u200E${fv(v, 'regNo')}\u200E'},
   crop: [0, 0, 1000, 1414],
